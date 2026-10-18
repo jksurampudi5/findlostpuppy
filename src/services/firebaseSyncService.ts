@@ -538,34 +538,44 @@ export const firebaseSyncService = {
             }
             primaryPhoto = uploaded;
             pet.photo = primaryPhoto;
+            pet.photos = [primaryPhoto];
           } else {
             primaryPhoto = await uploadInlineImage(`adoption-pets/${cleanPetId}/photo.jpg`, primaryPhoto);
             pet.photo = primaryPhoto;
+            pet.photos = [primaryPhoto];
           }
         } catch (uploadErr) {
           console.warn('[Cloud Image Storage] Adoption pet photo upload notice:', uploadErr);
         }
+      } else if (primaryPhoto && isCloudinaryUrl(primaryPhoto)) {
+        // If changed from an older Cloudinary photo, purge the old asset
+        if (previousPhotoUrl && previousPhotoUrl !== primaryPhoto && isCloudinaryUrl(previousPhotoUrl)) {
+          storageBucketService.deleteMedia(previousPhotoUrl).catch(() => {});
+        }
+        pet.photos = [primaryPhoto];
       }
 
-      // Photos array synchronization
-      const syncedPhotos: string[] = [];
-      const rawPhotos = pet.photos || (primaryPhoto ? [primaryPhoto] : []);
-      for (let i = 0; i < rawPhotos.length; i++) {
-        let p = rawPhotos[i];
-        if (p && (isInlineImage(p) || isUploadablePhoto(p))) {
-          try {
-            const up = await storageBucketService.uploadAdoptionPetPhoto(
-              cleanPetId,
-              p,
-              i,
-              i === 0 ? previousPhotoUrl : undefined,
-            );
-            if (up) p = up;
-          } catch {}
+      // Photos array synchronization - only upload if not already a Cloudinary URL
+      if (!isCloudinaryUrl(primaryPhoto)) {
+        const syncedPhotos: string[] = [];
+        const rawPhotos = pet.photos || (primaryPhoto ? [primaryPhoto] : []);
+        for (let i = 0; i < rawPhotos.length; i++) {
+          let p = rawPhotos[i];
+          if (p && (isInlineImage(p) || isUploadablePhoto(p))) {
+            try {
+              const up = await storageBucketService.uploadAdoptionPetPhoto(
+                cleanPetId,
+                p,
+                i,
+                i === 0 ? previousPhotoUrl : undefined,
+              );
+              if (up) p = up;
+            } catch {}
+          }
+          if (p && !isInlineImage(p)) syncedPhotos.push(p);
         }
-        if (p && !isInlineImage(p)) syncedPhotos.push(p);
+        pet.photos = syncedPhotos.length > 0 ? syncedPhotos : (primaryPhoto ? [primaryPhoto] : []);
       }
-      pet.photos = syncedPhotos.length > 0 ? syncedPhotos : (primaryPhoto ? [primaryPhoto] : []);
 
       // Flyer photo synchronization
       let currentFlyer = pet.flyerPhoto || '';
@@ -589,6 +599,10 @@ export const firebaseSyncService = {
         } catch (flyerErr) {
           console.warn('[Cloud Image Storage] Adoption flyer upload notice:', flyerErr);
         }
+      } else if (currentFlyer && isCloudinaryUrl(currentFlyer)) {
+        if (previousFlyerUrl && previousFlyerUrl !== currentFlyer && isCloudinaryUrl(previousFlyerUrl)) {
+          storageBucketService.deleteMedia(previousFlyerUrl).catch(() => {});
+        }
       }
 
       const payload: Record<string, any> = {
@@ -599,7 +613,7 @@ export const firebaseSyncService = {
         age: pet.age || 'Young',
         size: pet.size || 'Medium (10-25kg)',
         photo: cloudPhotoOrEmpty(primaryPhoto),
-        photos: pet.photos.map((p) => cloudPhotoOrEmpty(p)).filter(Boolean),
+        photos: (pet.photos || []).map((p) => cloudPhotoOrEmpty(p)).filter(Boolean),
         flyerPhoto: cloudPhotoOrEmpty(currentFlyer),
         isFlyerUpload: Boolean(pet.isFlyerUpload || currentFlyer),
         description: pet.description || '',

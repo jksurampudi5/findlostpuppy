@@ -30,6 +30,8 @@ export interface PetProfileSelectorProps {
   showAlphabetScrubber?: boolean;
   closeOnSelect?: boolean;
   autoFocusSearch?: boolean;
+  theme?: 'orange' | 'pink';
+  className?: string;
 }
 
 const ALPHABET = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
@@ -46,6 +48,8 @@ export const PetProfileSelector: React.FC<PetProfileSelectorProps> = ({
   showAlphabetScrubber = false,
   closeOnSelect = true,
   autoFocusSearch = false,
+  theme = 'orange',
+  className = '',
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeLetter, setActiveLetter] = useState<string>('#');
@@ -134,9 +138,14 @@ export const PetProfileSelector: React.FC<PetProfileSelectorProps> = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="pet-selector-overlay" onClick={onClose} role="dialog" aria-modal="true">
+    <div
+      className={`pet-selector-overlay ${theme === 'pink' ? 'theme-pink' : ''} ${className}`}
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
       <div
-        className="pet-selector-modal"
+        className={`pet-selector-modal ${theme === 'pink' ? 'theme-pink' : ''}`}
         onClick={(e) => e.stopPropagation()}
         tabIndex={-1}
       >

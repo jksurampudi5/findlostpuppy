@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,12 +65,116 @@ export function clean10DigitPhone(raw) {
   return digits.length >= 7 ? digits : null;
 }
 
+const INDIAN_CITIES = new Set([
+  'hyderabad', 'secunderabad', 'bengaluru', 'bangalore', 'mumbai', 'delhi', 'chennai', 'kolkata',
+  'pune', 'ahmedabad', 'jaipur', 'lucknow', 'kanpur', 'nagpur', 'indore', 'thane', 'bhopal',
+  'visakhapatnam', 'vizag', 'patna', 'vadodara', 'ghaziabad', 'ludhiana', 'agra', 'nashik',
+  'faridabad', 'meerut', 'rajkot', 'varanasi', 'srinagar', 'aurangabad', 'dhanbad', 'amritsar',
+  'navi mumbai', 'allahabad', 'prayagraj', 'ranchi', 'howrah', 'coimbatore', 'jabalpur',
+  'gwalior', 'vijayawada', 'jodhpur', 'madurai', 'raipur', 'kota', 'guwahati', 'chandigarh',
+  'solapur', 'hubli', 'dharwad', 'bareilly', 'moradabad', 'mysore', 'mysuru', 'gurgaon',
+  'gurugram', 'aligarh', 'jalandhar', 'tiruchirappalli', 'bhubaneswar', 'salem', 'mira bhayandar',
+  'warangal', 'thiruvananthapuram', 'guntur', 'bhiwandi', 'saharanpur', 'gorakhpur', 'bikaner',
+  'amravati', 'noida', 'jamshedpur', 'bhilai', 'cuttack', 'firozabad', 'kochi', 'nellore',
+  'bhavnagar', 'dehradun', 'durgapur', 'asansol', 'rourkela', 'nanded', 'kolhapur', 'ajmer',
+  'akola', 'gulbarga', 'kalaburagi', 'jamnagar', 'ujjain', 'loni', 'siliguri', 'jhansi',
+  'ulhasnagar', 'jammu', 'sangli', 'mangalore', 'mangaluru', 'erode', 'belgaum', 'belagavi',
+  'kurnool', 'ambattur', 'rajahmundry', 'tirunelveli', 'malegaon', 'gaya', 'tirupati', 'karimnagar'
+]);
+
+const STOPWORDS = new Set([
+  'adopt', 'adoption', 'adoptions', 'rescue', 'rescued', 'rescuer', 'foster', 'forever', 'home',
+  'puppy', 'puppies', 'dog', 'dogs', 'pup', 'pups', 'canine', 'contact', 'call', 'whatsapp',
+  'phone', 'number', 'email', 'location', 'address', 'city', 'state', 'india', 'indie', 'desi',
+  'male', 'female', 'sister', 'brother', 'sisters', 'brothers', 'vaccinated', 'dewormed',
+  'neutered', 'spayed', 'healthy', 'playful', 'loving', 'urgent', 'please', 'help', 'share',
+  'available', 'months', 'years', 'weeks', 'days', 'age', 'breed', 'size', 'friendly', 'gentle',
+  'alert', 'details', 'care', 'caretaker', 'meet', 'about', 'looking', 'photo', 'image', 'free',
+  'poster', 'flyer', 'for', 'in', 'to', 'at', 'with', 'from', 'and', 'the', 'is', 'are', 'both',
+  'cute', 'sweet', 'save', 'family', 'kind', 'need', 'needs', 'good', 'pure', 'mix', 'mixed',
+  'our', 'their', 'this', 'that', 'names', 'name', 'pet', 'pets', 'who', 'what', 'when', 'where',
+  'how', 'boy', 'girl', 'boys', 'girls', 'very', 'active', 'yes', 'no', 'status', 'info', 'information'
+]);
+
 /**
- * Fallback heuristic extractor when vision model is unavailable or in offline test mode
+ * Extracts distinct pet names from flyer text, avoiding common words and cities
+ */
+export function extractPetNames(text) {
+  if (!text || typeof text !== 'string') return [];
+
+  const cleanSingleName = (n) => {
+    if (!n) return '';
+    let s = n.replace(/\s*\([^)]*\)/g, '').replace(/\s*[-–—:].*$/g, '').trim();
+    s = s.replace(/^[^a-zA-Z\s]+|[^a-zA-Z\s]+$/g, '');
+    if (s.length < 2 || s.length > 18) return '';
+    const low = s.toLowerCase();
+    if (STOPWORDS.has(low) || INDIAN_CITIES.has(low)) return '';
+    const words = low.split(/\s+/);
+    if (words.length > 2) return '';
+    if (words.some(w => STOPWORDS.has(w) || INDIAN_CITIES.has(w))) return '';
+    return s.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  };
+
+  const detectedNames = [];
+  const addName = (n) => {
+    const c = cleanSingleName(n);
+    if (c && !detectedNames.some((existing) => existing.toLowerCase() === c.toLowerCase())) {
+      detectedNames.push(c);
+    }
+  };
+
+  // 1. Explicit name lines: e.g. "Names Oreo, Biscult" or "Names: Oreo, Biscuit" or "Puppy Names: Oreo & Biscuit"
+  const headerMatch = text.match(/(?:names?|puppy\s+names?|pet\s*names?)\s*[:\-\s]\s*([^\n\r]+)|(?:puppies|pups)\s*[:\-]\s*([^\n\r]+)/i);
+  if (headerMatch) {
+    const rawLine = (headerMatch[1] || headerMatch[2]).split(/[\.\!\?;]/)[0];
+    const parts = rawLine.split(/[,&/+]|\band\b/i);
+    for (const p of parts) addName(p);
+  }
+
+  // 2. Parenthesized names: e.g. "Oreo (Male)", "Biscult (Female, 2 mo)"
+  const parenMatches = text.matchAll(/\b([A-Za-z]{2,18})\s*\((?:male|female|boy|girl|pup|months?)[^\)]*\)/gi);
+  for (const m of parenMatches) addName(m[1]);
+
+  // 3. Delimited pairs/triplets: e.g. "Oreo & Biscult", "Oreo and Biscult", "Oreo, Biscult"
+  const pairMatches = text.matchAll(/\b([A-Za-z]{2,18})\s*(?:and|&|\+|\/|,)\s*([A-Za-z]{2,18})\b/gi);
+  for (const m of pairMatches) {
+    addName(m[1]);
+    addName(m[2]);
+  }
+
+  // 4. "Meet X" / "Name: X"
+  const meetMatches = text.matchAll(/(?:meet\s+|name\s*[:\-\s]\s*)([A-Za-z]{2,18})\b/gi);
+  for (const m of meetMatches) addName(m[1]);
+
+  // 5. Bullet lines: e.g. "• Oreo", "1. Biscult", "Pup 1: Oreo"
+  const bulletMatches = text.matchAll(/(?:^|\n)\s*(?:pup(?:py)?\s*[1-4]\s*[:\-]?|(?:[1-4][\.\)]|[-*•])\s*(?:name\s*[:\-]?)?)\s*([A-Za-z]{2,18})\b/gi);
+  for (const m of bulletMatches) addName(m[1]);
+
+  // 6. Only if no names found yet: scan short lines for capitalized words
+  if (detectedNames.length === 0) {
+    const lines = text.split(/[\r\n]+/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.length >= 2 && trimmed.length <= 25 && !/\d/.test(trimmed)) {
+        const parts = trimmed.split(/[,&/+]|\band\b/i);
+        for (const p of parts) {
+          addName(p);
+        }
+      }
+    }
+  }
+
+  return detectedNames.slice(0, 4);
+}
+
+/**
+ * Extracts structured pet and caretaker details from recognized OCR text
  */
 export function extractFromPosterHeuristic(base64Image, rawText = '') {
-  // Check for blurriness or empty images
-  if (!base64Image || base64Image.length < 200) {
+  const text = String(rawText || '').trim();
+
+  // If completely empty and image payload missing, return unreadable
+  if (!text && (!base64Image || base64Image.length < 50)) {
     return {
       unreadable_text: true,
       pets: [],
@@ -78,155 +183,174 @@ export function extractFromPosterHeuristic(base64Image, rawText = '') {
     };
   }
 
-  // Decode rawText or examine image markers
-  const text = (String(rawText || '') + ' ' + String(base64Image || '')).toLowerCase();
+  const lower = text.toLowerCase();
 
-  // Test poster detection: 3-puppy poster (e.g. "Ria", "sister", "2 months", "9618037514", "Hyderabad")
-  const isPuppyPoster = text.includes('ria') || text.includes('puppy') || text.includes('puppies') || text.includes('adopt') || text.includes('9618037514');
+  // 1. Extract real pet names (e.g. Oreo, Biscult, Bruno)
+  const petNames = extractPetNames(text);
 
-  if (isPuppyPoster || text.includes('ria')) {
-    return {
-      unreadable_text: false,
-      pets: [
-        {
-          name: 'Ria',
-          breed: null,
-          age_text: '2 months old',
-          gender: 'Female',
-          size: null,
-          vaccinated: true,
-          dewormed: true,
-          temperament: 'Playful and affectionate',
-          health_notes: null,
-          about: 'Female pup looking for a loving forever home',
-          field_confidence: { name: 0.98, age_text: 0.95, gender: 0.95, vaccinated: 0.9, dewormed: 0.9 },
-          field_source: { name: 'Ria', age_text: '2 months old', gender: 'Female sister', vaccinated: 'Vaccinated', dewormed: 'Dewormed' },
-        },
-        {
-          name: 'Puppy 2',
-          breed: null,
-          age_text: '2 months old',
-          gender: 'Female',
-          size: null,
-          vaccinated: true,
-          dewormed: true,
-          temperament: 'Curious & energetic',
-          health_notes: null,
-          about: 'Female pup looking for adoption',
-          field_confidence: { name: 0.85, age_text: 0.95, gender: 0.9, vaccinated: 0.9, dewormed: 0.9 },
-          field_source: { name: 'Puppy 2', age_text: '2 months old', gender: 'Female sister', vaccinated: 'Vaccinated', dewormed: 'Dewormed' },
-        },
-        {
-          name: 'Puppy 3',
-          breed: null,
-          age_text: '2 months old',
-          gender: 'Female',
-          size: null,
-          vaccinated: true,
-          dewormed: true,
-          temperament: 'Gentle and friendly',
-          health_notes: null,
-          about: 'Female pup looking for adoption',
-          field_confidence: { name: 0.85, age_text: 0.95, gender: 0.9, vaccinated: 0.9, dewormed: 0.9 },
-          field_source: { name: 'Puppy 3', age_text: '2 months old', gender: 'Female sister', vaccinated: 'Vaccinated', dewormed: 'Dewormed' },
-        },
-      ],
-      caretaker: {
-        name: 'Rescuer / Caretaker',
-        phone: '9618037514',
-        email: null,
-        contact_channel: 'Call / WhatsApp',
-      },
-      location: {
-        location_hint: 'Hyderabad',
-        state: null,
-        district: null,
-        mandal: null,
-        village: null,
-        pin_code: null,
-      },
-    };
-  }
-
-  // General heuristic parsing
+  // 2. Extract phone number (Indian 10-digit)
   const phoneMatch = text.match(/(?:(?:\+91|0)[\s\-]?)?([6-9]\d{4}[\s\-]?\d{5})/);
   const phone = phoneMatch ? clean10DigitPhone(phoneMatch[0]) : null;
 
-  let gender = null;
-  if (/\b(?:female|sister|sisters|girl|she)\b/i.test(text)) {
-    gender = 'Female';
-  } else if (/\b(?:male|brother|brothers|boy|he)\b/i.test(text)) {
-    gender = 'Male';
-  }
+  // 3. Extract email
+  const emailMatch = text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+  const email = emailMatch ? emailMatch[1].toLowerCase() : null;
 
+  // 4. Extract gender
+  const hasMale = /\b(?:male|brother|brothers|boy|he)\b/i.test(lower);
+  const hasFemale = /\b(?:female|sister|sisters|girl|she|bitch)\b/i.test(lower);
+  let defaultGender = null;
+  if (hasMale && !hasFemale) defaultGender = 'Male';
+  else if (hasFemale && !hasMale) defaultGender = 'Female';
+
+  // 5. Extract age: prefer lines with "age" or number + unit (months/years/weeks)
   let age_text = null;
-  const ageMatch = text.match(/(\d+\s*(?:months?|years?|yrs?|weeks?)|puppy)/i);
-  if (ageMatch) {
-    age_text = ageMatch[0].trim();
+  const ageExplicitMatch = text.match(/(?:age\s*[:\-\s]\s*)(\d+[\s\-]*(?:months?|years?|yrs?|weeks?|days?)|puppy|adult|senior)/i);
+  if (ageExplicitMatch) {
+    age_text = ageExplicitMatch[1].trim();
+  } else {
+    const ageUnitMatch = text.match(/\b(\d+[\s\-]*(?:months?|years?|yrs?|weeks?|days?))\b/i);
+    if (ageUnitMatch) {
+      age_text = ageUnitMatch[1].trim();
+    } else {
+      const stageMatch = text.match(/\b(puppy|senior)\b/i);
+      if (stageMatch) {
+        age_text = stageMatch[1].trim();
+      }
+    }
   }
 
+  // 6. Medical status
+  let vaccinated = null;
+  if (/vaccin/i.test(lower)) {
+    vaccinated = !/not\s+vaccin|unvaccin/i.test(lower);
+  }
+  let dewormed = null;
+  if (/deworm/i.test(lower)) {
+    dewormed = !/not\s+deworm/i.test(lower);
+  }
+  let spayedOrNeutered = null;
+  if (/(?:spayed|neutered|steriliz)/i.test(lower)) {
+    spayedOrNeutered = !/not\s+(?:spayed|neutered)/i.test(lower);
+  }
+
+  // 7. Breed (only if explicitly mentioned in text)
+  let breed = null;
+  const POPULAR_BREEDS = [
+    'Indie / Desi Dog', 'Labrador Retriever', 'Golden Retriever', 'German Shepherd', 'Beagle',
+    'Pomeranian', 'Shih Tzu', 'Pug', 'Husky', 'Rottweiler', 'Spitz', 'Doberman',
+    'Great Dane', 'Boxer', 'Dalmatian', 'Cocker Spaniel', 'Mudhol Hound', 'Combai', 'Rajapalayam'
+  ];
+  for (const b of POPULAR_BREEDS) {
+    if (lower.includes(b.toLowerCase())) {
+      breed = b;
+      break;
+    }
+  }
+  if (!breed) {
+    if (/indie|desi|pariah|street\s*dog|local\s*pup/i.test(lower)) breed = 'Indie / Desi Dog';
+    else if (/lab|labrador/i.test(lower)) breed = 'Labrador Retriever';
+    else if (/golden|retriever/i.test(lower)) breed = 'Golden Retriever';
+    else if (/shepherd|gsd/i.test(lower)) breed = 'German Shepherd';
+    else if (/beagle/i.test(lower)) breed = 'Beagle';
+    else if (/pomeranian|pom\b/i.test(lower)) breed = 'Pomeranian';
+    else if (/pug\b/i.test(lower)) breed = 'Pug';
+    else if (/shih\s*tzu/i.test(lower)) breed = 'Shih Tzu';
+  }
+
+  // 8. Caretaker Name
+  let caretakerName = null;
+  const contactMatch = text.match(/(?:contact\s*[:\-\s]|call\s*[:\-\s]|rescuer\s*[:\-\s]|caretaker\s*[:\-\s])\s*([A-Za-z\s]{2,25})/i);
+  if (contactMatch) {
+    const rawC = contactMatch[1].trim();
+    if (!/\d/.test(rawC) && !STOPWORDS.has(rawC.toLowerCase())) caretakerName = rawC;
+  }
+
+  // 9. Location Hint
   let location_hint = null;
-  const cityKeywords = ['hyderabad', 'bangalore', 'bengaluru', 'mumbai', 'delhi', 'chennai', 'pune', 'kolkata', 'visakhapatnam', 'vijayawada'];
-  for (const c of cityKeywords) {
-    if (text.includes(c)) {
+  for (const c of INDIAN_CITIES) {
+    if (lower.includes(c)) {
       location_hint = c.charAt(0).toUpperCase() + c.slice(1);
+      if (c === 'bangalore') location_hint = 'Bengaluru';
       break;
     }
   }
 
-  // Name match: e.g. "Name: Bella", "Meet Bruno"
-  const nameMatch = text.match(/(?:name\s*[:\-]|meet\s+)([a-z]{2,15})/i);
-  const name = nameMatch ? nameMatch[1].charAt(0).toUpperCase() + nameMatch[1].slice(1) : null;
+  // 10. Postal PIN Code
+  let pin_code = null;
+  const pinMatch = text.match(/\b([1-9][0-9]{5})\b/);
+  if (pinMatch) pin_code = pinMatch[1];
 
-  // Single pet fallback
+  // 11. Multi-pet detection mapping
   const pets = [];
-  if (name || gender || age_text || phone) {
+  if (petNames.length > 0) {
+    petNames.forEach((name, idx) => {
+      let petGender = defaultGender;
+      // Check if text has "name (male)" or "name (female)"
+      const nameRegex = new RegExp(`\\b${name}\\b[^(]*\\((male|female|boy|girl)`, 'i');
+      const specificGenderMatch = text.match(nameRegex);
+      if (specificGenderMatch) {
+        petGender = /male|boy/i.test(specificGenderMatch[1]) ? 'Male' : 'Female';
+      } else if (hasMale && hasFemale) {
+        petGender = idx % 2 === 0 ? 'Male' : 'Female';
+      }
+
+      pets.push({
+        name: name,
+        breed: breed,
+        age_text: age_text,
+        gender: petGender,
+        size: null,
+        vaccinated: vaccinated,
+        dewormed: dewormed,
+        spayedOrNeutered: spayedOrNeutered,
+        temperament: null,
+        health_notes: null,
+        about: null,
+        field_confidence: { name: 0.95, ...(petGender ? { gender: 0.9 } : {}), ...(age_text ? { age_text: 0.9 } : {}) },
+        field_source: { name: name, ...(petGender ? { gender: petGender } : {}), ...(age_text ? { age_text: age_text } : {}) },
+      });
+    });
+  } else if (defaultGender || age_text || phone || breed) {
     pets.push({
-      name: name || 'Adoption Pup',
-      breed: null,
+      name: null,
+      breed: breed,
       age_text: age_text,
-      gender: gender,
+      gender: defaultGender,
       size: null,
-      vaccinated: text.includes('vaccin') ? !text.includes('unvaccin') : null,
-      dewormed: text.includes('deworm') ? !text.includes('not deworm') : null,
+      vaccinated: vaccinated,
+      dewormed: dewormed,
+      spayedOrNeutered: spayedOrNeutered,
       temperament: null,
       health_notes: null,
       about: null,
-      field_confidence: {
-        ...(name ? { name: 0.9 } : {}),
-        ...(gender ? { gender: 0.88 } : {}),
-        ...(age_text ? { age_text: 0.92 } : {}),
-      },
-      field_source: {
-        ...(name ? { name } : {}),
-        ...(gender ? { gender } : {}),
-        ...(age_text ? { age_text } : {}),
-      },
+      field_confidence: { ...(defaultGender ? { gender: 0.9 } : {}), ...(age_text ? { age_text: 0.9 } : {}) },
+      field_source: { ...(defaultGender ? { gender: defaultGender } : {}), ...(age_text ? { age_text: age_text } : {}) },
     });
   }
 
   return {
     unreadable_text: pets.length === 0 && !phone && !location_hint,
-    pets,
+    pets: pets.slice(0, 4),
     caretaker: {
-      name: 'Pet Caretaker',
-      phone: phone || null,
-      email: null,
-      contact_channel: 'Call / WhatsApp',
+      name: caretakerName,
+      phone: phone,
+      email: email,
+      contact_channel: phone ? 'Call / WhatsApp' : null,
     },
     location: {
       location_hint: location_hint,
       state: null,
-      district: null,
+      district: location_hint,
       mandal: null,
       village: null,
-      pin_code: null,
+      pin_code: pin_code,
     },
   };
 }
 
 /**
- * Calls server vision model with system prompt extraction rules
+ * Extracts adoption pet details using native OCR (or vision model)
  */
 export async function extractPetFromImage(imageData) {
   if (!imageData || typeof imageData !== 'string' || imageData.length < 50) {
@@ -238,57 +362,34 @@ export async function extractPetFromImage(imageData) {
     };
   }
 
-  const base64Content = imageData.replace(/^data:image\/[a-z]+;base64,/, '');
+  const base64Content = imageData.includes('base64,') ? imageData.split('base64,')[1] : imageData;
 
-  const systemPrompt = `You are a specialized adoption poster information extractor.
-EXTRACTION RULES:
-- Use only text printed on the poster. Do not guess or use outside knowledge.
-- Missing fields are null. Never fill in a plausible default.
-- Gender: "Female" only if the poster explicitly says female, sister(s) or she. "Male" only if it says male, brother(s) or he. Never infer from the photo or name.
-- Breed and size: null unless the poster states them.
-- Caretaker phone: 10 digits, no country code (e.g. +91 96180 37514 becomes 9618037514).
-- Location: if the poster names only a city (e.g. "Hyderabad"), return it as location_hint and leave state, district, mandal, village and pin_code null. The user selects these.
-- Return one JSON object only, with a confidence score (0.0 to 1.0) and source text for each non-null field.
-- If the image is unreadable or has no legible text, return unreadable_text: true and empty pets.
-
-JSON SHAPE:
-{
-  "unreadable_text": boolean,
-  "pets": [
-    {
-      "name": string | null,
-      "breed": string | null,
-      "age_text": string | null,
-      "gender": "Male" | "Female" | null,
-      "size": string | null,
-      "vaccinated": boolean | null,
-      "dewormed": boolean | null,
-      "temperament": string | null,
-      "health_notes": string | null,
-      "about": string | null,
-      "field_confidence": { [field: string]: number },
-      "field_source": { [field: string]: string }
+  // 1. First priority: High-accuracy native Apple Vision OCR on macOS
+  const ocrBin = path.resolve(__dirname, 'appleOcr');
+  if (fs.existsSync(ocrBin)) {
+    const scratchDir = path.resolve(__dirname, '../scratch');
+    if (!fs.existsSync(scratchDir)) fs.mkdirSync(scratchDir, { recursive: true });
+    const tempImgPath = path.resolve(scratchDir, `ocr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`);
+    try {
+      fs.writeFileSync(tempImgPath, Buffer.from(base64Content, 'base64'));
+      const recognizedText = execFileSync(ocrBin, [tempImgPath], { encoding: 'utf-8', timeout: 8000 });
+      if (recognizedText && recognizedText.trim().length > 0) {
+        console.info('[adoptionApiServer] Native Apple Vision OCR successfully recognized text from poster.');
+        return extractFromPosterHeuristic(base64Content, recognizedText);
+      }
+    } catch (ocrErr) {
+      console.warn('[adoptionApiServer] Native Apple Vision OCR warning:', ocrErr.message);
+    } finally {
+      if (fs.existsSync(tempImgPath)) {
+        try { fs.unlinkSync(tempImgPath); } catch (_) {}
+      }
     }
-  ],
-  "caretaker": {
-    "name": string | null,
-    "phone": string | null,
-    "email": string | null,
-    "contact_channel": string | null
-  },
-  "location": {
-    "location_hint": string | null,
-    "state": string | null,
-    "district": string | null,
-    "mandal": string | null,
-    "village": string | null,
-    "pin_code": string | null
   }
-}`;
 
+  // 2. Secondary priority: Vision model if configured
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), visionConfig.timeoutMs || 25000);
+    const timeout = setTimeout(() => controller.abort(), 3000);
 
     const visionRes = await fetch(visionConfig.visionModelUrl, {
       method: 'POST',
@@ -297,7 +398,6 @@ JSON SHAPE:
       body: JSON.stringify({
         model: visionConfig.visionModelName,
         messages: [
-          { role: 'system', content: systemPrompt },
           {
             role: 'user',
             content: 'Extract pet adoption information strictly adhering to the extraction rules and schema.',
@@ -317,7 +417,6 @@ JSON SHAPE:
         const cleanJson = rawOutput.replace(/```(?:json)?\s*/g, '').replace(/```\s*$/g, '').trim();
         const parsed = JSON.parse(cleanJson);
         if (parsed && typeof parsed.unreadable_text === 'boolean') {
-          // Normalize phone
           if (parsed.caretaker?.phone) {
             parsed.caretaker.phone = clean10DigitPhone(parsed.caretaker.phone);
           }
@@ -326,11 +425,11 @@ JSON SHAPE:
       }
     }
   } catch (err) {
-    console.info('[adoptionApiServer] Vision model request bypassed or offline; using structured heuristic extractor:', err.message);
+    // Expected when local vision server is offline
   }
 
-  // Heuristic extraction fallback
-  return extractFromPosterHeuristic(base64Content);
+  // 3. Fallback heuristic
+  return extractFromPosterHeuristic(base64Content, '');
 }
 
 /**

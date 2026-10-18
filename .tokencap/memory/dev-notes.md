@@ -1,10 +1,10 @@
 # TokenCap Notes
 
-<!-- Managed by TokenCap. Generated 2026-10-11T13:34:28.541Z. -->
+<!-- Managed by TokenCap. Generated 2026-10-17T18:03:28.000Z. -->
 
 ## Current Task
 
-Working on `main` with 52 uncommitted files:
+Working on `fixes` with 28 uncommitted files:
 - .tokencap/agent/START_HERE.md
 - .tokencap/agent/agent-pack.md
 - .tokencap/agent/agent.json
@@ -24,29 +24,29 @@ Not inferred from local repository evidence.
 
 ## Known Issues
 
-- .tokencap/memory/current.md:29:- .tokencap/memory/current.md:25:- .tokencap/memory/current.md:29:- No failing test output or TODO/FIXME markers detected.
-- .tokencap/memory/current.md:30:- .tokencap/memory/current.md:26:- .tokencap/memory/dev-notes.md:27:- No failing test output or TODO/FIXME markers detected.
-- .tokencap/memory/current.md:31:- .tokencap/memory/current.md:27:- .tokencap/snapshot.md:47:| TODO notes | 0 |
-- .tokencap/memory/current.md:32:- .tokencap/memory/current.md:28:- .tokencap/snapshot.md:654:## TODO / FIXME / HACK Notes
-- .tokencap/memory/current.md:33:- .tokencap/memory/current.md:29:- .tokencap/snapshot.md:656:No TODO/FIXME/HACK notes found in selected files.
-- .tokencap/memory/current.md:34:- .tokencap/memory/dev-notes.md:27:- .tokencap/memory/current.md:25:- .tokencap/memory/current.md:29:- No failing test output or TODO/FIXME markers detected.
-- .tokencap/memory/current.md:35:- .tokencap/memory/dev-notes.md:28:- .tokencap/memory/current.md:26:- .tokencap/memory/dev-notes.md:27:- No failing test output or TODO/FIXME markers detected.
-- .tokencap/memory/current.md:36:- .tokencap/memory/dev-notes.md:29:- .tokencap/memory/current.md:27:- .tokencap/snapshot.md:47:| TODO notes | 0 |
-- .tokencap/memory/current.md:37:- .tokencap/memory/dev-notes.md:30:- .tokencap/memory/current.md:28:- .tokencap/snapshot.md:654:## TODO / FIXME / HACK Notes
-- .tokencap/memory/current.md:38:- .tokencap/memory/dev-notes.md:31:- .tokencap/memory/current.md:29:- .tokencap/snapshot.md:656:No TODO/FIXME/HACK notes found in selected files.
-- .tokencap/memory/current.md:39:- .tokencap/memory/dev-notes.md:32:- .tokencap/memory/dev-notes.md:23:- .tokencap/memory/current.md:29:- No failing test output or TODO/FIXME markers detected.
-- .tokencap/memory/current.md:40:- .tokencap/memory/dev-notes.md:33:- .tokencap/memory/dev-notes.md:24:- .tokencap/memory/dev-notes.md:27:- No failing test output or TODO/FIXME markers detected.
+- .tokencap/memory/current.md:22:- .tokencap/memory/current.md:29:- .tokencap/memory/current.md:25:- .tokencap/memory/current.md:29:- No failing test output or TODO/FIXME markers detected.
+- .tokencap/memory/current.md:23:- .tokencap/memory/current.md:30:- .tokencap/memory/current.md:26:- .tokencap/memory/dev-notes.md:27:- No failing test output or TODO/FIXME markers detected.
+- .tokencap/memory/current.md:24:- .tokencap/memory/current.md:31:- .tokencap/memory/current.md:27:- .tokencap/snapshot.md:47:| TODO notes | 0 |
+- .tokencap/memory/current.md:25:- .tokencap/memory/current.md:32:- .tokencap/memory/current.md:28:- .tokencap/snapshot.md:654:## TODO / FIXME / HACK Notes
+- .tokencap/memory/current.md:26:- .tokencap/memory/current.md:33:- .tokencap/memory/current.md:29:- .tokencap/snapshot.md:656:No TODO/FIXME/HACK notes found in selected files.
+- .tokencap/memory/current.md:27:- .tokencap/memory/current.md:34:- .tokencap/memory/dev-notes.md:27:- .tokencap/memory/current.md:25:- .tokencap/memory/current.md:29:- No failing test output or TODO/FIXME markers detected.
+- .tokencap/memory/current.md:28:- .tokencap/memory/current.md:35:- .tokencap/memory/dev-notes.md:28:- .tokencap/memory/current.md:26:- .tokencap/memory/dev-notes.md:27:- No failing test output or TODO/FIXME markers detected.
+- .tokencap/memory/current.md:29:- .tokencap/memory/current.md:36:- .tokencap/memory/dev-notes.md:29:- .tokencap/memory/current.md:27:- .tokencap/snapshot.md:47:| TODO notes | 0 |
+- .tokencap/memory/current.md:30:- .tokencap/memory/current.md:37:- .tokencap/memory/dev-notes.md:30:- .tokencap/memory/current.md:28:- .tokencap/snapshot.md:654:## TODO / FIXME / HACK Notes
+- .tokencap/memory/current.md:31:- .tokencap/memory/current.md:38:- .tokencap/memory/dev-notes.md:31:- .tokencap/memory/current.md:29:- .tokencap/snapshot.md:656:No TODO/FIXME/HACK notes found in selected files.
+- .tokencap/memory/current.md:32:- .tokencap/memory/current.md:39:- .tokencap/memory/dev-notes.md:32:- .tokencap/memory/dev-notes.md:23:- .tokencap/memory/current.md:29:- No failing test output or TODO/FIXME markers detected.
+- .tokencap/memory/current.md:33:- .tokencap/memory/current.md:40:- .tokencap/memory/dev-notes.md:33:- .tokencap/memory/dev-notes.md:24:- .tokencap/memory/dev-notes.md:27:- No failing test output or TODO/FIXME markers detected.
 
 ## Recent Commits
 
-- 51954f9 chore(release): bump version to 45 (1.0.6) and add Cloudinary production fallbacks
-- 529f061 Merge branch 'fixes' into main: unified location flow, CodeRabbit fixes, and owner photo reliability
-- 388a6e1 Merge remote-tracking branch 'origin/main' into main (resolve Location.tsx conflicts)
-- de0ac3d fix(review): address CodeRabbit feedback on location flow, consent check, and navigation
-- 9d38e2d feat(reliability): unified location flow, native dialog handling, and owner photo upload reliability
-- d124f3e Enforce mandatory owner photo, name, phone and block tab navigation until completed
-- 3c2f2e7 feat(location): add in-app location enablement, permission modals, and fresh fix
-- 333560c Merge branch 'fixes' - location detection platform-specific error handling
+- f650630 chore(scripts): update tester email notes for v1.0.11
+- f682bff sync: merge remote main PR #67
+- 305c2ba chore(release): bump version to 50 (1.0.11)
+- 0283309 sync: merge remote main
+- 1161782 Merge pull request #67 from jksurampudi5/fixes
+- d0c8e0c Merge branch 'fixes' into main
+- 79c5078 fix(admin): remove radar & animation showcase, add adoption moderation, and fix terms overlap
+- 7d98a6a Merge pull request #66 from jksurampudi5/fixes
 
 ## Constraints
 

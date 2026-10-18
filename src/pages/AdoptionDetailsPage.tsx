@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Camera,
   Upload,
+  Download,
   X,
   MapPin,
   Heart,
@@ -25,26 +27,24 @@ import {
   Trash2,
   ChevronDown,
   Shield,
-  Edit3,
   Stethoscope,
-  Sparkles,
   Eye,
   RefreshCw,
   RotateCcw,
-  Maximize2,
   ArrowRight,
   ArrowLeft,
-  Plus,
+  Edit3,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
 import { storageBucketService, isUploadablePhoto, isCloudinaryUrl } from '../services/storageBucketService';
 import { locationService } from '../services/locationService';
-import { extractAdoptionDataFromFlyer } from '../services/flyerExtractionService';
 import { compressImage } from '../utils/imageCompressor';
 import { DOG_AGE_OPTIONS, DOG_SIZE_OPTIONS } from '../data/dogBreeds';
 import { getAllBreedItems } from '../utils/breedAssetHelper';
+import { validateIndianPhoneNumber } from '../utils/phoneValidator';
 import { BackButton } from '../components/ui/back-button';
 import { PetProfileSelector, type SelectorOption } from '../components/PetProfileSelector';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
@@ -79,33 +79,28 @@ export const AdoptionDetailsPage: React.FC = () => {
     }
   };
 
-  // Form State: Pet Details (Prefilled from existing adoption pet if present)
+  // Form State: Pet Details (Initially clean and empty; only filled from image or user entry)
   const [petName, setPetName] = useState(existingAdoptionPet?.petName || '');
-  const [breed, setBreed] = useState(existingAdoptionPet?.breed || 'Indie / Desi Dog');
-  const [gender, setGender] = useState<DogGender>(existingAdoptionPet?.gender || 'Male');
-  const [age, setAge] = useState(existingAdoptionPet?.age || 'Puppy (under 1 yr)');
-  const [size, setSize] = useState<DogSize>(existingAdoptionPet?.size || 'Medium (10-25kg)');
+  const [breed, setBreed] = useState(existingAdoptionPet?.breed || '');
+  const [gender, setGender] = useState<DogGender | ''>(existingAdoptionPet?.gender || '');
+  const [age, setAge] = useState(existingAdoptionPet?.age || '');
+  const [size, setSize] = useState<DogSize | ''>(existingAdoptionPet?.size || '');
   const [description, setDescription] = useState(existingAdoptionPet?.description || '');
   const [healthNotes, setHealthNotes] = useState(existingAdoptionPet?.healthNotes || '');
-  const [vaccinated, setVaccinated] = useState(existingAdoptionPet?.vaccinated ?? true);
-  const [dewormed, setDewormed] = useState(existingAdoptionPet?.dewormed ?? true);
-  const [spayedOrNeutered, setSpayedOrNeutered] = useState(existingAdoptionPet?.spayedOrNeutered ?? false);
+  const [vaccinated, setVaccinated] = useState<boolean | null>(existingAdoptionPet?.vaccinated ?? null);
+  const [dewormed, setDewormed] = useState<boolean | null>(existingAdoptionPet?.dewormed ?? null);
+  const [spayedOrNeutered, setSpayedOrNeutered] = useState<boolean | null>(existingAdoptionPet?.spayedOrNeutered ?? null);
 
   // Form State: Photo
   const [photo, setPhoto] = useState<string>(existingAdoptionPet?.photo || '');
   const [isCompressing, setIsCompressing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Entry Mode: 'flyer' (Upload Poster & AI Auto-Fill) | 'manual' (Manual Dog Photo & Form Fill) | null (unselected at starting stage)
-  const [entryMode, setEntryMode] = useState<'flyer' | 'manual' | null>(null);
+  // Form State: Single Adoption Pet Photo
 
-  // Form State: Adoption Poster / Flyer
-  const [flyerPhoto, setFlyerPhoto] = useState<string>(existingAdoptionPet?.flyerPhoto || '');
-  const [isScanningFlyer, setIsScanningFlyer] = useState(false);
-  const [scanProgressText, setScanProgressText] = useState('');
-  const [extractedFieldsCount, setExtractedFieldsCount] = useState<number>(0);
+  // Form State: Adoption Poster / Flyer (synced with single pet photo)
+  const [flyerPhoto, setFlyerPhoto] = useState<string>(existingAdoptionPet?.flyerPhoto || existingAdoptionPet?.photo || '');
   const [isFlyerLightboxOpen, setIsFlyerLightboxOpen] = useState(false);
-  const flyerFileInputRef = useRef<HTMLInputElement>(null);
 
   // Step Progression State: 1: Pet Details | 2: Caretaker Contact | 3: Pet Location
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
@@ -145,27 +140,27 @@ export const AdoptionDetailsPage: React.FC = () => {
     if (!contactName.trim()) {
       setErrorMsg('Please enter caretaker name.');
       showToast('Please enter caretaker name', 'error');
-      openTextModal('contactName');
+      setIsEditingCaretaker(true);
       return;
     }
     const cleanPhone = contactPhone.replace(/\D/g, '');
     if (!contactPhone.trim() || cleanPhone.length < 10) {
       setErrorMsg('Please enter a valid 10-digit caretaker phone number.');
       showToast('Please enter a valid 10-digit phone number', 'error');
-      openTextModal('contactPhone');
+      setIsEditingCaretaker(true);
       return;
     }
     if (!contactEmail.trim()) {
       setErrorMsg('Please enter caretaker email address.');
       showToast('Please enter caretaker email address', 'error');
-      openTextModal('contactEmail');
+      setIsEditingCaretaker(true);
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(contactEmail.trim())) {
       setErrorMsg('Please enter a valid email address (e.g. caretaker@example.com).');
       showToast('Please enter a valid email address', 'error');
-      openTextModal('contactEmail');
+      setIsEditingCaretaker(true);
       return;
     }
     setErrorMsg(null);
@@ -183,6 +178,9 @@ export const AdoptionDetailsPage: React.FC = () => {
   const [contactEmail, setContactEmail] = useState(
     existingAdoptionPet?.contactEmail || ''
   );
+  const [isEditingCaretaker, setIsEditingCaretaker] = useState<boolean>(() => {
+    return !(existingAdoptionPet?.contactName && existingAdoptionPet?.contactPhone);
+  });
 
   // Form State: Location (initially empty; auto-detects and fills automatically, or prefilled if editing)
   const [state, setState] = useState(existingAdoptionPet?.state || '');
@@ -204,21 +202,13 @@ export const AdoptionDetailsPage: React.FC = () => {
 
   // Location Selector Modals: 'state' | 'district' | 'mandal' | 'city' | null
   const [activeLocationModal, setActiveLocationModal] = useState<'state' | 'district' | 'mandal' | 'city' | null>(null);
-  // Multi-Pet State
-  const [extractedPets, setExtractedPets] = useState<ExtractedPetItem[]>([]);
-  const [selectedPetIndex, setSelectedPetIndex] = useState<number>(0);
-  const [showAddPetModal, setShowAddPetModal] = useState(false);
-  const [newPetNameInput, setNewPetNameInput] = useState('');
 
-  // Field Edit & AI Badging State
-  const [userEditedFields, setUserEditedFields] = useState<Set<string>>(new Set());
-  const [aiFilledFields, setAiFilledFields] = useState<Set<string>>(new Set());
+  // Field Confidence State
   const [fieldConfidences, setFieldConfidences] = useState<Record<string, number>>({});
 
   // Location Hint & Permission Rationale State
   const [locationHint, setLocationHint] = useState<string>('');
   const [locationPermissionDenied, setLocationPermissionDenied] = useState<boolean>(false);
-  const [showRescanConfirmModal, setShowRescanConfirmModal] = useState(false);
   const submissionIdRef = useRef<string>('');
 
   const [localities, setLocalities] = useState<LocationLocality[]>([]);
@@ -229,38 +219,26 @@ export const AdoptionDetailsPage: React.FC = () => {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [createdOrUpdatedPet, setCreatedOrUpdatedPet] = useState<AdoptionPet | null>(null);
 
-  // Reset Form: Clears all form fields, photos, location, and resets entry mode to unselected
+  // Reset Form: Clears all form fields, photos, and location
   const handleResetForm = () => {
-    setEntryMode(null);
     setCurrentStep(1);
     setPetName('');
-    setBreed('Indie / Desi Dog');
-    setGender('Male');
-    setAge('Puppy (under 1 yr)');
-    setSize('Medium (10-25kg)');
+    setBreed('');
+    setGender('');
+    setAge('');
+    setSize('');
     setDescription('');
     setHealthNotes('');
-    setVaccinated(true);
-    setDewormed(true);
-    setSpayedOrNeutered(false);
+    setVaccinated(null);
+    setDewormed(null);
+    setSpayedOrNeutered(null);
     setPhoto('');
     setFlyerPhoto('');
-    setIsScanningFlyer(false);
-    setScanProgressText('');
-    setExtractedFieldsCount(0);
-    setExtractedPets([]);
-    setSelectedPetIndex(0);
-    setShowAddPetModal(false);
-    setNewPetNameInput('');
-    setUserEditedFields(new Set());
-    setAiFilledFields(new Set());
     setFieldConfidences({});
     setLocationHint('');
     setLocationPermissionDenied(false);
-    setShowRescanConfirmModal(false);
     submissionIdRef.current = '';
     if (fileInputRef.current) fileInputRef.current.value = '';
-    if (flyerFileInputRef.current) flyerFileInputRef.current.value = '';
     setContactName('');
     setContactPhone('');
     setContactEmail('');
@@ -393,18 +371,15 @@ export const AdoptionDetailsPage: React.FC = () => {
     else if (field === 'pinCode') setTextModalValue(pinCode);
   };
 
-  // Track fields edited manually by user to protect against overwriting
-  const markFieldEdited = (field: string) => {
-    setUserEditedFields((prev) => {
-      const next = new Set(prev);
-      next.add(field);
-      return next;
-    });
+  // Track manual edits
+  const markFieldEdited = (_field: string) => {
+    // Manual entry mode active
   };
 
   const handleTextModalUpdate = () => {
     if (activeTextModal === 'name') {
-      setPetName(textModalValue.trim());
+      const trimmed = textModalValue.trim();
+      setPetName(trimmed);
       markFieldEdited('petName');
     } else if (activeTextModal === 'description') {
       setDescription(textModalValue.trim());
@@ -428,152 +403,8 @@ export const AdoptionDetailsPage: React.FC = () => {
     setActiveTextModal(null);
   };
 
-  // Synchronize current working form values to the active index in extractedPets
-  const syncCurrentPetToExtractedList = (idx: number) => {
-    setExtractedPets((prev) => {
-      if (!prev || prev.length <= idx) return prev;
-      const updated = [...prev];
-      updated[idx] = {
-        ...updated[idx],
-        petName,
-        breed,
-        gender,
-        age,
-        size,
-        description,
-        healthNotes,
-        vaccinated,
-        dewormed,
-        spayedOrNeutered,
-        photo: photo || flyerPhoto,
-      };
-      return updated;
-    });
-  };
-
-  // Load a pet from extractedPets into active form fields
-  const loadPetAtIndex = (targetIndex: number) => {
-    if (!extractedPets[targetIndex]) return;
-    const target = extractedPets[targetIndex];
-    setPetName(target.petName || target.name || '');
-    if (target.breed) setBreed(target.breed);
-    if (target.gender) setGender(target.gender as DogGender);
-    if (target.age || target.age_text) setAge(target.age || target.age_text || '');
-    if (target.size) setSize(target.size as DogSize);
-    setDescription(target.description || target.about || '');
-    setHealthNotes(target.healthNotes || target.health_notes || '');
-    if (typeof target.vaccinated === 'boolean') setVaccinated(target.vaccinated);
-    if (typeof target.dewormed === 'boolean') setDewormed(target.dewormed);
-    if (typeof target.spayedOrNeutered === 'boolean') setSpayedOrNeutered(target.spayedOrNeutered);
-    if (target.photo) setPhoto(target.photo);
-    setSelectedPetIndex(targetIndex);
-  };
-
-  // Add another pet name from poster or user
-  const handleAddNewPetName = () => {
-    const trimmed = newPetNameInput.trim();
-    if (!trimmed) {
-      showToast('Please enter a pet name', 'error');
-      return;
-    }
-
-    const currentPetItem: ExtractedPetItem = {
-      petName: petName || 'Pet 1',
-      breed: breed || 'Indie / Desi Dog',
-      gender,
-      age,
-      size,
-      description,
-      healthNotes,
-      vaccinated,
-      dewormed,
-      spayedOrNeutered,
-      photo: photo || flyerPhoto,
-    };
-
-    const newPetItem: ExtractedPetItem = {
-      petName: trimmed,
-      breed: breed || 'Indie / Desi Dog',
-      gender: 'Male',
-      age: age || '< 1 year (Puppy / Months)',
-      size: size || 'Medium (10-25kg)',
-      description: '',
-      healthNotes: '',
-      vaccinated: true,
-      dewormed: true,
-      spayedOrNeutered: false,
-      photo: flyerPhoto || photo,
-    };
-
-    setExtractedPets((prev) => {
-      const base = prev && prev.length > 0 ? [...prev] : [currentPetItem];
-      base[selectedPetIndex] = currentPetItem;
-      const next = [...base, newPetItem];
-      const newIndex = next.length - 1;
-      setTimeout(() => {
-        setPetName(trimmed);
-        setDescription('');
-        setHealthNotes('');
-        setSelectedPetIndex(newIndex);
-      }, 0);
-      return next;
-    });
-
-    setNewPetNameInput('');
-    setShowAddPetModal(false);
-    showToast(`🐾 Added "${trimmed}" to adoption listing`, 'success');
-  };
-
-  // Remove a pet from extracted multi-pet list
-  const handleRemovePet = (e: React.MouseEvent, indexToRemove: number) => {
-    e.stopPropagation();
-    if (extractedPets.length <= 1) return;
-    const petToRemove = extractedPets[indexToRemove];
-    const newPets = extractedPets.filter((_, i) => i !== indexToRemove);
-    setExtractedPets(newPets);
-    const nextIndex = selectedPetIndex >= newPets.length ? newPets.length - 1 : selectedPetIndex;
-    setSelectedPetIndex(nextIndex);
-    const target = newPets[nextIndex];
-    if (target) {
-      setPetName(target.petName || target.name || '');
-      if (target.breed) setBreed(target.breed);
-      if (target.gender) setGender(target.gender as DogGender);
-      if (target.age || target.age_text) setAge(target.age || target.age_text || '');
-      if (target.size) setSize(target.size as DogSize);
-      setDescription(target.description || target.about || '');
-      setHealthNotes(target.healthNotes || target.health_notes || '');
-      if (typeof target.vaccinated === 'boolean') setVaccinated(target.vaccinated);
-      if (typeof target.dewormed === 'boolean') setDewormed(target.dewormed);
-      if (typeof target.spayedOrNeutered === 'boolean') setSpayedOrNeutered(target.spayedOrNeutered);
-      if (target.photo) setPhoto(target.photo);
-    }
-    showToast(`Removed "${petToRemove.petName || `Dog ${indexToRemove + 1}`}"`, 'info');
-  };
-
-  // Helper for rendering AI-filled and low-confidence indicator badges
-  const renderFieldAIBadge = (fieldName: string) => {
-    const isAi = aiFilledFields.has(fieldName);
-    const conf = fieldConfidences[fieldName];
-    const isLowConf = conf !== undefined && conf < 0.75;
-
-    if (!isAi && !isLowConf) return null;
-
-    return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '6px' }}>
-        {isAi && <span className="ai-filled-badge">✨ AI-filled</span>}
-        {isLowConf && <span className="low-confidence-warn">⚠️ Verify</span>}
-      </span>
-    );
-  };
-
-  // Handle Re-scan action with confirmation if manual edits exist
-  const handleRescanClick = () => {
-    if (userEditedFields.size > 0) {
-      setShowRescanConfirmModal(true);
-    } else {
-      flyerFileInputRef.current?.click();
-    }
-  };
+  // Helper for rendering AI-filled badges (Clean manual entry - no AI badges)
+  const renderFieldAIBadge = (_fieldName: string) => null;
 
   // Handle Photo Upload
   const handlePhotoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -587,10 +418,11 @@ export const AdoptionDetailsPage: React.FC = () => {
 
     try {
       setIsCompressing(true);
-      const compressed = await compressImage(file, 800, 800, 0.82);
+      const compressed = await compressImage(file, 1000, 1000, 0.85);
       setPhoto(compressed);
+      setFlyerPhoto(compressed);
       markFieldEdited('photo');
-      showToast('🐾 Pet adoption photo added successfully!', 'success');
+      showToast('🐾 Pet image uploaded successfully!', 'success');
     } catch (err) {
       console.warn('Image compression error:', err);
       showToast('Could not process photo. Please try a different photo.', 'error');
@@ -600,157 +432,13 @@ export const AdoptionDetailsPage: React.FC = () => {
     }
   };
 
-  // Handle Flyer Upload & AI Information Extraction
-  const handleFlyerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      showToast('Please select a valid flyer or poster image (JPG, PNG, WebP).', 'error');
-      return;
-    }
-
-    try {
-      setIsScanningFlyer(true);
-      setScanProgressText('Compressing and optimizing poster...');
-      const compressed = await compressImage(file, 1200, 1200, 0.85);
-      setFlyerPhoto(compressed);
-
-      setScanProgressText('Scanning flyer text & details with AI...');
-      const extracted = await extractAdoptionDataFromFlyer(compressed);
-
-      setScanProgressText('Auto-populating pet details...');
-      let filled = 0;
-      const newAiFilled = new Set<string>();
-      const confidences: Record<string, number> = extracted.fieldConfidence || {};
-
-      // If allPets has items, set multi-pet list
-      const petsList: ExtractedPetItem[] =
-        Array.isArray(extracted.allPets) && extracted.allPets.length > 0
-          ? extracted.allPets
-          : [
-              {
-                petName: extracted.petName || '',
-                breed: extracted.breed,
-                gender: extracted.gender,
-                age: extracted.age,
-                size: extracted.size,
-                description: extracted.description,
-                healthNotes: extracted.healthNotes,
-                vaccinated: extracted.vaccinated,
-                dewormed: extracted.dewormed,
-                spayedOrNeutered: extracted.spayedOrNeutered,
-              },
-            ];
-
-      setExtractedPets(petsList);
-      setSelectedPetIndex(0);
-
-      const firstPet = petsList[0];
-
-      if (!userEditedFields.has('petName') && (firstPet.petName || firstPet.name)) {
-        setPetName(firstPet.petName || firstPet.name || '');
-        newAiFilled.add('petName');
-        filled++;
-      }
-      if (!userEditedFields.has('breed') && firstPet.breed) {
-        setBreed(firstPet.breed);
-        newAiFilled.add('breed');
-        filled++;
-      }
-      if (!userEditedFields.has('gender') && firstPet.gender) {
-        setGender(firstPet.gender);
-        newAiFilled.add('gender');
-        filled++;
-      }
-      if (!userEditedFields.has('age') && (firstPet.age || firstPet.age_text)) {
-        setAge(firstPet.age || firstPet.age_text || '');
-        newAiFilled.add('age');
-        filled++;
-      }
-      if (!userEditedFields.has('size') && firstPet.size) {
-        setSize(firstPet.size as DogSize);
-        newAiFilled.add('size');
-        filled++;
-      }
-      if (!userEditedFields.has('description') && (firstPet.description || firstPet.about)) {
-        setDescription(firstPet.description || firstPet.about || '');
-        newAiFilled.add('description');
-        filled++;
-      }
-      if (!userEditedFields.has('healthNotes') && (firstPet.healthNotes || firstPet.health_notes)) {
-        setHealthNotes(firstPet.healthNotes || firstPet.health_notes || '');
-        newAiFilled.add('healthNotes');
-        filled++;
-      }
-      if (!userEditedFields.has('vaccinated') && typeof firstPet.vaccinated === 'boolean') {
-        setVaccinated(firstPet.vaccinated);
-        newAiFilled.add('vaccinated');
-      }
-      if (!userEditedFields.has('dewormed') && typeof firstPet.dewormed === 'boolean') {
-        setDewormed(firstPet.dewormed);
-        newAiFilled.add('dewormed');
-      }
-      if (!userEditedFields.has('spayedOrNeutered') && typeof firstPet.spayedOrNeutered === 'boolean') {
-        setSpayedOrNeutered(firstPet.spayedOrNeutered);
-        newAiFilled.add('spayedOrNeutered');
-      }
-
-      // Shared Caretaker Info
-      if (!userEditedFields.has('contactName') && extracted.contactName) {
-        setContactName(extracted.contactName);
-        newAiFilled.add('contactName');
-        filled++;
-      }
-      if (!userEditedFields.has('contactPhone') && extracted.contactPhone) {
-        setContactPhone(extracted.contactPhone);
-        newAiFilled.add('contactPhone');
-        filled++;
-      }
-      if (!userEditedFields.has('contactEmail') && extracted.contactEmail) {
-        setContactEmail(extracted.contactEmail);
-        newAiFilled.add('contactEmail');
-        filled++;
-      }
-
-      // Location Handling: If poster mentions city / location, save as locationHint
-      // and leave State / District / Mandal / Village unselected for user to choose or tap GPS
-      const posterLocHint = extracted.locationHint || extracted.city || '';
-      if (posterLocHint) {
-        setLocationHint(posterLocHint);
-      }
-
-      // If no photo was set, set photo to flyer
-      if (!photo) {
-        setPhoto(compressed);
-      }
-
-      setAiFilledFields(newAiFilled);
-      setFieldConfidences(confidences);
-      setExtractedFieldsCount(filled);
-      submissionIdRef.current = `ADOPT_GRP_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      setCurrentStep(1);
-
-      const petsCountMsg = petsList.length > 1 ? ` (${petsList.length} pets detected)` : '';
-      showToast(
-        `✨ Poster scanned! Auto-filled ${filled > 0 ? `${filled} details` : 'details'}${petsCountMsg} from poster.`,
-        'success'
-      );
-    } catch (err) {
-      console.warn('Flyer scan error:', err);
-      showToast('Could not extract flyer text. You can still fill details manually.', 'error');
-    } finally {
-      setIsScanningFlyer(false);
-      setScanProgressText('');
-      if (e.target) e.target.value = '';
-    }
-  };
-
-  const handleRemoveFlyer = () => {
+  const handleRemovePhoto = () => {
+    setPhoto('');
     setFlyerPhoto('');
-    setExtractedFieldsCount(0);
-    showToast('Poster removed. Form details retained.', 'info');
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    showToast('Photo removed.', 'info');
   };
+
 
   // Auto-lookup postal pincode for village / mandal
   const resolvePinCodeForLocality = async (
@@ -842,10 +530,7 @@ export const AdoptionDetailsPage: React.FC = () => {
     // Validation
     const finalPhoto = photo || flyerPhoto;
     if (!finalPhoto) {
-      const msg =
-        entryMode === 'flyer'
-          ? 'Please upload an adoption poster or flyer image.'
-          : 'Please upload a photo of the pet for adoption.';
+      const msg = 'Please upload a photo of the pet for adoption.';
       setErrorMsg(msg);
       showToast(msg, 'error');
       return;
@@ -863,27 +548,31 @@ export const AdoptionDetailsPage: React.FC = () => {
     if (!contactName.trim()) {
       setErrorMsg('Please enter the caretaker full name.');
       showToast('Caretaker name is required.', 'error');
-      openTextModal('contactName');
+      setCurrentStep(2);
+      setIsEditingCaretaker(true);
       return;
     }
     const cleanPhone = contactPhone.replace(/\D/g, '');
     if (!contactPhone.trim() || cleanPhone.length < 10) {
       setErrorMsg('Please enter a valid 10-digit caretaker phone number.');
       showToast('Caretaker phone number is required.', 'error');
-      openTextModal('contactPhone');
+      setCurrentStep(2);
+      setIsEditingCaretaker(true);
       return;
     }
     if (!contactEmail.trim()) {
       setErrorMsg('Please enter the caretaker email address.');
       showToast('Caretaker email address is required.', 'error');
-      openTextModal('contactEmail');
+      setCurrentStep(2);
+      setIsEditingCaretaker(true);
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(contactEmail.trim())) {
       setErrorMsg('Please enter a valid email address (e.g. caretaker@example.com).');
       showToast('Please enter a valid email address.', 'error');
-      openTextModal('contactEmail');
+      setCurrentStep(2);
+      setIsEditingCaretaker(true);
       return;
     }
 
@@ -902,26 +591,23 @@ export const AdoptionDetailsPage: React.FC = () => {
       const currentPetItem: ExtractedPetItem = {
         petName: finalPetName,
         breed,
-        gender,
+        gender: (gender as DogGender) || null,
         age: age.trim() || 'Young',
-        size,
+        size: (size as DogSize) || null,
         photo: finalPhoto,
         description: description.trim() || 'Friendly dog looking for a loving forever family.',
         healthNotes: healthNotes.trim() || '',
-        vaccinated,
-        dewormed,
-        spayedOrNeutered,
+        vaccinated: typeof vaccinated === 'boolean' ? vaccinated : undefined,
+        dewormed: typeof dewormed === 'boolean' ? dewormed : undefined,
+        spayedOrNeutered: typeof spayedOrNeutered === 'boolean' ? spayedOrNeutered : undefined,
       };
 
-      const petsToSaveList: ExtractedPetItem[] =
-        extractedPets.length > 1
-          ? extractedPets.map((p, idx) => (idx === selectedPetIndex ? currentPetItem : p))
-          : [currentPetItem];
+      const petsToSaveList: ExtractedPetItem[] = [currentPetItem];
 
       // Prepare AdoptionPet records with strict duplicate prevention and upsert linking
       const existingMatchMap = new Map<string, AdoptionPet>();
       const savedPets: AdoptionPet[] = petsToSaveList.map((p, idx) => {
-        const petNameToMatch = p.petName || (idx === selectedPetIndex ? finalPetName : `Pet ${idx + 1}`);
+        const petNameToMatch = p.petName || finalPetName || 'Pet 1';
         const existingMatch =
           (isEditingExisting && existingAdoptionPet?.id && idx === 0 ? existingAdoptionPet : null) ||
           storageService.findMatchingAdoptionPet({
@@ -945,19 +631,19 @@ export const AdoptionDetailsPage: React.FC = () => {
           userId: user?.id || existingMatch?.userId,
           listingGroupId,
           petName: petNameToMatch,
-          breed: p.breed || breed,
-          gender: (p.gender as DogGender) || gender,
-          age: p.age || age,
-          size: (p.size as DogSize) || size,
+          breed: p.breed || breed || 'Indie / Desi Dog',
+          gender: (p.gender as DogGender) || (gender as DogGender) || 'Male',
+          age: p.age || age || 'Young',
+          size: (p.size as DogSize) || (size as DogSize) || 'Medium (10-25kg)',
           photo: p.photo || finalPhoto,
           photos: [p.photo || finalPhoto],
           flyerPhoto: flyerPhoto || existingMatch?.flyerPhoto || undefined,
           isFlyerUpload: Boolean(flyerPhoto || existingMatch?.flyerPhoto),
           description: p.description || description || 'Friendly dog looking for a loving forever family.',
           healthNotes: p.healthNotes || healthNotes || '',
-          vaccinated: typeof p.vaccinated === 'boolean' ? p.vaccinated : vaccinated,
-          dewormed: typeof p.dewormed === 'boolean' ? p.dewormed : dewormed,
-          spayedOrNeutered: typeof p.spayedOrNeutered === 'boolean' ? p.spayedOrNeutered : spayedOrNeutered,
+          vaccinated: typeof p.vaccinated === 'boolean' ? p.vaccinated : (typeof vaccinated === 'boolean' ? vaccinated : false),
+          dewormed: typeof p.dewormed === 'boolean' ? p.dewormed : (typeof dewormed === 'boolean' ? dewormed : false),
+          spayedOrNeutered: typeof p.spayedOrNeutered === 'boolean' ? p.spayedOrNeutered : (typeof spayedOrNeutered === 'boolean' ? spayedOrNeutered : false),
           state,
           district,
           mandal: mandalOrMunicipality,
@@ -980,7 +666,65 @@ export const AdoptionDetailsPage: React.FC = () => {
         };
       });
 
-      // Save via API service (backend endpoint)
+      // 1. Upload flyer to Cloudinary once for the entire adoption group (no duplicates)
+      let finalCloudFlyer = flyerPhoto;
+      const prevGroupFlyer = existingAdoptionPet?.flyerPhoto;
+      if (flyerPhoto && isUploadablePhoto(flyerPhoto)) {
+        try {
+          const uploadedFlyer = await storageBucketService.uploadAdoptionFlyer(
+            listingGroupId,
+            flyerPhoto,
+            prevGroupFlyer
+          );
+          if (uploadedFlyer) {
+            if (prevGroupFlyer && prevGroupFlyer !== uploadedFlyer && isCloudinaryUrl(prevGroupFlyer)) {
+              await storageBucketService.deleteMedia(prevGroupFlyer).catch(() => {});
+            }
+            finalCloudFlyer = uploadedFlyer;
+            setFlyerPhoto(uploadedFlyer);
+          }
+        } catch (flyerErr) {
+          console.warn('[Adoption] Flyer upload notice:', flyerErr);
+        }
+      }
+
+      // 2. Upload individual pet photos once (SCD Type 1 - old photo purged if replaced)
+      for (const petRecord of savedPets) {
+        if (finalCloudFlyer && isCloudinaryUrl(finalCloudFlyer)) {
+          petRecord.flyerPhoto = finalCloudFlyer;
+        }
+
+        const prevMatch = existingMatchMap.get(petRecord.id) || existingAdoptionPet;
+        const prevPhoto = prevMatch?.photo;
+
+        if (petRecord.photo && isUploadablePhoto(petRecord.photo)) {
+          try {
+            const cloudUrl = await storageBucketService.uploadAdoptionPetPhoto(
+              petRecord.id,
+              petRecord.photo,
+              0,
+              prevPhoto
+            );
+            if (cloudUrl) {
+              if (prevPhoto && prevPhoto !== cloudUrl && isCloudinaryUrl(prevPhoto)) {
+                await storageBucketService.deleteMedia(prevPhoto).catch(() => {});
+              }
+              petRecord.photo = cloudUrl;
+              petRecord.photos = [cloudUrl];
+            }
+          } catch (photoErr) {
+            console.warn('[Adoption] Pet photo upload notice:', photoErr);
+          }
+        } else if (!petRecord.photo && finalCloudFlyer) {
+          petRecord.photo = finalCloudFlyer;
+          petRecord.photos = [finalCloudFlyer];
+        }
+
+        // Save to local storage with final Cloudinary URLs
+        storageService.addAdoptionPet(petRecord);
+      }
+
+      // 3. Save via backend API service / Firestore sync with final Cloudinary URLs (no re-uploads)
       await adoptionApiService.saveAdoptionListings({
         submissionId: listingGroupId,
         pets: savedPets,
@@ -1000,49 +744,9 @@ export const AdoptionDetailsPage: React.FC = () => {
           longitude,
           locationHint: locationHint || undefined,
         },
-        flyerPhoto: flyerPhoto || undefined,
+        flyerPhoto: finalCloudFlyer || undefined,
         userId: user?.id,
       });
-
-      // Update local storage and Cloudinary with duplicate prevention
-      for (const petRecord of savedPets) {
-        const prevMatch = existingMatchMap.get(petRecord.id);
-        const prevPhoto = prevMatch?.photo;
-        const prevFlyer = prevMatch?.flyerPhoto;
-
-        if (petRecord.photo && isUploadablePhoto(petRecord.photo)) {
-          storageBucketService
-            .uploadAdoptionPetPhoto(petRecord.id, petRecord.photo, 0, prevPhoto)
-            .then((cloudUrl) => {
-              if (cloudUrl) {
-                if (prevPhoto && prevPhoto !== cloudUrl && isCloudinaryUrl(prevPhoto)) {
-                  storageBucketService.deleteMedia(prevPhoto).catch(() => {});
-                }
-                petRecord.photo = cloudUrl;
-                petRecord.photos = [cloudUrl];
-                storageService.addAdoptionPet(petRecord);
-              }
-            })
-            .catch((err) => console.warn('[storageBucketService] Adoption pet photo upload notice:', err));
-        }
-
-        if (flyerPhoto && isUploadablePhoto(flyerPhoto)) {
-          storageBucketService
-            .uploadAdoptionFlyer(petRecord.id, flyerPhoto, prevFlyer)
-            .then((cloudFlyer) => {
-              if (cloudFlyer) {
-                if (prevFlyer && prevFlyer !== cloudFlyer && isCloudinaryUrl(prevFlyer)) {
-                  storageBucketService.deleteMedia(prevFlyer).catch(() => {});
-                }
-                petRecord.flyerPhoto = cloudFlyer;
-                storageService.addAdoptionPet(petRecord);
-              }
-            })
-            .catch((err) => console.warn('[storageBucketService] Background flyer upload notice:', err));
-        }
-
-        storageService.addAdoptionPet(petRecord);
-      }
 
       const primarySaved = savedPets[0];
       setCreatedOrUpdatedPet(primarySaved);
@@ -1073,10 +777,10 @@ export const AdoptionDetailsPage: React.FC = () => {
   };
 
   const medicalSummary = [
-    vaccinated ? 'Vaccinated' : null,
-    dewormed ? 'Dewormed' : null,
+    vaccinated ? 'Vaccinated' : vaccinated === false ? 'Not Vaccinated' : null,
+    dewormed ? 'Dewormed' : dewormed === false ? 'Not Dewormed' : null,
     spayedOrNeutered ? 'Neutered / Spayed' : null,
-  ].filter(Boolean).join(' • ') || 'None specified';
+  ].filter(Boolean).join(' • ') || 'Select medical status';
 
   return (
     <div className="onboarding-page onboarding-adoption-page">
@@ -1094,7 +798,7 @@ export const AdoptionDetailsPage: React.FC = () => {
             <div className="section-card-title-block onboarding-top-nav-title">
               <h1 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}>
                 <Heart size={24} style={{ color: '#F472B6', fill: '#F472B6' }} />
-                <span>{isEditingExisting ? 'Update Adoption Pet' : 'Pet Adoption Details'}</span>
+                <span>Adoption Pet</span>
               </h1>
             </div>
             <button
@@ -1135,764 +839,244 @@ export const AdoptionDetailsPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* 🎯 ONLY 2 RADIO BUTTONS AT TOP */}
-            <div className="adoption-mode-radio-group">
-              <div
-                className={`adoption-mode-radio-pill ${entryMode === 'flyer' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setEntryMode('flyer');
-                  if (flyerPhoto) {
-                    setCurrentStep(1);
-                  }
-                }}
-                role="radio"
-                aria-checked={entryMode === 'flyer'}
-                tabIndex={0}
-              >
-                <div className="adoption-radio-circle">
-                  <div className="adoption-radio-circle-dot" />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Sparkles size={17} style={{ color: entryMode === 'flyer' ? '#EC4899' : '#94A3B8' }} />
-                  <span style={{ fontSize: '0.94rem', fontWeight: 700, color: entryMode === 'flyer' ? '#FFFFFF' : '#CBD5E1' }}>
-                    Upload Poster / Flyer
-                  </span>
-                  <span style={{ fontSize: '0.66rem', padding: '1px 7px', borderRadius: '8px', background: 'rgba(236,72,153,0.25)', color: '#F472B6', fontWeight: 700 }}>
-                    AI Auto-Fill
-                  </span>
-                </div>
-              </div>
-
-              <div
-                className={`adoption-mode-radio-pill ${entryMode === 'manual' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setEntryMode('manual');
-                  setCurrentStep(1);
-                }}
-                role="radio"
-                aria-checked={entryMode === 'manual'}
-                tabIndex={0}
-              >
-                <div className="adoption-radio-circle">
-                  <div className="adoption-radio-circle-dot" />
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Dog size={17} style={{ color: entryMode === 'manual' ? '#EC4899' : '#94A3B8' }} />
-                  <span style={{ fontSize: '0.94rem', fontWeight: 700, color: entryMode === 'manual' ? '#FFFFFF' : '#CBD5E1' }}>
-                    Manual Entry
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* 🔄 CENTERED RESET BUTTON DIRECTLY DOWN TO THE 2 RADIO BUTTONS */}
-            <div className="adoption-reset-btn-wrapper">
-              <button
-                type="button"
-                onClick={handleResetForm}
-                className="adoption-reset-btn"
-                title="Reset selection and clear all form data"
-                aria-label="Reset all adoption form data"
-              >
-                <RotateCcw size={14} />
-                <span>Reset Form</span>
-              </button>
-            </div>
-
-            {/* 💡 HELPFUL INITIAL PROMPT WHEN NOTHING IS SELECTED YET */}
-            {entryMode === null && (
-              <div
-                className="adoption-step-container"
-                style={{
-                  textAlign: 'center',
-                  padding: '2.5rem 1.5rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                }}
-              >
-                <div
-                  style={{
-                    width: '56px',
-                    height: '56px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.25) 0%, rgba(139, 92, 246, 0.25) 100%)',
-                    border: '1.5px solid rgba(244, 114, 182, 0.4)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#F472B6',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <Sparkles size={26} />
-                </div>
-                <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.1rem', fontWeight: 700, color: '#FFFFFF' }}>
-                  Please Select an Option
-                </h3>
-                <p style={{ margin: 0, fontSize: '0.88rem', color: '#94A3B8', maxWidth: '380px', lineHeight: 1.5 }}>
-                  Choose <strong>Upload Poster / Flyer</strong> for AI auto-fill or <strong>Manual Entry</strong> above to begin filling the pet details.
-                </p>
-              </div>
-            )}
-
-            {/* Hidden file input for flyer upload */}
-            <input
-              type="file"
-              ref={flyerFileInputRef}
-              accept="image/*"
-              style={{ display: 'none' }}
-              onChange={handleFlyerUpload}
-            />
-
-            {/* 🌀 DEDICATED AI FLYER SCANNING ANIMATION WHILE READING POSTER */}
-            {entryMode === 'flyer' && isScanningFlyer && (
-              <div
-                className="adoption-step-container"
-                style={{
-                  border: '2px solid #EC4899',
-                  padding: '3rem 1.5rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  position: 'relative',
-                  overflow: 'hidden',
-                  boxShadow: '0 0 45px rgba(236, 72, 153, 0.35)',
-                }}
-              >
-                {/* Sweeping laser scanner beam */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: '4px',
-                    background: 'linear-gradient(90deg, transparent, #EC4899, #F472B6, #8B5CF6, transparent)',
-                    boxShadow: '0 0 16px #EC4899, 0 0 32px #F472B6',
-                    animation: 'scanLineSweep 2.2s ease-in-out infinite alternate',
-                  }}
-                />
-
-                {/* Pulsing radar icon */}
-                <div
-                  style={{
-                    position: 'relative',
-                    width: '84px',
-                    height: '84px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
+            {/* 3-STEP PROGRESS HEADER */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.25rem', padding: '0 0.5rem' }}>
+              {[
+                { num: 1, label: '1. Pet Details' },
+                { num: 2, label: '2. Caretaker' },
+                { num: 3, label: '3. Location' },
+              ].map((s) => {
+                const isCurrent = currentStep === s.num;
+                const isDone = currentStep > s.num;
+                return (
                   <div
+                    key={s.num}
                     style={{
-                      position: 'absolute',
-                      inset: 0,
-                      borderRadius: '50%',
-                      border: '2px solid rgba(236, 72, 153, 0.5)',
-                      animation: 'radarPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite',
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: '6px',
-                      borderRadius: '50%',
-                      border: '2px dashed rgba(244, 114, 182, 0.6)',
-                      animation: 'spinSlow 6s linear infinite',
-                    }}
-                  />
-                  <div
-                    style={{
-                      width: '56px',
-                      height: '56px',
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
+                      flex: 1,
                       display: 'flex',
+                      flexDirection: 'column',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#FFFFFF',
-                      boxShadow: '0 0 24px rgba(236, 72, 153, 0.65)',
+                      gap: '4px',
+                      cursor: isDone ? 'pointer' : 'default',
+                    }}
+                    onClick={() => {
+                      if (isDone) setCurrentStep(s.num as 1 | 2 | 3);
                     }}
                   >
-                    <Sparkles size={28} />
+                    <div
+                      style={{
+                        width: '28px',
+                        height: '28px',
+                        borderRadius: '50%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        background: isCurrent
+                          ? 'linear-gradient(135deg, #EC4899, #BE185D)'
+                          : isDone
+                          ? 'rgba(16, 185, 129, 0.25)'
+                          : 'rgba(255, 255, 255, 0.08)',
+                        border: isCurrent
+                          ? '2px solid #F472B6'
+                          : isDone
+                          ? '1.5px solid #10B981'
+                          : '1px solid rgba(255, 255, 255, 0.15)',
+                        color: isCurrent ? '#FFFFFF' : isDone ? '#34D399' : '#94A3B8',
+                        fontWeight: 700,
+                        fontSize: '0.8rem',
+                        boxShadow: isCurrent ? '0 0 12px rgba(236, 72, 153, 0.5)' : 'none',
+                        transition: 'all 0.2s ease',
+                      }}
+                    >
+                      {isDone ? <Check size={15} /> : s.num}
+                    </div>
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: isCurrent ? 700 : 500,
+                        color: isCurrent ? '#F472B6' : isDone ? '#34D399' : '#64748B',
+                        textAlign: 'center',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* 🐾 CONTAINER 1: 1. PET DETAILS */}
+            {currentStep === 1 && (
+              <div className="adoption-step-container">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(244, 114, 182, 0.2)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <Dog size={20} style={{ color: '#F472B6' }} />
+                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#FDF2F8' }}>
+                      1. Pet Details
+                    </h3>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={handleResetForm}
+                      style={{
+                        background: 'rgba(255, 255, 255, 0.08)',
+                        border: '1px solid rgba(255, 255, 255, 0.16)',
+                        borderRadius: '8px',
+                        color: '#CBD5E1',
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: '3px 8px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                      }}
+                      title="Reset Form"
+                    >
+                      <RotateCcw size={11} /> Reset
+                    </button>
+                    <span style={{ fontSize: '0.72rem', color: '#F472B6', background: 'rgba(236,72,153,0.15)', border: '1px solid rgba(236,72,153,0.3)', padding: '2px 8px', borderRadius: '999px', fontWeight: 700 }}>
+                      Step 1 of 3
+                    </span>
                   </div>
                 </div>
 
-                <h3 style={{ margin: '1.4rem 0 0.4rem', fontSize: '1.2rem', fontWeight: 700, color: '#FFFFFF' }}>
-                  Extracting Adoption Poster Details...
-                </h3>
-                <p style={{ margin: '0 0 1.35rem', fontSize: '0.88rem', color: '#F472B6', fontWeight: 600, minHeight: '22px' }}>
-                  {scanProgressText || 'Extracting pet name, breed, caretaker contacts & location...'}
-                </p>
+                {/* 📸 DEDICATED PET IMAGE COMPONENT (CLEAN MANUAL FLOW) */}
+                <div className="adoption-dedicated-image-card">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={handlePhotoFile}
+                  />
 
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                  <span style={{ fontSize: '0.74rem', padding: '4px 10px', borderRadius: '999px', background: 'rgba(236, 72, 153, 0.15)', color: '#F472B6', border: '1px solid rgba(236, 72, 153, 0.35)', fontWeight: 600 }}>
-                    🐾 Pet Profile
-                  </span>
-                  <span style={{ fontSize: '0.74rem', padding: '4px 10px', borderRadius: '999px', background: 'rgba(16, 185, 129, 0.15)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.35)', fontWeight: 600 }}>
-                    📞 Caretaker Info
-                  </span>
-                  <span style={{ fontSize: '0.74rem', padding: '4px 10px', borderRadius: '999px', background: 'rgba(59, 130, 246, 0.15)', color: '#60A5FA', border: '1px solid rgba(59, 130, 246, 0.35)', fontWeight: 600 }}>
-                    📍 Location &amp; PIN
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* 📸 FLYER UPLOAD DROPZONE (SHOWN WHEN FLYER MODE IS SELECTED BUT NO FLYER UPLOADED YET) */}
-            {entryMode === 'flyer' && !flyerPhoto && !isScanningFlyer && (
-              <div
-                className="adoption-step-container card"
-                style={{
-                  border: '1.5px dashed rgba(244, 114, 182, 0.55)',
-                  padding: '2.5rem 1.5rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  textAlign: 'center',
-                  cursor: 'pointer',
-                }}
-                onClick={() => flyerFileInputRef.current?.click()}
-              >
-                <div
-                  style={{
-                    width: '64px',
-                    height: '64px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #EC4899 0%, #8B5CF6 100%)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#FFFFFF',
-                    boxShadow: '0 8px 24px rgba(236, 72, 153, 0.45)',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <Upload size={28} />
-                </div>
-
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#FFFFFF', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  Upload Adoption Poster / Flyer
-                  <span style={{ fontSize: '0.68rem', padding: '2px 8px', borderRadius: '10px', background: 'rgba(236, 72, 153, 0.25)', color: '#F472B6', border: '1px solid rgba(236, 72, 153, 0.4)' }}>
-                    AI Auto-Fill
-                  </span>
-                </h3>
-                <p style={{ margin: '8px 0 1.5rem', fontSize: '0.86rem', color: '#CBD5E1', maxWidth: '380px', lineHeight: 1.45 }}>
-                  Have a WhatsApp flyer or rescue poster? Upload it here and we'll extract pet details, caretaker contacts &amp; location automatically!
-                </p>
-
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    flyerFileInputRef.current?.click();
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '0.8rem 1.6rem',
-                    borderRadius: '14px',
-                    background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)',
-                    color: '#FFFFFF',
-                    fontSize: '0.94rem',
-                    fontWeight: 700,
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 18px rgba(236, 72, 153, 0.45)',
-                  }}
-                >
-                  <Upload size={17} />
-                  <span>Choose Poster Image</span>
-                </button>
-              </div>
-            )}
-
-            {/* 🌟 PROGRESSIVE 3-CONTAINER ADOPTION FORM: STEP 1 ➔ STEP 2 ➔ STEP 3 */}
-            {(entryMode === 'manual' || (entryMode === 'flyer' && flyerPhoto)) && !isScanningFlyer && (
-              <>
-                {/* 3-STEP PROGRESS HEADER */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.25rem', padding: '0 0.5rem' }}>
-                  {[
-                    { num: 1, label: entryMode === 'flyer' ? '1. Review Pet' : '1. Pet Details' },
-                    { num: 2, label: '2. Caretaker' },
-                    { num: 3, label: '3. Location' },
-                  ].map((s) => {
-                    const isCurrent = currentStep === s.num;
-                    const isDone = currentStep > s.num;
-                    return (
-                      <div
-                        key={s.num}
-                        style={{
-                          flex: 1,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '4px',
-                          cursor: isDone ? 'pointer' : 'default',
-                        }}
-                        onClick={() => {
-                          if (isDone) setCurrentStep(s.num as 1 | 2 | 3);
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '50%',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            background: isCurrent
-                              ? 'linear-gradient(135deg, #EC4899, #BE185D)'
-                              : isDone
-                              ? 'rgba(16, 185, 129, 0.25)'
-                              : 'rgba(255, 255, 255, 0.08)',
-                            border: isCurrent
-                              ? '2px solid #F472B6'
-                              : isDone
-                              ? '1.5px solid #10B981'
-                              : '1px solid rgba(255, 255, 255, 0.15)',
-                            color: isCurrent ? '#FFFFFF' : isDone ? '#34D399' : '#94A3B8',
-                            fontWeight: 700,
-                            fontSize: '0.8rem',
-                            boxShadow: isCurrent ? '0 0 12px rgba(236, 72, 153, 0.5)' : 'none',
-                            transition: 'all 0.2s ease',
+                  {!photo ? (
+                    <div
+                      className="adoption-image-upload-dropzone"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <div className="adoption-image-icon-badge">
+                        <Dog size={28} />
+                      </div>
+                      <h4 className="adoption-image-upload-title">Dog / Pet Image</h4>
+                      <p className="adoption-image-upload-desc">
+                        Upload a clear photo of the dog(s) for adoption. Tap below to upload from your device or take a photo.
+                      </p>
+                      <div className="adoption-image-upload-actions">
+                        <button
+                          type="button"
+                          className="adoption-image-btn primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            fileInputRef.current?.click();
                           }}
                         >
-                          {isDone ? <Check size={15} /> : s.num}
-                        </div>
-                        <span
-                          style={{
-                            fontSize: '0.72rem',
-                            fontWeight: isCurrent ? 700 : 500,
-                            color: isCurrent ? '#F472B6' : isDone ? '#34D399' : '#64748B',
-                            textAlign: 'center',
-                            whiteSpace: 'nowrap',
+                          <Upload size={16} />
+                          <span>Upload Pet Image</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="adoption-image-btn secondary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            fileInputRef.current?.click();
                           }}
                         >
-                          {s.label}
-                        </span>
+                          <Camera size={16} />
+                          <span>Take Photo</span>
+                        </button>
                       </div>
-                    );
-                  })}
-                </div>
-
-                {/* 🐾 CONTAINER 1: 1. REVIEW EXTRACTED PET DETAILS / PET DETAILS */}
-                {currentStep === 1 && (
-                  <div className="adoption-step-container">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(244, 114, 182, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <Dog size={20} style={{ color: '#F472B6' }} />
-                        <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#FDF2F8' }}>
-                          {entryMode === 'flyer' ? '1. Review Extracted Pet Details' : '1. Pet Details'}
-                        </h3>
-                      </div>
-                      <span style={{ fontSize: '0.72rem', color: '#F472B6', background: 'rgba(236,72,153,0.15)', border: '1px solid rgba(236,72,153,0.3)', padding: '2px 8px', borderRadius: '999px', fontWeight: 700 }}>
-                        Step 1 of 3
-                      </span>
                     </div>
-
-                    {/* Flyer Preview Badge (when in flyer mode) */}
-                    {entryMode === 'flyer' && flyerPhoto && (
+                  ) : (
+                    <div className="adoption-image-preview-wrapper">
                       <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '0.85rem',
-                          padding: '0.75rem 0.95rem',
-                          background: 'rgba(236, 72, 153, 0.08)',
-                          border: '1px solid rgba(236, 72, 153, 0.28)',
-                          borderRadius: '16px',
-                          marginBottom: '1.25rem',
-                          flexWrap: 'wrap',
-                        }}
+                        className="adoption-image-preview-frame"
+                        onClick={() => setIsFlyerLightboxOpen(true)}
+                        title="View photo"
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                          <div
-                            onClick={() => setIsFlyerLightboxOpen(true)}
-                            style={{
-                              position: 'relative',
-                              width: '52px',
-                              height: '52px',
-                              borderRadius: '10px',
-                              overflow: 'hidden',
-                              border: '2px solid #EC4899',
-                              cursor: 'pointer',
-                              flexShrink: 0,
-                            }}
-                            title="Click to view full poster"
-                          >
-                            <img src={flyerPhoto} alt="Adoption Flyer" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
-                              <Maximize2 size={14} />
-                            </div>
-                          </div>
+                        <img
+                          src={photo}
+                          alt={petName || 'Adoption Dog'}
+                          className="adoption-image-preview-img"
+                        />
+                      </div>
 
-                          <div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#FFFFFF' }}>Adoption Poster Attached</span>
-                              <span style={{ fontSize: '0.66rem', padding: '1px 6px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.2)', color: '#34D399', border: '1px solid rgba(16, 185, 129, 0.35)' }}>
-                                ✨ Auto-filled
-                              </span>
-                            </div>
-                            <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#94A3B8' }}>
-                              {extractedFieldsCount > 0 ? `${extractedFieldsCount} fields auto-populated.` : 'Original poster saved for direct sharing.'} Tap to view.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <div className="adoption-image-toolbar centered">
+                        <div className="adoption-image-buttons-group">
+                          {/* VIEW BUTTON - OPENS POP-UP LIGHTBOX */}
                           <button
                             type="button"
+                            className="adoption-toolbar-btn view-btn"
                             onClick={() => setIsFlyerLightboxOpen(true)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '0.35rem 0.65rem',
-                              borderRadius: '8px',
-                              background: 'rgba(255,255,255,0.08)',
-                              color: '#F1F5F9',
-                              border: '1px solid rgba(255,255,255,0.15)',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
+                            title="View image in full-screen modal"
+                            aria-label="View Dog Image"
                           >
-                            <Eye size={12} />
+                            <Eye size={15} />
                             <span>View</span>
                           </button>
 
+                          {/* CHANGE BUTTON */}
                           <button
                             type="button"
-                            onClick={handleRescanClick}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '0.35rem 0.65rem',
-                              borderRadius: '8px',
-                              background: 'rgba(236,72,153,0.15)',
-                              color: '#F472B6',
-                              border: '1px solid rgba(236,72,153,0.3)',
-                              fontSize: '0.75rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                            }}
+                            className="adoption-toolbar-btn change-btn"
+                            onClick={() => fileInputRef.current?.click()}
+                            title="Change photo"
+                            aria-label="Change Photo"
                           >
-                            <RefreshCw size={12} />
-                            <span>Re-scan</span>
+                            <Upload size={14} />
+                            <span>Change</span>
                           </button>
 
+                          {/* REMOVE BUTTON */}
                           <button
                             type="button"
-                            onClick={handleRemoveFlyer}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              padding: '0.35rem 0.55rem',
-                              borderRadius: '8px',
-                              background: 'rgba(239, 68, 68, 0.15)',
-                              color: '#F87171',
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
-                              cursor: 'pointer',
-                            }}
-                            title="Remove Poster"
-                            aria-label="Remove Poster"
+                            className="adoption-toolbar-btn remove-btn"
+                            onClick={handleRemovePhoto}
+                            title="Remove photo"
+                            aria-label="Remove Photo"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={14} />
+                            <span>Remove</span>
                           </button>
                         </div>
                       </div>
-                    )}
+                    </div>
+                  )}
 
-                    {/* Multi-Pet Selector (shown when 2 or more pets detected in poster) */}
-                    {entryMode === 'flyer' && extractedPets.length > 1 && (
-                      <div className="adoption-multi-pet-container">
-                        <div className="adoption-multi-pet-header">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Dog size={17} style={{ color: '#F472B6' }} />
-                            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#FFFFFF' }}>
-                              Pets found in this poster ({extractedPets.length} dogs)
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            className="adoption-add-pet-btn"
-                            onClick={() => setShowAddPetModal(true)}
-                          >
-                            <Plus size={13} />
-                            <span>+ Add Pet Name</span>
-                          </button>
-                        </div>
-
-                        {/* Dropdown for selecting dogs and adding names */}
-                        <div className="adoption-pet-dropdown-wrap">
-                          <Dog size={18} style={{ color: '#F472B6', flexShrink: 0 }} />
-                          <select
-                            value={selectedPetIndex}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val === 'add_new') {
-                                setShowAddPetModal(true);
-                              } else {
-                                const idx = parseInt(val, 10);
-                                syncCurrentPetToExtractedList(selectedPetIndex);
-                                loadPetAtIndex(idx);
-                              }
-                            }}
-                            className="adoption-pet-dropdown-select"
-                            aria-label="Select Dog from Poster"
-                          >
-                            {extractedPets.map((p, idx) => (
-                              <option key={idx} value={idx}>
-                                {`Dog ${idx + 1}: ${p.petName || `Puppy ${idx + 1}`} ${p.gender ? `(${p.gender})` : ''} ${selectedPetIndex === idx ? '✓ Currently Editing' : ''}`}
-                              </option>
-                            ))}
-                            <option value="add_new">➕ + Add another pet name to this poster...</option>
-                          </select>
-                          <ChevronDown size={18} className="adoption-dropdown-chevron" />
-                        </div>
-
-                        {/* Quick switch tabs */}
-                        <div className="adoption-multi-pet-pills">
-                          {extractedPets.map((p, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              className={`adoption-pet-tab-pill ${selectedPetIndex === idx ? 'is-active' : ''}`}
-                              onClick={() => {
-                                syncCurrentPetToExtractedList(selectedPetIndex);
-                                loadPetAtIndex(idx);
-                              }}
-                            >
-                              <span>{p.petName || `Pet ${idx + 1}`}</span>
-                              {p.gender && <span style={{ fontSize: '0.72rem', opacity: 0.85 }}>({p.gender})</span>}
-                              {extractedPets.length > 1 && (
-                                <span
-                                  className="adoption-remove-pet-pill-btn"
-                                  onClick={(e) => handleRemovePet(e, idx)}
-                                  title={`Remove ${p.petName || `Dog ${idx + 1}`}`}
-                                >
-                                  ×
-                                </span>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                        <p style={{ margin: '0.5rem 0 0', fontSize: '0.74rem', color: '#94A3B8' }}>
-                          Select or switch dogs above to customize individual details. Caretaker and location details are shared.
-                        </p>
-                      </div>
-                    )}
-
-                    {/* Option to add more dogs if poster contains multiple pets */}
-                    {entryMode === 'flyer' && flyerPhoto && extractedPets.length <= 1 && (
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '0.6rem 0.95rem',
-                          background: 'rgba(236, 72, 153, 0.08)',
-                          borderRadius: '14px',
-                          border: '1px dashed rgba(236, 72, 153, 0.35)',
-                          marginBottom: '1.25rem',
-                          flexWrap: 'wrap',
-                          gap: '0.5rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <Dog size={16} style={{ color: '#F472B6' }} />
-                          <span style={{ fontSize: '0.8rem', color: '#FDF2F8' }}>
-                            Does this poster have more puppies or dogs?
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          className="adoption-add-pet-btn"
-                          onClick={() => {
-                            if (extractedPets.length === 0) {
-                              setExtractedPets([
-                                {
-                                  petName: petName || 'Dog 1',
-                                  breed,
-                                  gender,
-                                  age,
-                                  size,
-                                  description,
-                                  healthNotes,
-                                  vaccinated,
-                                  dewormed,
-                                  spayedOrNeutered,
-                                  photo: photo || flyerPhoto,
-                                },
-                              ]);
-                            }
-                            setShowAddPetModal(true);
-                          }}
-                        >
-                          <Plus size={13} />
-                          <span>+ Add Pet Name</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Circular Photo Picker (when in manual mode) */}
-                    {entryMode === 'manual' && (
-                      <div className="pet-profile-photo-center" style={{ margin: '0.25rem 0 1.25rem' }}>
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          accept="image/*"
-                          style={{ display: 'none' }}
-                          onChange={handlePhotoFile}
-                        />
-
-                        <div
-                          className="pet-photo-circle-wrap"
-                          style={{
-                            background: 'linear-gradient(135deg, #F472B6 0%, #EC4899 50%, #BE185D 100%)',
-                            boxShadow: '0 0 28px rgba(236, 72, 153, 0.45), 0 8px 24px rgba(0, 0, 0, 0.7)',
-                          }}
-                        >
-                          <div className="pet-photo-circle-inner" style={{ position: 'relative' }}>
-                            {photo ? (
-                              <img
-                                src={photo}
-                                alt={petName || 'Adoption Pet'}
-                                className="pet-photo-main-img"
-                              />
-                            ) : (
-                              <div className="pet-photo-main-placeholder" style={{ background: 'rgba(236,72,153,0.12)', color: '#F472B6' }}>
-                                <Dog size={54} />
-                              </div>
-                            )}
-                            {isCompressing && (
-                              <div
-                                style={{
-                                  position: 'absolute',
-                                  inset: 0,
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  background: 'rgba(0,0,0,0.6)',
-                                  borderRadius: '50%',
-                                  color: '#FFFFFF',
-                                  fontSize: '11px',
-                                  fontWeight: 700,
-                                }}
-                              >
-                                <span>PROCESSING</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div
-                            className="owner-avatar-actions-group"
-                            style={{
-                              display: 'flex',
-                              gap: '8px',
-                              position: 'absolute',
-                              bottom: '-15px',
-                              left: '50%',
-                              transform: 'translateX(-50%)',
-                            }}
-                          >
-                            <button
-                              type="button"
-                              className="pet-photo-camera-badge"
-                              style={{ position: 'static', transform: 'none', background: '#EC4899' }}
-                              onClick={() => fileInputRef.current?.click()}
-                              title="Upload Pet Photo"
-                              aria-label="Upload Pet Photo"
-                            >
-                              <Upload size={16} />
-                            </button>
-                            <button
-                              type="button"
-                              className="pet-photo-camera-badge"
-                              style={{ position: 'static', transform: 'none', background: '#BE185D' }}
-                              onClick={() => fileInputRef.current?.click()}
-                              title="Take Photo"
-                              aria-label="Take Photo"
-                            >
-                              <Camera size={16} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div style={{ fontSize: '0.82rem', color: '#F472B6', marginTop: '1.25rem', fontWeight: 600 }}>
-                          {photo ? 'Photo added! Tap buttons to change' : 'Add Pet Adoption Photo *'}
-                        </div>
-
-                        {photo && (
-                          <button
-                            type="button"
-                            className="pet-photo-remove-btn"
-                            onClick={() => setPhoto('')}
-                            style={{ color: '#F87171', marginTop: '0.25rem' }}
-                          >
-                            <Trash2 size={13} />
-                            <span>Remove Photo</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
+                  {isCompressing && (
+                    <div className="adoption-image-compressing-overlay">
+                      <span>Optimizing image...</span>
+                    </div>
+                  )}
+                </div>
 
                     {/* Pet Details Input Bars */}
                     <div className="pet-info-rows-container">
                       {/* ROW 1: Pet Name */}
-                      <div className="pet-info-row" onClick={() => openTextModal('name')}>
-                        <div className="pet-info-icon-tile" style={{ background: 'linear-gradient(145deg, rgba(236,72,153,0.3), rgba(190,24,93,0.2))', borderColor: 'rgba(244,114,182,0.4)', color: '#F472B6' }}>
+                      <div
+                        className="pet-info-row"
+                        onClick={() => openTextModal('name')}
+                      >
+                        <div
+                          className="pet-info-icon-tile"
+                          style={{
+                            background: 'linear-gradient(145deg, rgba(236,72,153,0.3), rgba(190,24,93,0.2))',
+                            borderColor: 'rgba(244,114,182,0.4)',
+                            color: '#F472B6',
+                          }}
+                        >
                           <Dog size={20} />
                         </div>
                         <div className="pet-info-content">
                           <span className="pet-info-label">
                             Pet Name <span className="required-star" style={{ color: '#F472B6' }}>*</span>
-                            {renderFieldAIBadge('petName')}
                           </span>
                           <span className={`pet-info-value ${!petName ? 'placeholder' : ''}`}>
-                            {petName || 'Enter pet name (e.g. Bella, Bruno)'}
+                            {petName || 'Enter pet name'}
                           </span>
-                          {extractedPets.length > 1 && (
-                            <div className="adoption-name-chips-container" onClick={(e) => e.stopPropagation()}>
-                              <span style={{ fontSize: '0.72rem', color: '#94A3B8' }}>Choose:</span>
-                              {extractedPets.map((ep, idx) => (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  className={`adoption-name-chip ${selectedPetIndex === idx ? 'is-active' : ''}`}
-                                  onClick={() => {
-                                    syncCurrentPetToExtractedList(selectedPetIndex);
-                                    loadPetAtIndex(idx);
-                                  }}
-                                  title={`Switch to ${ep.petName || `Dog ${idx + 1}`}`}
-                                >
-                                  <span>{ep.petName || `Dog ${idx + 1}`}</span>
-                                </button>
-                              ))}
-                              <button
-                                type="button"
-                                className="adoption-name-chip"
-                                onClick={() => setShowAddPetModal(true)}
-                                style={{ borderStyle: 'dashed' }}
-                                title="Add another pet name"
-                              >
-                                <Plus size={11} />
-                                <span>Add Name</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
                         </div>
                       </div>
 
@@ -1974,15 +1158,22 @@ export const AdoptionDetailsPage: React.FC = () => {
 
                       {/* ROW 6: Medical & Vaccination Status */}
                       <div className="pet-info-row" onClick={() => setActiveModal('medical')}>
-                        <div className="pet-info-icon-tile" style={{ background: 'linear-gradient(145deg, rgba(16,185,129,0.25), rgba(5,150,105,0.2))', borderColor: 'rgba(16,185,129,0.4)', color: '#34D399' }}>
-                          <ShieldCheck size={19} />
+                        <div
+                          className="pet-info-icon-tile"
+                          style={{
+                            background: 'linear-gradient(145deg, rgba(236,72,153,0.3), rgba(190,24,93,0.2))',
+                            borderColor: 'rgba(244,114,182,0.4)',
+                            color: '#F472B6',
+                          }}
+                        >
+                          <ShieldCheck size={20} />
                         </div>
                         <div className="pet-info-content">
                           <span className="pet-info-label">
                             Medical & Care Status
                             {renderFieldAIBadge('vaccinated')}
                           </span>
-                          <span className="pet-info-value">
+                          <span className={`pet-info-value ${!vaccinated && !dewormed && !spayedOrNeutered ? 'placeholder' : ''}`}>
                             {medicalSummary}
                           </span>
                         </div>
@@ -2005,9 +1196,6 @@ export const AdoptionDetailsPage: React.FC = () => {
                             {description || 'Tell adopters about pet temperament, habits...'}
                           </span>
                         </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
-                        </div>
                       </div>
 
                       {/* ROW 8: Health Notes */}
@@ -2023,9 +1211,6 @@ export const AdoptionDetailsPage: React.FC = () => {
                           <span className={`pet-info-value ${!healthNotes ? 'placeholder' : ''}`}>
                             {healthNotes || 'Any special diet, treatments, or health needs'}
                           </span>
-                        </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
                         </div>
                       </div>
                     </div>
@@ -2075,91 +1260,173 @@ export const AdoptionDetailsPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="pet-info-rows-container">
-                      {/* ROW 1: Caretaker Name */}
-                      <div className="pet-info-row" onClick={() => openTextModal('contactName')}>
-                        <div className="pet-info-icon-tile" style={{ background: 'linear-gradient(145deg, rgba(236,72,153,0.3), rgba(190,24,93,0.2))', borderColor: 'rgba(244,114,182,0.4)', color: '#F472B6' }}>
-                          <UserIcon size={19} />
-                        </div>
-                        <div className="pet-info-content">
-                          <span className="pet-info-label">
-                            Caretaker Full Name <span className="required-star" style={{ color: '#F472B6' }}>*</span>
-                            {renderFieldAIBadge('contactName')}
-                          </span>
-                          <span className={`pet-info-value ${!contactName ? 'placeholder' : ''}`}>
-                            {contactName || 'Enter caretaker name'}
-                          </span>
-                        </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
-                        </div>
-                      </div>
+                    {!isEditingCaretaker && contactName && contactPhone ? (
+                      <div className="owner-profile-view-wrap" style={{ marginTop: '0.5rem', marginBottom: '1.25rem' }}>
+                        <div className="owner-view-details-card adoption-theme-card">
+                          <div className="owner-view-row">
+                            <div className="owner-view-icon-badge adoption-pink-badge">
+                              <UserIcon size={20} />
+                            </div>
+                            <div className="owner-view-data">
+                              <span className="owner-view-label">Name</span>
+                              <span className="owner-view-value">{contactName}</span>
+                            </div>
+                          </div>
 
-                      {/* ROW 2: Caretaker Phone Number */}
-                      <div className="pet-info-row" onClick={() => openTextModal('contactPhone')}>
-                        <div className="pet-info-icon-tile" style={{ background: 'linear-gradient(145deg, rgba(16,185,129,0.25), rgba(5,150,105,0.2))', borderColor: 'rgba(16,185,129,0.4)', color: '#34D399' }}>
-                          <Phone size={19} />
-                        </div>
-                        <div className="pet-info-content">
-                          <span className="pet-info-label">
-                            Caretaker Phone Number <span className="required-star" style={{ color: '#F472B6' }}>*</span>
-                            {renderFieldAIBadge('contactPhone')}
-                          </span>
-                          <span className={`pet-info-value ${!contactPhone ? 'placeholder' : ''}`}>
-                            {contactPhone || 'Enter 10-digit phone number'}
-                          </span>
-                        </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
-                        </div>
-                      </div>
+                          <div className="owner-view-row">
+                            <div className="owner-view-icon-badge adoption-pink-badge">
+                              <Phone size={20} />
+                            </div>
+                            <div className="owner-view-data">
+                              <span className="owner-view-label">Phone Number</span>
+                              <div className="owner-view-phone-row">
+                                <span className="owner-view-value">
+                                  {validateIndianPhoneNumber(contactPhone).isValid
+                                    ? `+91 ${validateIndianPhoneNumber(contactPhone).cleanDigits}`
+                                    : (contactPhone ? `+91 ${contactPhone}` : 'Not provided')}
+                                </span>
+                                {contactPhone && validateIndianPhoneNumber(contactPhone).isValid && (
+                                  <span className="owner-view-verified-pill">
+                                    <CheckCircle2 size={13} />
+                                    <span>Verified Mobile</span>
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
 
-                      {/* ROW 3: Caretaker Email Address */}
-                      <div className="pet-info-row" onClick={() => openTextModal('contactEmail')}>
-                        <div className="pet-info-icon-tile" style={{ background: 'linear-gradient(145deg, rgba(59,130,246,0.25), rgba(37,99,235,0.2))', borderColor: 'rgba(59,130,246,0.4)', color: '#60A5FA' }}>
-                          <Mail size={19} />
+                          {contactEmail && (
+                            <div className="owner-view-row">
+                              <div className="owner-view-icon-badge adoption-pink-badge">
+                                <Mail size={20} />
+                              </div>
+                              <div className="owner-view-data">
+                                <span className="owner-view-label">Email Address</span>
+                                <span className="owner-view-value">{contactEmail}</span>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <div className="pet-info-content">
-                          <span className="pet-info-label">
-                            Caretaker Email Address <span className="required-star" style={{ color: '#F472B6' }}>*</span>
-                            {renderFieldAIBadge('contactEmail')}
-                          </span>
-                          <span className={`pet-info-value ${!contactEmail ? 'placeholder' : ''}`}>
-                            {contactEmail || 'Enter contact email address (e.g. caretaker@example.com)'}
-                          </span>
-                        </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* Privacy Shield Active Banner */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '0.65rem',
-                        padding: '0.75rem 1rem',
-                        background: 'rgba(16, 185, 129, 0.08)',
-                        border: '1px solid rgba(16, 185, 129, 0.28)',
-                        borderRadius: '12px',
-                        color: '#D1FAE5',
-                        fontSize: '0.8rem',
-                        lineHeight: '1.45',
-                        marginTop: '0.35rem',
-                      }}
-                    >
-                      <Shield size={16} style={{ color: '#10B981', flexShrink: 0, marginTop: '2px' }} />
-                      <div>
-                        <strong style={{ color: '#FFFFFF', display: 'block', marginBottom: '2px' }}>
-                          📞 Direct Adoption Contact
-                        </strong>
-                        <span>
-                          Your contact phone number will be displayed on the adoption listing card and WhatsApp share links so interested adopters can connect with you directly.
-                        </span>
+                        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingCaretaker(true)}
+                            className="owner-modify-btn adoption-modify-btn"
+                          >
+                            <Edit3 size={16} />
+                            <span>Modify Details</span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="owner-combined-fields" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', marginTop: '0.5rem', marginBottom: '1.25rem' }}>
+                        {/* Name input */}
+                        <div className="owner-modern-form-group">
+                          <label className="owner-modern-label" htmlFor="adoption-caretaker-name">
+                            <span>Name</span>
+                            <span className="required-tag" style={{ color: '#F472B6', marginLeft: '3px' }}>*</span>
+                          </label>
+                          <div className="owner-modern-input-wrapper adoption-modern-input-wrapper">
+                            <div className="owner-input-icon-prefix">
+                              <UserIcon size={18} />
+                            </div>
+                            <input
+                              id="adoption-caretaker-name"
+                              type="text"
+                              required
+                              className="owner-modern-input"
+                              placeholder="e.g. Jaya Krishna"
+                              value={contactName}
+                              onChange={(e) => setContactName(e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Phone input */}
+                        <div className="owner-modern-form-group">
+                          <label className="owner-modern-label" htmlFor="adoption-caretaker-phone">
+                            <span>Phone Number</span>
+                            <span className="required-tag" style={{ color: '#F472B6', marginLeft: '3px' }}>*</span>
+                          </label>
+                          <div className={`owner-modern-input-wrapper adoption-modern-input-wrapper ${contactPhone && contactPhone.length === 10 && !validateIndianPhoneNumber(contactPhone).isValid ? 'input-error' : ''}`}>
+                            <div className="owner-input-badge-prefix">
+                              <span>+91</span>
+                            </div>
+                            <input
+                              id="adoption-caretaker-phone"
+                              type="tel"
+                              required
+                              className="owner-modern-input"
+                              placeholder="98765 43210"
+                              value={contactPhone.replace(/^\+?91/, '').trim()}
+                              maxLength={10}
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                                setContactPhone(val);
+                              }}
+                            />
+                          </div>
+                          {contactPhone.trim().length === 10 && validateIndianPhoneNumber(contactPhone).isValid ? (
+                            <span className="phone-validation-success" style={{ color: '#22C55E', fontSize: '0.82rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                              <CheckCircle2 size={14} />
+                              <span>Valid 10-digit Indian Mobile: {validateIndianPhoneNumber(contactPhone).formatted}</span>
+                            </span>
+                          ) : (
+                            <span className="form-hint" style={{ marginTop: '0.35rem', display: 'block', fontSize: '0.78rem', color: '#94A3B8' }}>
+                              Protected with privacy masking on public listings.
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Email input */}
+                        <div className="owner-modern-form-group">
+                          <label className="owner-modern-label" htmlFor="adoption-caretaker-email">
+                            <span>Email Address</span>
+                            <span className="required-tag" style={{ color: '#F472B6', marginLeft: '3px' }}>*</span>
+                          </label>
+                          <div className="owner-modern-input-wrapper adoption-modern-input-wrapper">
+                            <div className="owner-input-icon-prefix">
+                              <Mail size={18} />
+                            </div>
+                            <input
+                              id="adoption-caretaker-email"
+                              type="email"
+                              required
+                              className="owner-modern-input"
+                              placeholder="e.g. caretaker@example.com"
+                              value={contactEmail}
+                              onChange={(e) => setContactEmail(e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        {/* Save Caretaker Details action button to toggle into view mode */}
+                        {contactName.trim() && contactPhone.trim().length === 10 && (
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.2rem' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!contactName.trim()) {
+                                  showToast('Please enter caretaker name', 'error');
+                                  return;
+                                }
+                                if (!validateIndianPhoneNumber(contactPhone).isValid) {
+                                  showToast('Please enter a valid 10-digit phone number', 'error');
+                                  return;
+                                }
+                                setIsEditingCaretaker(false);
+                              }}
+                              className="adoption-save-details-btn"
+                            >
+                              <Check size={16} />
+                              <span>Save Caretaker Details</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
 
                     {/* Step 2 Action Buttons */}
                     <div style={{ display: 'flex', gap: '0.85rem', marginTop: '1.5rem' }}>
@@ -2220,34 +1487,23 @@ export const AdoptionDetailsPage: React.FC = () => {
                 {/* 📍 CONTAINER 3: 3. PET LOCATION */}
                 {currentStep === 3 && (
                   <div className="adoption-step-container">
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(244, 114, 182, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <MapPin size={20} style={{ color: '#FF7900' }} />
-                        <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#FDF2F8' }}>
-                          3. Pet Location
-                        </h3>
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(244, 114, 182, 0.2)' }}>
+                      <MapPin size={20} style={{ color: '#F472B6' }} />
+                      <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#FDF2F8' }}>
+                        3. Pet Location
+                      </h3>
+                    </div>
 
+                    {/* Centered Detect Location Button */}
+                    <div style={{ display: 'flex', justifyContent: 'center', width: '100%', marginBottom: '1.25rem' }}>
                       <button
                         type="button"
                         onClick={() => triggerDetectLocation()}
                         disabled={isDetectingLocation}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.4rem',
-                          padding: '0.4rem 0.85rem',
-                          background: 'rgba(255, 121, 0, 0.14)',
-                          border: '1px solid rgba(255, 121, 0, 0.4)',
-                          borderRadius: '999px',
-                          color: '#FF9A3C',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
+                        className="adoption-detect-location-btn"
                       >
-                        <Navigation size={13} className={isDetectingLocation ? 'spin' : ''} />
-                        <span>{isDetectingLocation ? 'Detecting...' : 'Auto Detect GPS'}</span>
+                        <Navigation size={14} className={isDetectingLocation ? 'spin' : ''} />
+                        <span>{isDetectingLocation ? 'Detecting Location...' : 'Detect Location'}</span>
                       </button>
                     </div>
 
@@ -2268,7 +1524,7 @@ export const AdoptionDetailsPage: React.FC = () => {
                             Poster mentions: {locationHint}
                           </strong>
                           <span style={{ fontSize: '0.75rem', color: '#E2E8F0', opacity: 0.9 }}>
-                            Select your State and District below to confirm the adoption area, or tap Auto Detect GPS.
+                            Select your State and District below to confirm the adoption area, or tap Detect Location.
                           </span>
                         </div>
                       </div>
@@ -2334,7 +1590,7 @@ export const AdoptionDetailsPage: React.FC = () => {
                         </div>
                       </button>
 
-                      {/* 4. VILLAGE / HOME BASE SQUARE */}
+                      {/* 4. VILLAGE / LOCALITY SQUARE */}
                       <button
                         type="button"
                         className="loc-grid-square loc-gsq-home"
@@ -2351,31 +1607,19 @@ export const AdoptionDetailsPage: React.FC = () => {
                           <strong className="loc-gsq-value">
                             {city || <span className="loc-gsq-placeholder">Select Village</span>}
                           </strong>
-                          {pinCode ? (
-                            <span className="loc-gsq-pin-pill">PIN {pinCode}</span>
-                          ) : (
-                            <span className="loc-gsq-placeholder" style={{ fontSize: '0.74rem', color: '#9CA3AF' }}>PIN auto-detects</span>
-                          )}
-                        </div>
-                      </button>
-                    </div>
-
-                    {/* Postal PIN Code */}
-                    <div className="pet-info-rows-container" style={{ marginTop: '0.85rem' }}>
-                      <div className="pet-info-row" onClick={() => openTextModal('pinCode')}>
-                        <div className="pet-info-icon-tile" style={{ background: 'linear-gradient(145deg, rgba(255,121,0,0.25), rgba(234,88,12,0.15))', borderColor: 'rgba(255,121,0,0.35)', color: '#FF9432' }}>
-                          <MapPin size={19} />
-                        </div>
-                        <div className="pet-info-content">
-                          <span className="pet-info-label">Postal PIN Code</span>
-                          <span className={`pet-info-value ${!pinCode ? 'placeholder' : ''}`}>
-                            {pinCode || 'Enter 6-digit postal PIN'}
+                          <span
+                            className="loc-gsq-pin-pill"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openTextModal('pinCode');
+                            }}
+                            title="Click to edit PIN Code"
+                          >
+                            <MapPin size={11} style={{ opacity: 0.85 }} />
+                            <span>{pinCode ? `PIN ${pinCode}` : 'PIN Code'}</span>
                           </span>
                         </div>
-                        <div className="pet-info-action">
-                          <Edit3 size={17} style={{ color: '#9CA3AF' }} />
-                        </div>
-                      </div>
+                      </button>
                     </div>
 
                     {/* Step 3 Action Buttons */}
@@ -2485,8 +1729,6 @@ export const AdoptionDetailsPage: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </>
-            )}
           </form>
         </section>
       </div>
@@ -2506,6 +1748,7 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search breeds (e.g. Indie, Golden, Lab)..."
+        theme="pink"
       />
 
       {/* 2. Age Selector Popup */}
@@ -2521,6 +1764,7 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search age category..."
+        theme="pink"
       />
 
       {/* 3. Gender Selector Popup */}
@@ -2535,6 +1779,7 @@ export const AdoptionDetailsPage: React.FC = () => {
           markFieldEdited('gender');
         }}
         searchable={false}
+        theme="pink"
       />
 
       {/* 4. Size Category Selector Popup */}
@@ -2550,14 +1795,28 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search size..."
+        theme="pink"
       />
 
       {/* 5. Medical & Vaccination Modal */}
-      {activeModal === 'medical' && (
-        <div className="pet-text-modal-overlay" onClick={() => setActiveModal(null)} role="dialog" aria-modal="true">
-          <div className="pet-text-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
+      {activeModal === 'medical' && createPortal(
+        <div className="pet-text-modal-overlay adoption-pink-theme" onClick={() => setActiveModal(null)} role="dialog" aria-modal="true">
+          <div
+            className="pet-text-modal-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '420px',
+              width: 'min(calc(100vw - 32px), 420px)',
+              margin: 'auto',
+              maxHeight: 'calc(100dvh - 32px)',
+              overflowY: 'auto',
+            }}
+          >
             <div className="pet-text-modal-header">
-              <h3>Medical & Care Status</h3>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ShieldCheck size={20} style={{ color: '#F472B6' }} />
+                <span>Medical & Care Status</span>
+              </h3>
               <button type="button" onClick={() => setActiveModal(null)} aria-label="Close">
                 <X size={18} />
               </button>
@@ -2573,20 +1832,21 @@ export const AdoptionDetailsPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '12px',
-                  background: vaccinated ? 'rgba(16, 185, 129, 0.18)' : 'rgba(255,255,255,0.05)',
-                  border: vaccinated ? '1.5px solid #10B981' : '1.5px solid rgba(255,255,255,0.1)',
+                  padding: '0.85rem 1rem',
+                  borderRadius: '14px',
+                  background: vaccinated ? 'rgba(236, 72, 153, 0.2)' : 'rgba(255,255,255,0.05)',
+                  border: vaccinated ? '1.5px solid #F472B6' : '1.5px solid rgba(255,255,255,0.1)',
                   color: '#FFFFFF',
                   cursor: 'pointer',
+                  transition: 'all 0.15s ease',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <ShieldCheck size={18} style={{ color: vaccinated ? '#34D399' : '#9CA3AF' }} />
-                  <span style={{ fontWeight: 600 }}>Vaccinated</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <ShieldCheck size={20} style={{ color: vaccinated ? '#F472B6' : '#9CA3AF' }} />
+                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>Vaccinated</span>
                 </div>
-                <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: vaccinated ? '#10B981' : 'transparent', border: '1.5px solid ' + (vaccinated ? '#10B981' : '#6B7280'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {vaccinated && <Check size={14} color="#FFF" />}
+                <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: vaccinated ? '#EC4899' : 'transparent', border: '1.5px solid ' + (vaccinated ? '#EC4899' : '#6B7280'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {vaccinated && <Check size={15} color="#FFF" />}
                 </div>
               </button>
 
@@ -2600,20 +1860,21 @@ export const AdoptionDetailsPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '12px',
-                  background: dewormed ? 'rgba(59, 130, 246, 0.18)' : 'rgba(255,255,255,0.05)',
-                  border: dewormed ? '1.5px solid #3B82F6' : '1.5px solid rgba(255,255,255,0.1)',
+                  padding: '0.85rem 1rem',
+                  borderRadius: '14px',
+                  background: dewormed ? 'rgba(236, 72, 153, 0.2)' : 'rgba(255,255,255,0.05)',
+                  border: dewormed ? '1.5px solid #F472B6' : '1.5px solid rgba(255,255,255,0.1)',
                   color: '#FFFFFF',
                   cursor: 'pointer',
+                  transition: 'all 0.15s ease',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Check size={18} style={{ color: dewormed ? '#60A5FA' : '#9CA3AF' }} />
-                  <span style={{ fontWeight: 600 }}>Dewormed</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Check size={20} style={{ color: dewormed ? '#F472B6' : '#9CA3AF' }} />
+                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>Dewormed</span>
                 </div>
-                <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: dewormed ? '#3B82F6' : 'transparent', border: '1.5px solid ' + (dewormed ? '#3B82F6' : '#6B7280'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {dewormed && <Check size={14} color="#FFF" />}
+                <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: dewormed ? '#EC4899' : 'transparent', border: '1.5px solid ' + (dewormed ? '#EC4899' : '#6B7280'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {dewormed && <Check size={15} color="#FFF" />}
                 </div>
               </button>
 
@@ -2627,20 +1888,21 @@ export const AdoptionDetailsPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '12px',
-                  background: spayedOrNeutered ? 'rgba(168, 85, 247, 0.18)' : 'rgba(255,255,255,0.05)',
-                  border: spayedOrNeutered ? '1.5px solid #A855F7' : '1.5px solid rgba(255,255,255,0.1)',
+                  padding: '0.85rem 1rem',
+                  borderRadius: '14px',
+                  background: spayedOrNeutered ? 'rgba(236, 72, 153, 0.2)' : 'rgba(255,255,255,0.05)',
+                  border: spayedOrNeutered ? '1.5px solid #F472B6' : '1.5px solid rgba(255,255,255,0.1)',
                   color: '#FFFFFF',
                   cursor: 'pointer',
+                  transition: 'all 0.15s ease',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Check size={18} style={{ color: spayedOrNeutered ? '#C084FC' : '#9CA3AF' }} />
-                  <span style={{ fontWeight: 600 }}>Spayed / Neutered</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <Check size={20} style={{ color: spayedOrNeutered ? '#F472B6' : '#9CA3AF' }} />
+                  <span style={{ fontWeight: 600, fontSize: '0.95rem' }}>Spayed / Neutered</span>
                 </div>
-                <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: spayedOrNeutered ? '#A855F7' : 'transparent', border: '1.5px solid ' + (spayedOrNeutered ? '#A855F7' : '#6B7280'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {spayedOrNeutered && <Check size={14} color="#FFF" />}
+                <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: spayedOrNeutered ? '#EC4899' : 'transparent', border: '1.5px solid ' + (spayedOrNeutered ? '#EC4899' : '#6B7280'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  {spayedOrNeutered && <Check size={15} color="#FFF" />}
                 </div>
               </button>
             </div>
@@ -2648,18 +1910,36 @@ export const AdoptionDetailsPage: React.FC = () => {
               type="button"
               className="pet-text-modal-update-btn"
               onClick={() => setActiveModal(null)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.5rem',
+              }}
             >
               <Check size={17} />
               <span>Done</span>
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 6. Active Text Modal (Same focused interactive editor used in PetDetails.tsx) */}
-      {activeTextModal && (
-        <div className="pet-text-modal-overlay" onClick={() => setActiveTextModal(null)} role="dialog" aria-modal="true">
-          <div className="pet-text-modal-card" onClick={(e) => e.stopPropagation()}>
+      {activeTextModal && createPortal(
+        <div className="pet-text-modal-overlay adoption-pink-theme" onClick={() => setActiveTextModal(null)} role="dialog" aria-modal="true">
+          <div
+            className="pet-text-modal-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              maxWidth: '440px',
+              width: 'min(calc(100vw - 32px), 440px)',
+              margin: 'auto',
+              maxHeight: 'calc(100dvh - 32px)',
+              overflowY: 'auto',
+            }}
+          >
             <div className="pet-text-modal-header">
               <h3>
                 {activeTextModal === 'name' ? 'Pet Name' :
@@ -2668,7 +1948,7 @@ export const AdoptionDetailsPage: React.FC = () => {
                  activeTextModal === 'contactName' ? 'Caretaker Full Name' :
                  activeTextModal === 'contactPhone' ? 'Caretaker Phone Number' :
                  activeTextModal === 'contactEmail' ? 'Caretaker Email Address' :
-                 'Postal PIN Code'}
+                 'PIN Code'}
               </h3>
               <button type="button" onClick={() => setActiveTextModal(null)} aria-label="Close editor">
                 <X size={18} />
@@ -2688,28 +1968,75 @@ export const AdoptionDetailsPage: React.FC = () => {
                 rows={4}
                 onChange={(e) => setTextModalValue(e.target.value)}
               />
+            ) : activeTextModal === 'contactPhone' ? (
+              <div style={{ margin: '0.85rem 0 0.5rem' }}>
+                <div className="owner-modern-input-wrapper adoption-modern-input-wrapper">
+                  <div className="owner-input-badge-prefix">
+                    <span>+91</span>
+                  </div>
+                  <input
+                    type="tel"
+                    className="owner-modern-input"
+                    value={textModalValue.replace(/^\+?91/, '').trim()}
+                    maxLength={10}
+                    placeholder="98765 43210"
+                    autoFocus
+                    onChange={(e) => setTextModalValue(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleTextModalUpdate();
+                      }
+                    }}
+                  />
+                </div>
+                {textModalValue.trim().length === 10 && validateIndianPhoneNumber(textModalValue).isValid ? (
+                  <span className="phone-validation-success" style={{ color: '#22C55E', fontSize: '0.82rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                    <CheckCircle2 size={14} />
+                    <span>Valid 10-digit Indian Mobile: {validateIndianPhoneNumber(textModalValue).formatted}</span>
+                  </span>
+                ) : (
+                  <span className="form-hint" style={{ marginTop: '0.35rem', display: 'block', fontSize: '0.78rem', color: '#94A3B8' }}>
+                    Enter 10-digit Indian mobile number without +91.
+                  </span>
+                )}
+              </div>
             ) : (
-              <input
-                type={activeTextModal === 'contactPhone' ? 'tel' : activeTextModal === 'contactEmail' ? 'email' : activeTextModal === 'pinCode' ? 'number' : 'text'}
-                className="pet-text-modal-input"
-                value={textModalValue}
-                maxLength={activeTextModal === 'pinCode' ? 6 : undefined}
-                placeholder={
-                  activeTextModal === 'name' ? 'Enter pet name' :
-                  activeTextModal === 'contactName' ? 'e.g. Rahul Sharma' :
-                  activeTextModal === 'contactPhone' ? 'e.g. 9848012345' :
-                  activeTextModal === 'pinCode' ? 'e.g. 534216' :
-                  'e.g. caretaker@example.com'
-                }
-                autoFocus
-                onChange={(e) => setTextModalValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleTextModalUpdate();
-                  }
-                }}
-              />
+              <div style={{ margin: '0.85rem 0 0.5rem' }}>
+                <div className="owner-modern-input-wrapper adoption-modern-input-wrapper">
+                  <div className="owner-input-icon-prefix">
+                    {activeTextModal === 'name' ? (
+                      <Dog size={18} />
+                    ) : activeTextModal === 'contactEmail' ? (
+                      <Mail size={18} />
+                    ) : activeTextModal === 'pinCode' ? (
+                      <MapPin size={18} />
+                    ) : (
+                      <UserIcon size={18} />
+                    )}
+                  </div>
+                  <input
+                    type={activeTextModal === 'pinCode' ? 'number' : activeTextModal === 'contactEmail' ? 'email' : 'text'}
+                    className="owner-modern-input"
+                    value={textModalValue}
+                    maxLength={activeTextModal === 'pinCode' ? 6 : undefined}
+                    placeholder={
+                      activeTextModal === 'name' ? 'Enter pet name' :
+                      activeTextModal === 'contactName' ? 'e.g. Rahul Sharma' :
+                      activeTextModal === 'pinCode' ? 'e.g. 534216' :
+                      'e.g. caretaker@example.com'
+                    }
+                    autoFocus
+                    onChange={(e) => setTextModalValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleTextModalUpdate();
+                      }
+                    }}
+                  />
+                </div>
+              </div>
             )}
 
             <button
@@ -2721,7 +2048,8 @@ export const AdoptionDetailsPage: React.FC = () => {
               <span>Update</span>
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 7. Location Cascading Selectors (State, District, Mandal, Village) */}
@@ -2739,6 +2067,7 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search state..."
+        theme="pink"
       />
 
       <PetProfileSelector
@@ -2754,6 +2083,7 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search district..."
+        theme="pink"
       />
 
       <PetProfileSelector
@@ -2768,6 +2098,7 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search mandal..."
+        theme="pink"
       />
 
       <PetProfileSelector
@@ -2782,6 +2113,7 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         searchable={true}
         searchPlaceholder="Search village or locality..."
+        theme="pink"
       />
 
       {/* 8. Public Adoption Share Card Modal (Image, WhatsApp, Native Share) */}
@@ -2815,110 +2147,65 @@ export const AdoptionDetailsPage: React.FC = () => {
         continueLabel="View in Adoption Dashboard"
       />
 
-      {/* 9. Full-Screen Adoption Poster Lightbox Modal */}
-      {isFlyerLightboxOpen && flyerPhoto && (
+      {/* 9. Full-Screen Adoption Pet Image Lightbox Pop-up Modal */}
+      {isFlyerLightboxOpen && (photo || flyerPhoto) && createPortal(
         <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99999,
-            background: 'rgba(0, 0, 0, 0.9)',
-            backdropFilter: 'blur(10px)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.25rem',
-          }}
+          className="adoption-lightbox-overlay"
           onClick={() => setIsFlyerLightboxOpen(false)}
+          role="dialog"
+          aria-modal="true"
         >
           <div
-            style={{
-              maxWidth: '92vw',
-              maxHeight: '88vh',
-              position: 'relative',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
+            className="adoption-lightbox-dialog"
             onClick={(e) => e.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={() => setIsFlyerLightboxOpen(false)}
-              style={{
-                position: 'absolute',
-                top: '-46px',
-                right: '0',
-                background: 'rgba(255, 255, 255, 0.15)',
-                border: 'none',
-                borderRadius: '50%',
-                width: '38px',
-                height: '38px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#FFFFFF',
-                cursor: 'pointer',
-              }}
-              aria-label="Close Lightbox"
-            >
-              <X size={20} />
-            </button>
-
-            <img
-              src={flyerPhoto}
-              alt="Adoption Flyer Poster"
-              style={{
-                maxWidth: '100%',
-                maxHeight: '75vh',
-                borderRadius: '16px',
-                boxShadow: '0 12px 48px rgba(0, 0, 0, 0.85)',
-                objectFit: 'contain',
-              }}
-            />
-
-            <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-              <a
-                href={flyerPhoto}
-                download={`adoption_poster_${petName || 'dog'}.jpg`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '0.65rem 1.25rem',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)',
-                  color: '#FFFFFF',
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  boxShadow: '0 4px 14px rgba(236, 72, 153, 0.4)',
-                }}
+            {/* Top Bar: Icon + Title + Close Button */}
+            <div className="adoption-lightbox-header">
+              <div className="adoption-lightbox-title">
+                <Dog size={20} style={{ color: '#F472B6' }} />
+                <span>{petName ? `${petName}'s Photo` : 'Adoption Pet Image'}</span>
+              </div>
+              <button
+                type="button"
+                className="adoption-lightbox-close-circle"
+                onClick={() => setIsFlyerLightboxOpen(false)}
+                aria-label="Close Preview"
               >
-                <Upload size={16} style={{ transform: 'rotate(180deg)' }} />
-                <span>Download Poster</span>
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Image Frame with Pink Accent Border */}
+            <div className="adoption-lightbox-image-frame">
+              <img
+                src={photo || flyerPhoto}
+                alt={petName || 'Adoption Pet'}
+                className="adoption-lightbox-img"
+              />
+            </div>
+
+            {/* Bottom Actions: Download Image & Close */}
+            <div className="adoption-lightbox-actions">
+              <a
+                href={photo || flyerPhoto}
+                download={`adoption_${(petName || 'dog').toLowerCase().replace(/\s+/g, '_')}.jpg`}
+                className="adoption-lightbox-download-btn"
+              >
+                <Download size={16} />
+                <span>Download Image</span>
               </a>
 
               <button
                 type="button"
                 onClick={() => setIsFlyerLightboxOpen(false)}
-                style={{
-                  padding: '0.65rem 1.25rem',
-                  borderRadius: '12px',
-                  background: 'rgba(255, 255, 255, 0.12)',
-                  color: '#FFFFFF',
-                  fontSize: '0.88rem',
-                  fontWeight: 600,
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  cursor: 'pointer',
-                }}
+                className="adoption-lightbox-close-btn"
               >
                 Close
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* 10. Turn On Location Modal (when device GPS is off) */}
@@ -2933,6 +2220,7 @@ export const AdoptionDetailsPage: React.FC = () => {
           setLocationPermissionDenied(true);
         }}
         onContinue={handleOpenLocationSettings}
+        theme="pink"
       />
 
       {/* 11. In-App Pre-Permission Rationale Modal (Location.tsx component pattern) */}
@@ -2947,6 +2235,7 @@ export const AdoptionDetailsPage: React.FC = () => {
           setLocationPermissionDenied(true);
         }}
         onContinue={handlePermissionRationaleContinue}
+        theme="pink"
       />
 
       {/* 12. In-App Permission Blocked Modal */}
@@ -2962,115 +2251,8 @@ export const AdoptionDetailsPage: React.FC = () => {
           if (!state) setActiveLocationModal('state');
         }}
         onContinue={handleOpenLocationSettings}
+        theme="pink"
       />
-
-      {/* 13. Re-scan Confirmation Modal */}
-      <PermissionRationaleModal
-        isOpen={showRescanConfirmModal}
-        title="Re-scan Adoption Poster?"
-        message="You have manually edited details. Re-scanning will preserve your custom edits while re-extracting unmodified fields from the poster."
-        continueLabel="Continue Re-scan"
-        cancelLabel="Keep Current"
-        onCancel={() => setShowRescanConfirmModal(false)}
-        onContinue={() => {
-          setShowRescanConfirmModal(false);
-          flyerFileInputRef.current?.click();
-        }}
-      />
-
-      {/* 14. Add Pet Name Modal (Multi-Pet in Poster) */}
-      {showAddPetModal && (
-        <div
-          className="pet-text-modal-overlay"
-          onClick={() => setShowAddPetModal(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="pet-text-modal-card"
-            onClick={(e) => e.stopPropagation()}
-            style={{ maxWidth: '420px' }}
-          >
-            <div className="pet-text-modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Dog size={20} style={{ color: '#F472B6' }} />
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#FDF2F8' }}>
-                  Add Another Pet Name
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddPetModal(false)}
-                aria-label="Close"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <p style={{ fontSize: '0.82rem', color: '#CBD5E1', margin: '0.65rem 0 1rem', lineHeight: '1.45' }}>
-              If this poster has multiple dogs or puppies for adoption, enter each dog's name below. You can customize details for each pet while sharing caretaker and location info.
-            </p>
-
-            <div style={{ marginBottom: '1.25rem' }}>
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  color: '#F472B6',
-                  marginBottom: '0.4rem',
-                }}
-              >
-                Dog / Puppy Name
-              </label>
-              <input
-                type="text"
-                className="pet-text-modal-input"
-                value={newPetNameInput}
-                onChange={(e) => setNewPetNameInput(e.target.value)}
-                placeholder="e.g. Bella, Rocky, Puppy 2..."
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddNewPetName();
-                  }
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button
-                type="button"
-                onClick={() => setShowAddPetModal(false)}
-                style={{
-                  flex: 1,
-                  padding: '0.75rem',
-                  borderRadius: '12px',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
-                  color: '#CBD5E1',
-                  fontWeight: 600,
-                  fontSize: '0.88rem',
-                  cursor: 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                className="pet-text-modal-update-btn"
-                style={{ flex: 1.5, margin: 0 }}
-                onClick={handleAddNewPetName}
-              >
-                <Plus size={16} />
-                <span>Add Dog</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

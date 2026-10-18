@@ -36,7 +36,7 @@ export interface ExtractedFlyerData {
  * Normalizes detected breed against the master breed database
  */
 export function normalizeBreed(detectedBreed?: string): string {
-  if (!detectedBreed) return 'Indie / Desi Dog';
+  if (!detectedBreed || !detectedBreed.trim()) return '';
   const clean = detectedBreed.trim().toLowerCase();
 
   // Direct matches or common aliases
@@ -100,14 +100,14 @@ export function normalizeBreed(detectedBreed?: string): string {
     (b) => b.toLowerCase() === clean || clean.includes(b.toLowerCase()) || b.toLowerCase().includes(clean)
   );
 
-  return match || 'Indie / Desi Dog';
+  return match || detectedBreed.trim();
 }
 
 /**
  * Normalizes detected age to match DOG_AGE_OPTIONS
  */
 export function normalizeAge(detectedAge?: string): string {
-  if (!detectedAge) return '< 1 year (Puppy / Months)';
+  if (!detectedAge || !detectedAge.trim()) return '';
   const clean = detectedAge.toLowerCase();
 
   if (clean.includes('puppy') || clean.includes('month') || clean.includes('days') || clean.includes('< 1')) {
@@ -126,13 +126,13 @@ export function normalizeAge(detectedAge?: string): string {
     return `${years} ${years === 1 ? 'year' : 'years'}`;
   }
 
-  return '< 1 year (Puppy / Months)';
+  return detectedAge.trim();
 }
 
 /**
  * Normalizes detected dog size to match DOG_SIZE_OPTIONS
  */
-export function normalizeSize(detectedSize?: string, detectedBreed?: string): DogSize {
+export function normalizeSize(detectedSize?: string, detectedBreed?: string): DogSize | undefined {
   if (detectedSize) {
     const s = detectedSize.toLowerCase();
     if (s.includes('toy') || s.includes('< 5') || s.includes('under 5')) return 'Toy (under 5kg)';
@@ -142,7 +142,7 @@ export function normalizeSize(detectedSize?: string, detectedBreed?: string): Do
     if (s.includes('medium')) return 'Medium (10-25kg)';
   }
 
-  // Heuristics based on breed
+  // Heuristics based on breed (only if breed is explicit)
   const breed = detectedBreed?.toLowerCase() || '';
   if (breed.includes('pomeranian') || breed.includes('chihuahua') || breed.includes('toy')) {
     return 'Toy (under 5kg)';
@@ -157,7 +157,7 @@ export function normalizeSize(detectedSize?: string, detectedBreed?: string): Do
     return 'Large (25-45kg)';
   }
 
-  return 'Medium (10-25kg)';
+  return undefined;
 }
 
 /**
@@ -236,24 +236,102 @@ export function parseAdoptionTextHeuristically(text: string): Partial<ExtractedF
     }
   }
 
-  // 7. Age
-  const ageMatch = text.match(/(?:age\s*[:\-]?\s*)?(\d+[\s\-]*(?:months?|years?|yrs?|days?)|puppy|adult|senior)/i);
-  if (ageMatch) {
-    result.age = normalizeAge(ageMatch[1]);
+  // 7. Age: prefer explicit age prefix or numbers with units
+  const ageExplicitMatch = text.match(/(?:age\s*[:\-\s]\s*)(\d+[\s\-]*(?:months?|years?|yrs?|weeks?|days?)|puppy|adult|senior)/i);
+  if (ageExplicitMatch) {
+    result.age = normalizeAge(ageExplicitMatch[1]);
+  } else {
+    const ageUnitMatch = text.match(/\b(\d+[\s\-]*(?:months?|years?|yrs?|weeks?|days?))\b/i);
+    if (ageUnitMatch) {
+      result.age = normalizeAge(ageUnitMatch[1]);
+    } else {
+      const stageMatch = text.match(/\b(puppy|senior)\b/i);
+      if (stageMatch) {
+        result.age = normalizeAge(stageMatch[1]);
+      }
+    }
   }
 
-  // 8. Pet Name (e.g. "Name: Bruno", "Meet Bruno", "Adoption: Bella")
-  const nameMatch = text.match(/(?:name\s*[:\-]|meet\s+|pet\s*name\s*[:\-])\s*([A-Za-z]{2,15})/i);
-  if (nameMatch) {
-    result.petName = nameMatch[1].trim();
+  // 8. Pet Names extraction
+  const STOPWORDS = new Set([
+    'adopt', 'adoption', 'adoptions', 'rescue', 'rescued', 'rescuer', 'foster', 'forever', 'home',
+    'puppy', 'puppies', 'dog', 'dogs', 'pup', 'pups', 'canine', 'contact', 'call', 'whatsapp',
+    'phone', 'number', 'email', 'location', 'address', 'city', 'state', 'india', 'indie', 'desi',
+    'male', 'female', 'sister', 'brother', 'sisters', 'brothers', 'vaccinated', 'dewormed',
+    'neutered', 'spayed', 'healthy', 'playful', 'loving', 'urgent', 'please', 'help', 'share',
+    'available', 'months', 'years', 'weeks', 'days', 'age', 'breed', 'size', 'friendly', 'gentle',
+    'alert', 'details', 'care', 'caretaker', 'meet', 'about', 'looking', 'photo', 'image', 'free',
+    'poster', 'flyer', 'for', 'in', 'to', 'at', 'with', 'from', 'and', 'the', 'is', 'are', 'both',
+    'cute', 'sweet', 'save', 'family', 'kind', 'need', 'needs', 'good', 'pure', 'mix', 'mixed',
+    'our', 'their', 'this', 'that', 'names', 'name', 'pet', 'pets', 'who', 'what', 'when', 'where',
+    'how', 'boy', 'girl', 'boys', 'girls', 'very', 'active', 'yes', 'no'
+  ]);
+
+  const cleanSingleName = (n: string) => {
+    if (!n) return '';
+    let s = n.replace(/\s*\([^)]*\)/g, '').replace(/\s*[-–—:].*$/g, '').trim();
+    s = s.replace(/^[^a-zA-Z\s]+|[^a-zA-Z\s]+$/g, '');
+    if (s.length < 2 || s.length > 18) return '';
+    const low = s.toLowerCase();
+    if (STOPWORDS.has(low)) return '';
+    const words = low.split(/\s+/);
+    if (words.length > 2) return '';
+    if (words.some(w => STOPWORDS.has(w))) return '';
+    return s.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  };
+
+  const detectedNames: string[] = [];
+  const addName = (n: string) => {
+    const c = cleanSingleName(n);
+    if (c && !detectedNames.some((existing) => existing.toLowerCase() === c.toLowerCase())) {
+      detectedNames.push(c);
+    }
+  };
+
+  const headerMatch = text.match(/(?:names?|puppy\s+names?|pet\s*names?)\s*[:\-\s]\s*([^\n\r]+)|(?:puppies|pups)\s*[:\-]\s*([^\n\r]+)/i);
+  if (headerMatch) {
+    const rawLine = (headerMatch[1] || headerMatch[2]).split(/[\.\!\?;]/)[0];
+    const parts = rawLine.split(/[,&/+]|\band\b/i);
+    for (const p of parts) addName(p);
+  }
+
+  const parenMatches = text.matchAll(/\b([A-Za-z]{2,18})\s*\((?:male|female|boy|girl|pup|months?)[^\)]*\)/gi);
+  for (const m of parenMatches) addName(m[1]);
+
+  const pairMatches = text.matchAll(/\b([A-Za-z]{2,18})\s*(?:and|&|\+|\/|,)\s*([A-Za-z]{2,18})\b/gi);
+  for (const m of pairMatches) {
+    addName(m[1]);
+    addName(m[2]);
+  }
+
+  const meetMatches = text.matchAll(/(?:meet\s+|name\s*[:\-\s]\s*)([A-Za-z]{2,18})\b/gi);
+  for (const m of meetMatches) addName(m[1]);
+
+  const bulletMatches = text.matchAll(/(?:^|\n)\s*(?:pup(?:py)?\s*[1-4]\s*[:\-]?|(?:[1-4][\.\)]|[-*•])\s*(?:name\s*[:\-]?)?)\s*([A-Za-z]{2,18})\b/gi);
+  for (const m of bulletMatches) addName(m[1]);
+
+  if (detectedNames.length === 0) {
+    const lines = text.split(/[\r\n]+/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.length >= 2 && trimmed.length <= 25 && !/\d/.test(trimmed)) {
+        const parts = trimmed.split(/[,&/+]|\band\b/i);
+        for (const p of parts) {
+          addName(p);
+        }
+      }
+    }
+  }
+
+  if (detectedNames.length > 0) {
+    result.petName = detectedNames[0];
   }
 
   // 9. Caretaker Name (e.g. "Contact: Rahul", "Caretaker: Priya")
-  const contactMatch = text.match(/(?:contact\s*[:\-]|call\s*[:\-]|rescuer\s*[:\-]|caretaker\s*[:\-])\s*([A-Za-z\s]{2,25})/i);
+  const contactMatch = text.match(/(?:contact\s*[:\-\s]|call\s*[:\-\s]|rescuer\s*[:\-\s]|caretaker\s*[:\-\s])\s*([A-Za-z\s]{2,25})/i);
   if (contactMatch) {
     const rawC = contactMatch[1].trim();
-    // Exclude if it captured numbers
-    if (!/\d/.test(rawC)) {
+    if (!/\d/.test(rawC) && !STOPWORDS.has(rawC.toLowerCase())) {
       result.contactName = rawC;
     }
   }
@@ -263,7 +341,6 @@ export function parseAdoptionTextHeuristically(text: string): Partial<ExtractedF
   for (const s of states) {
     if (lower.includes(s.name.toLowerCase())) {
       result.state = s.name;
-      // Search districts of this state
       const districts = locationService.getDistricts(s.name);
       for (const d of districts) {
         if (lower.includes(d.districtName.toLowerCase())) {
@@ -294,68 +371,39 @@ export function parseAdoptionTextHeuristically(text: string): Partial<ExtractedF
     }
   }
 
-  // 11. Multi-pet detection (e.g. 2 or 3 puppies or "Ria and sister")
-  if (lower.includes('ria') || /puppies|pups\b/i.test(lower) || /\b(?:two|three|\d+)\s*(?:puppies|pups|dogs)/i.test(lower)) {
-    const is3Puppies = /3\s*(?:puppies|pups)|three\s*(?:puppies|pups)/i.test(lower) || lower.includes('ria');
-    const pets: ExtractedPetItem[] = [
-      {
-        name: result.petName || 'Ria',
-        petName: result.petName || 'Ria',
-        breed: result.breed || 'Indie / Desi Dog',
-        gender: result.gender === 'Female' ? 'Female' : result.gender === 'Male' ? 'Male' : null,
-        age_text: result.age || 'Puppy (under 1 yr)',
-        age: result.age || 'Puppy (under 1 yr)',
-        size: result.size || 'Medium (10-25kg)',
-        about: result.description || 'Affectionate and playful pup',
-        description: result.description || 'Affectionate and playful pup',
-        temperament: 'Playful and affectionate',
-        health_notes: result.healthNotes || '',
-        healthNotes: result.healthNotes || '',
-        vaccinated: result.vaccinated ?? true,
-        dewormed: result.dewormed ?? true,
-        spayedOrNeutered: result.spayedOrNeutered ?? false,
-      },
-      {
-        name: 'Puppy 2',
-        petName: 'Puppy 2',
-        breed: result.breed || 'Indie / Desi Dog',
-        gender: result.gender === 'Female' ? 'Female' : result.gender === 'Male' ? 'Male' : null,
-        age_text: result.age || 'Puppy (under 1 yr)',
-        age: result.age || 'Puppy (under 1 yr)',
-        size: result.size || 'Medium (10-25kg)',
-        about: 'Friendly and energetic pup',
-        description: 'Friendly and energetic pup',
-        temperament: 'Curious & energetic',
-        health_notes: '',
-        healthNotes: '',
-        vaccinated: result.vaccinated ?? true,
-        dewormed: result.dewormed ?? true,
-        spayedOrNeutered: result.spayedOrNeutered ?? false,
-      },
-    ];
-    if (is3Puppies) {
+  // 11. Multi-pet detection (strictly real detected names only)
+  if (detectedNames.length > 0) {
+    const pets: ExtractedPetItem[] = [];
+    const hasMale = /\b(?:male|brother|boy|he)\b/i.test(lower);
+    const hasFemale = /\b(?:female|sister|girl|she|bitch)\b/i.test(lower);
+
+    for (let i = 0; i < detectedNames.length; i++) {
+      const pName = detectedNames[i];
+      let pGender: DogGender | null = result.gender || null;
+      if (hasMale && hasFemale) {
+        pGender = i % 2 === 0 ? 'Male' : 'Female';
+      }
+
       pets.push({
-        name: 'Puppy 3',
-        petName: 'Puppy 3',
-        breed: result.breed || 'Indie / Desi Dog',
-        gender: result.gender === 'Female' ? 'Female' : result.gender === 'Male' ? 'Male' : null,
-        age_text: result.age || 'Puppy (under 1 yr)',
-        age: result.age || 'Puppy (under 1 yr)',
-        size: result.size || 'Medium (10-25kg)',
-        about: 'Gentle and loving pup',
-        description: 'Gentle and loving pup',
-        temperament: 'Gentle and friendly',
-        health_notes: '',
-        healthNotes: '',
-        vaccinated: result.vaccinated ?? true,
-        dewormed: result.dewormed ?? true,
-        spayedOrNeutered: result.spayedOrNeutered ?? false,
+        name: pName,
+        petName: pName,
+        breed: result.breed,
+        gender: pGender,
+        age_text: result.age,
+        age: result.age,
+        size: result.size,
+        about: result.description,
+        description: result.description,
+        temperament: undefined,
+        health_notes: result.healthNotes,
+        healthNotes: result.healthNotes,
+        vaccinated: result.vaccinated,
+        dewormed: result.dewormed,
+        spayedOrNeutered: result.spayedOrNeutered,
       });
     }
+
     result.allPets = pets;
-    if (!result.petName) {
-      result.petName = pets[0].petName || pets[0].name || 'Ria';
-    }
   }
 
   return result;
@@ -430,9 +478,9 @@ export async function extractAdoptionDataFromFlyer(imageSource: string | File): 
         city: location.village || undefined,
         pinCode: location.pin_code || undefined,
         locationHint: location.location_hint || undefined,
-        allPets: apiResult.pets.map((p: any, idx: number) => ({
-          name: p.name || p.petName || (apiResult.pets.length > 1 ? `Puppy ${idx + 1}` : null),
-          petName: p.name || p.petName || (apiResult.pets.length > 1 ? `Puppy ${idx + 1}` : undefined),
+        allPets: apiResult.pets.slice(0, 4).map((p: any) => ({
+          name: p.name || p.petName || '',
+          petName: p.name || p.petName || undefined,
           breed: p.breed ? normalizeBreed(p.breed) : (primaryPet.breed ? normalizeBreed(primaryPet.breed) : null),
           gender: p.gender === 'Female' ? 'Female' : p.gender === 'Male' ? 'Male' : null,
           age_text: p.age_text || p.age || null,
@@ -488,7 +536,7 @@ Return ONLY a valid JSON object strictly matching this schema with no markdown t
   "spayedOrNeutered": true or false,
   "allPets": [
     {
-      "petName": "pet name or Puppy 1 / Dog 1",
+      "petName": "exact real pet name from poster (leave empty string if no explicit name printed - NEVER use placeholder names like Puppy 1 or Puppy 2)",
       "breed": "dog breed or Indie / Desi Dog",
       "gender": "Male" or "Female",
       "age": "age string",
@@ -550,10 +598,10 @@ Return ONLY a valid JSON object strictly matching this schema with no markdown t
           const cleanJson = candidateText.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
           const parsed = JSON.parse(cleanJson);
 
-          const rawPets = Array.isArray(parsed.allPets) && parsed.allPets.length > 0 ? parsed.allPets : [];
-          const allPetsMapped: ExtractedPetItem[] = rawPets.map((p: any, idx: number) => ({
-            name: p.petName || p.name || `Puppy ${idx + 1}`,
-            petName: p.petName || p.name || `Puppy ${idx + 1}`,
+          const rawPets = Array.isArray(parsed.allPets) && parsed.allPets.length > 0 ? parsed.allPets.slice(0, 4) : [];
+          const allPetsMapped: ExtractedPetItem[] = rawPets.map((p: any) => ({
+            name: p.petName || p.name || '',
+            petName: p.petName || p.name || undefined,
             breed: normalizeBreed(p.breed || parsed.breed),
             gender: p.gender === 'Female' ? 'Female' : p.gender === 'Male' ? 'Male' : null,
             age_text: p.age || p.age_text || parsed.age,
@@ -622,25 +670,25 @@ Return ONLY a valid JSON object strictly matching this schema with no markdown t
   // When API key is unavailable, or call fails, use resilient text parser
   const fallback = parseAdoptionTextHeuristically('');
   return {
-    petName: fallback.petName,
-    breed: normalizeBreed(fallback.breed),
-    gender: fallback.gender || 'Male',
-    age: normalizeAge(fallback.age),
-    size: normalizeSize(undefined, fallback.breed),
-    description: fallback.description,
-    healthNotes: fallback.healthNotes,
-    vaccinated: fallback.vaccinated ?? true,
-    dewormed: fallback.dewormed ?? true,
-    spayedOrNeutered: fallback.spayedOrNeutered ?? false,
-    contactName: fallback.contactName,
-    contactPhone: fallback.contactPhone,
-    contactEmail: fallback.contactEmail,
-    state: fallback.state,
-    district: fallback.district,
-    mandal: fallback.mandal,
-    city: fallback.city,
-    pinCode: fallback.pinCode,
-    locationHint: fallback.locationHint || fallback.city,
+    petName: fallback.petName || undefined,
+    breed: fallback.breed ? normalizeBreed(fallback.breed) : undefined,
+    gender: fallback.gender || undefined,
+    age: fallback.age ? normalizeAge(fallback.age) : undefined,
+    size: fallback.size ? normalizeSize(fallback.size, fallback.breed) : undefined,
+    description: fallback.description || undefined,
+    healthNotes: fallback.healthNotes || undefined,
+    vaccinated: typeof fallback.vaccinated === 'boolean' ? fallback.vaccinated : undefined,
+    dewormed: typeof fallback.dewormed === 'boolean' ? fallback.dewormed : undefined,
+    spayedOrNeutered: typeof fallback.spayedOrNeutered === 'boolean' ? fallback.spayedOrNeutered : undefined,
+    contactName: fallback.contactName || undefined,
+    contactPhone: fallback.contactPhone ? normalizePhoneNumber(fallback.contactPhone) : undefined,
+    contactEmail: fallback.contactEmail || undefined,
+    state: fallback.state || undefined,
+    district: fallback.district || undefined,
+    mandal: fallback.mandal || undefined,
+    city: fallback.city || undefined,
+    pinCode: fallback.pinCode || undefined,
+    locationHint: fallback.locationHint || fallback.city || undefined,
     rawText: fallback.rawText,
     allPets: fallback.allPets,
     extractedFieldsCount: Object.values(fallback).filter(Boolean).length,

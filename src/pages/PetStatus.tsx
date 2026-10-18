@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, HeartHandshake, Heart, Phone, Mail, MessageCircle, Plus, Search, Share2, FileText, Copy, Edit3 } from 'lucide-react';
+import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, HeartHandshake, Heart, Phone, MessageCircle, Plus, Search, ArrowRight } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -14,6 +14,7 @@ import { PlayStoreEarlyAccessButton } from '../components/SuggestionWidget';
 import { detectResilientLocation } from '../utils/geolocationHelper';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
 import { getRevealedAdoptionPhone } from '../utils/adoptionCardHelper';
+import { AdoptionPosterCard } from '../components/AdoptionPosterCard';
 
 /** Displays pet-status categories and grouped sightings with owner-gated safe-pet detail dialogs. */
 export const PetStatus: React.FC = () => {
@@ -82,8 +83,18 @@ export const PetStatus: React.FC = () => {
     }
   }, [location.state]);
 
-  /** Selects a pet-status category and opens its list modal. */
+  /** Closes status list modal and clears active glow. */
+  const handleCloseStatusPanel = () => {
+    setStatusPanelOpen(false);
+    setSelectedStatus(null);
+  };
+
+  /** Selects a pet-status category or toggles it off if already active. */
   const selectStatusAndScroll = (status: 'SIGHTINGS' | 'ADOPTION' | 'SAFE' | 'LOST') => {
+    if (selectedStatus === status && statusPanelOpen) {
+      handleCloseStatusPanel();
+      return;
+    }
     setSelectedStatus(status);
     setStatusPanelOpen(true);
     window.setTimeout(() => {
@@ -91,6 +102,19 @@ export const PetStatus: React.FC = () => {
       listPanelRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     }, 80);
   };
+
+  // When clicking anywhere outside the cards or list panel, clear selection and glow
+  useEffect(() => {
+    const handleDocumentClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('.dashboard-status-filter-btn') && !target.closest('.dashboard-status-pets-panel') && !target.closest('.dashboard-status-modal-backdrop')) {
+        setSelectedStatus(null);
+        setStatusPanelOpen(false);
+      }
+    };
+    document.addEventListener('click', handleDocumentClick);
+    return () => document.removeEventListener('click', handleDocumentClick);
+  }, []);
 
   useEffect(() => {
     const loadDashboardData = () => {
@@ -639,138 +663,129 @@ export const PetStatus: React.FC = () => {
 
           <div className="dashboard-status-filter-buttons dashboard-2x2-status-grid loc-grid-2x2" role="tablist" aria-label="Pet safety and adoption status filter">
             {/* 1. SIGHTINGS (Top Left) */}
-            <button
-              type="button"
-              className={`dashboard-status-filter-btn sighting-filter ${selectedStatus === 'SIGHTINGS' ? 'active' : ''}`}
+            <div
+              className={`dashboard-status-filter-btn sighting-filter ${statusPanelOpen && selectedStatus === 'SIGHTINGS' ? 'active' : ''}`}
               onClick={() => selectStatusAndScroll('SIGHTINGS')}
               role="tab"
-              aria-selected={selectedStatus === 'SIGHTINGS'}
+              tabIndex={0}
+              aria-selected={statusPanelOpen && selectedStatus === 'SIGHTINGS'}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  selectStatusAndScroll('SIGHTINGS');
+                }
+              }}
             >
               <div className="dashboard-status-card-top">
                 <div className="dashboard-status-card-icon-badge sighting-badge">
                   <Navigation size={22} />
                   <Camera size={13} className="dashboard-status-card-mini-icon" />
                 </div>
-                <div className="dashboard-status-card-top-meta">
-                  <span className="dashboard-status-card-label">SIGHTINGS</span>
-                  <span className="dashboard-status-count-pill">{sightings.length}</span>
-                </div>
               </div>
-              <span className="dashboard-status-select-mark">
-                {selectedStatus === 'SIGHTINGS' && <Check size={20} />}
-              </span>
-              <span className="dashboard-status-card-copy">
+              <div className="dashboard-status-card-copy">
                 <strong>Sightings</strong>
-                <span>Captured pet photos and location details.</span>
-              </span>
-            </button>
+              </div>
+              <div className="dashboard-status-card-bottom-action">
+                <span className="dashboard-card-action-btn sighting-action-btn">
+                  <span>View Sightings</span>
+                  <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
 
             {/* 2. ADOPTION (Top Right) */}
-            <button
-              type="button"
-              className={`dashboard-status-filter-btn adoption-filter ${selectedStatus === 'ADOPTION' ? 'active' : ''}`}
+            <div
+              className={`dashboard-status-filter-btn adoption-filter ${statusPanelOpen && selectedStatus === 'ADOPTION' ? 'active' : ''}`}
               onClick={() => selectStatusAndScroll('ADOPTION')}
               role="tab"
-              aria-selected={selectedStatus === 'ADOPTION'}
+              tabIndex={0}
+              aria-selected={statusPanelOpen && selectedStatus === 'ADOPTION'}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  selectStatusAndScroll('ADOPTION');
+                }
+              }}
             >
               <div className="dashboard-status-card-top">
                 <div className="dashboard-status-card-icon-badge adoption-badge">
                   <HeartHandshake size={22} />
                 </div>
-                <div className="dashboard-status-card-top-meta">
-                  <span className="dashboard-status-card-label">ADOPTION</span>
-                  <span className="dashboard-status-count-pill">{adoptionPets.length}</span>
-                </div>
               </div>
-              <span className="dashboard-status-select-mark">
-                {selectedStatus === 'ADOPTION' && <Check size={20} />}
-              </span>
-              <span className="dashboard-status-card-copy">
+              <div className="dashboard-status-card-copy">
                 <strong>Adoption</strong>
-                <span>Find forever homes for loving pets.</span>
-              </span>
-              <div className="dashboard-status-card-direct-action">
-                <span
-                  role="button"
-                  tabIndex={0}
-                  className="dashboard-card-mini-add-link"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate('/adoption-details');
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.stopPropagation();
-                      navigate('/adoption-details');
-                    }
-                  }}
-                  title="Directly add adoption photo & details"
-                >
-                  <Plus size={13} />
-                  <span>Add</span>
+              </div>
+              <div className="dashboard-status-card-bottom-action">
+                <span className="dashboard-card-action-btn adoption-action-btn">
+                  <span>View Adoption</span>
+                  <ArrowRight size={13} />
                 </span>
               </div>
-            </button>
+            </div>
 
             {/* 3. SAFE PETS (Bottom Left) */}
-            <button
-              type="button"
-              className={`dashboard-status-filter-btn safe-filter ${selectedStatus === 'SAFE' ? 'active' : ''}`}
+            <div
+              className={`dashboard-status-filter-btn safe-filter ${statusPanelOpen && selectedStatus === 'SAFE' ? 'active' : ''}`}
               onClick={() => selectStatusAndScroll('SAFE')}
               role="tab"
-              aria-selected={selectedStatus === 'SAFE'}
+              tabIndex={0}
+              aria-selected={statusPanelOpen && selectedStatus === 'SAFE'}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  selectStatusAndScroll('SAFE');
+                }
+              }}
             >
               <div className="dashboard-status-card-top">
                 <div className="dashboard-status-card-icon-badge safe-badge">
                   <Home size={22} />
                   <ShieldCheck size={13} className="dashboard-status-card-mini-icon" />
                 </div>
-                <div className="dashboard-status-card-top-meta">
-                  <span className="dashboard-status-card-label">SAFE PETS</span>
-                  <span className="dashboard-status-count-pill">{visiblePets.length}</span>
-                </div>
               </div>
-              <span className="dashboard-status-select-mark">
-                {selectedStatus === 'SAFE' && <Check size={20} />}
-              </span>
-              <span className="dashboard-status-card-copy">
+              <div className="dashboard-status-card-copy">
                 <strong>Safe Pets</strong>
-                <span>Pets marked safe at home.</span>
-              </span>
-            </button>
+              </div>
+              <div className="dashboard-status-card-bottom-action">
+                <span className="dashboard-card-action-btn safe-action-btn">
+                  <span>View Safe Pets</span>
+                  <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
 
             {/* 4. MISSING PETS (Bottom Right) */}
-            <button
-              type="button"
-              className={`dashboard-status-filter-btn missing-filter ${selectedStatus === 'LOST' ? 'active' : ''}`}
+            <div
+              className={`dashboard-status-filter-btn missing-filter ${statusPanelOpen && selectedStatus === 'LOST' ? 'active' : ''}`}
               onClick={() => selectStatusAndScroll('LOST')}
               role="tab"
-              aria-selected={selectedStatus === 'LOST'}
+              tabIndex={0}
+              aria-selected={statusPanelOpen && selectedStatus === 'LOST'}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  selectStatusAndScroll('LOST');
+                }
+              }}
             >
               <div className="dashboard-status-card-top">
                 <div className="dashboard-status-card-icon-badge missing-badge">
                   <AlertTriangle size={22} />
                 </div>
-                <div className="dashboard-status-card-top-meta">
-                  <span className="dashboard-status-card-label">MISSING PETS</span>
-                  <span className="dashboard-status-count-pill">{filteredMissingPets.length}</span>
-                </div>
               </div>
-              <span className="dashboard-status-select-mark">
-                {selectedStatus === 'LOST' && <Check size={20} />}
-              </span>
-              <span className="dashboard-status-card-copy">
+              <div className="dashboard-status-card-copy">
                 <strong>Missing Pets</strong>
-                <span>Missing pets and sighting reports.</span>
-              </span>
-            </button>
+              </div>
+              <div className="dashboard-status-card-bottom-action">
+                <span className="dashboard-card-action-btn missing-action-btn">
+                  <span>View Missing Pets</span>
+                  <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
           </div>
 
           {selectedStatus && statusPanelOpen && createPortal(
             <div
               className="dashboard-status-modal-backdrop dashboard-list-modal-backdrop"
               role="presentation"
-              onClick={() => setStatusPanelOpen(false)}
+              onClick={handleCloseStatusPanel}
             >
             <div
               className="dashboard-status-pets-panel dashboard-status-list-modal"
@@ -802,7 +817,7 @@ export const PetStatus: React.FC = () => {
                 <button
                   type="button"
                   className="dashboard-status-modal-close dashboard-list-modal-close"
-                  onClick={() => setStatusPanelOpen(false)}
+                  onClick={handleCloseStatusPanel}
                   aria-label="Close pet status list"
                 >
                   <X size={22} />
@@ -1065,16 +1080,21 @@ export const PetStatus: React.FC = () => {
                   filteredAdoptionPets.length > 0 ? (
                     filteredAdoptionPets.map((pet) => {
                       const photo = pet.photo || pet.photos?.[0] || '';
-                      const traits = [pet.breed, pet.gender, pet.age, pet.size].filter(Boolean).join(' • ');
-                      const loc = [pet.village, pet.mandal, pet.district].filter(Boolean).join(', ') || pet.city || 'Location available';
                       return (
                         <article
                           key={pet.id}
                           className="dashboard-status-pet-row dashboard-adoption-pet-row"
                           onClick={() => setDetailAdoptionPet(pet)}
-                          style={{ cursor: 'pointer' }}
+                          style={{
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            padding: '10px 14px',
+                            gap: '14px',
+                          }}
                         >
-                          <div className="dashboard-status-pet-photo-wrap">
+                          {/* 1. Only Image */}
+                          <div className="dashboard-status-pet-photo-wrap" style={{ flexShrink: 0 }}>
                             {photo ? (
                               <img
                                 src={photo}
@@ -1088,32 +1108,16 @@ export const PetStatus: React.FC = () => {
                               </div>
                             )}
                           </div>
-                          <div className="dashboard-status-pet-copy">
-                            <div className="dashboard-pet-name-row">
-                              <strong>{pet.petName}</strong>
-                              <span className="dashboard-adoption-badge-tag" style={{ fontSize: '0.72rem', color: '#F472B6', background: 'rgba(236,72,153,0.15)', border: '1px solid rgba(244,114,182,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}>
-                                <Heart size={11} fill="#F472B6" /> Ready to Adopt
-                              </span>
-                              {pet.flyerPhoto && (
-                                <span className="dashboard-poster-tag" style={{ fontSize: '0.7rem', color: '#C084FC', background: 'rgba(192,132,252,0.12)', border: '1px solid rgba(192,132,252,0.3)', padding: '2px 7px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}>
-                                  📄 Has Poster
-                                </span>
-                              )}
-                              {pet.vaccinated && (
-                                <span className="dashboard-safe-tag" style={{ fontSize: '0.72rem', color: '#10B981', display: 'inline-flex', alignItems: 'center', gap: '2px', fontWeight: 600 }}>
-                                  <Check size={11} /> Vaccinated
-                                </span>
-                              )}
-                            </div>
-                            <span className="dashboard-pet-location-snippet">
-                              {traits || 'Companion pet'}
-                            </span>
-                            <span className="dashboard-status-pet-location" style={{ fontSize: '0.78rem', color: '#9CA3AF', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                              <MapPin size={12} style={{ color: '#F472B6' }} />
-                              {loc}
-                            </span>
+
+                          {/* 2. Only Name */}
+                          <div className="dashboard-status-pet-copy" style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
+                            <strong style={{ fontSize: '1.08rem', color: '#F8FAFC', fontWeight: 700, letterSpacing: '-0.01em' }}>
+                              {pet.petName}
+                            </strong>
                           </div>
-                          <div className="dashboard-status-row-actions">
+
+                          {/* 3. Adopt Button & Delete Button */}
+                          <div className="dashboard-status-row-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
                             <button
                               type="button"
                               className="dashboard-status-view-details-btn dashboard-adopt-btn"
@@ -1122,12 +1126,21 @@ export const PetStatus: React.FC = () => {
                                 setDetailAdoptionPet(pet);
                               }}
                               style={{
-                                background: 'linear-gradient(135deg, rgba(236,72,153,0.2), rgba(190,24,93,0.3))',
-                                borderColor: '#F472B6',
-                                color: '#FCE7F3',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '0.48rem 0.95rem',
+                                borderRadius: '10px',
+                                background: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(190,24,93,0.32))',
+                                border: '1.5px solid #F472B6',
+                                color: '#FFFFFF',
+                                fontWeight: 700,
+                                fontSize: '0.88rem',
+                                cursor: 'pointer',
+                                boxShadow: '0 0 14px rgba(236, 72, 153, 0.35)',
                               }}
                             >
-                              <Heart size={13} fill="#F472B6" />
+                              <Heart size={14} fill="#F472B6" style={{ color: '#F472B6' }} />
                               <span>Adopt</span>
                             </button>
                             {((user && (pet.userId === user.id || (user.email && pet.contactEmail?.toLowerCase().trim() === user.email.toLowerCase().trim()))) || isDashboardAdmin) && (
@@ -1140,8 +1153,20 @@ export const PetStatus: React.FC = () => {
                                 }}
                                 aria-label="Delete adoption listing"
                                 title="Delete adoption listing"
+                                style={{
+                                  width: '36px',
+                                  height: '36px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  borderRadius: '10px',
+                                  background: 'rgba(239, 68, 68, 0.14)',
+                                  border: '1px solid rgba(248, 113, 113, 0.35)',
+                                  color: '#F87171',
+                                  cursor: 'pointer',
+                                }}
                               >
-                                <Trash2 size={15} />
+                                <Trash2 size={16} />
                               </button>
                             )}
                           </div>
@@ -1553,13 +1578,90 @@ export const PetStatus: React.FC = () => {
 
     {detailAdoptionPet && createPortal(
       (() => {
-        const photo = detailAdoptionPet.photo || detailAdoptionPet.photos?.[0] || '';
-        const fullLocation = [
-          detailAdoptionPet.village,
-          detailAdoptionPet.mandal,
-          detailAdoptionPet.district,
-          detailAdoptionPet.state,
-        ].filter(Boolean).join(', ') || detailAdoptionPet.city || 'Location available';
+        const revealedPhone = getRevealedAdoptionPhone(detailAdoptionPet);
+        const cleanDigits = revealedPhone.replace(/[^0-9]/g, '');
+        const isCreator = Boolean(
+          user &&
+          (detailAdoptionPet.userId === user.id ||
+           (user.email && detailAdoptionPet.contactEmail?.toLowerCase().trim() === user.email.toLowerCase().trim()))
+        );
+
+        const handleWhatsAppInquiry = async () => {
+          const petName = detailAdoptionPet.petName || 'your pet';
+          const targetPhone = cleanDigits.startsWith('91') ? cleanDigits : (cleanDigits.length === 10 ? '91' + cleanDigits : cleanDigits);
+          const inquiryMessage = `I am interested in your pet ${petName} posted on findlostpuppy, is the puppy still available?`;
+          const originalPhotoSource = detailAdoptionPet.photo || detailAdoptionPet.flyerPhoto || '';
+
+          // 1. Extract the pet's ORIGINAL photo as a clean image Blob (not composite poster)
+          let originalImageBlob: Blob | null = null;
+          if (originalPhotoSource) {
+            try {
+              const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+                const image = new Image();
+                image.crossOrigin = 'anonymous';
+                image.onload = () => resolve(image);
+                image.onerror = () => {
+                  const fallbackImg = new Image();
+                  fallbackImg.onload = () => resolve(fallbackImg);
+                  fallbackImg.onerror = reject;
+                  fallbackImg.src = originalPhotoSource;
+                };
+                image.src = originalPhotoSource;
+              });
+
+              const canvas = document.createElement('canvas');
+              canvas.width = img.naturalWidth || img.width || 600;
+              canvas.height = img.naturalHeight || img.height || 600;
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0);
+                originalImageBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+              }
+            } catch (err) {
+              console.warn('Original photo extract notice:', err);
+              try {
+                const res = await fetch(originalPhotoSource);
+                originalImageBlob = await res.blob();
+              } catch (_) {}
+            }
+          }
+
+          // 2. On Mobile (iOS / Android), use native Web Share to share the original image file directly with WhatsApp
+          const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+          if (isMobile && originalImageBlob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
+            const safeName = (detailAdoptionPet.petName || 'pet').toLowerCase().replace(/[^a-z0-9]/g, '_');
+            const file = new File([originalImageBlob], `${safeName}_original.png`, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({
+                  title: `Adoption inquiry for ${petName}`,
+                  text: inquiryMessage,
+                  files: [file],
+                });
+                return;
+              } catch (e: any) {
+                if (e?.name === 'AbortError') return;
+              }
+            }
+          }
+
+          // 3. Copy original image directly to system clipboard (NO local file download)
+          if (originalImageBlob && typeof navigator !== 'undefined' && navigator.clipboard && window.ClipboardItem) {
+            try {
+              await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': originalImageBlob })
+              ]);
+            } catch (_) {}
+          }
+
+          showToast('✓ Original pet photo copied to clipboard! Paste (Cmd+V) in WhatsApp.', 'success');
+
+          // 4. Open WhatsApp directly with ONLY the clean text (NO Cloudinary link, NO local download)
+          const waUrl = targetPhone
+            ? `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(inquiryMessage)}`
+            : `https://api.whatsapp.com/send?text=${encodeURIComponent(inquiryMessage)}`;
+          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        };
 
         return (
           <div
@@ -1583,433 +1685,90 @@ export const PetStatus: React.FC = () => {
                 <X size={22} />
               </button>
 
-              <div className="dashboard-adoption-left-col">
-                <div className="dashboard-adoption-media-card">
-                  {photo ? (
-                    <img
-                      src={photo}
-                      alt={detailAdoptionPet.petName}
-                      className="dashboard-adoption-photo"
-                      onError={handleDogImageError}
-                    />
-                  ) : (
-                    <div className="dashboard-status-popover-photo-placeholder" style={{ width: '100%', height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(236,72,153,0.1)' }}>
-                      <HeartHandshake size={56} style={{ color: '#F472B6' }} />
-                    </div>
-                  )}
-                  <div className="dashboard-adoption-media-badges">
-                    <span className="dashboard-adoption-badge-pill">
-                      <Heart size={13} fill="#FFFFFF" /> Ready for Adoption
-                    </span>
-                    {detailAdoptionPet.flyerPhoto && (
-                      <span className="dashboard-adoption-flyer-badge">
-                        <FileText size={12} /> Rescue Poster
-                      </span>
-                    )}
-                  </div>
-                  {detailAdoptionPet.flyerPhoto && (
+              {/* 🌟 ONLY SHOW THE CUSTOM POSTER IMAGE DISPLAYING EVERYTHING WE GOT FROM THE FILLED DATA */}
+              <AdoptionPosterCard pet={detailAdoptionPet} />
+
+              {/* DOWN: Action buttons (Call Caretaker, WhatsApp, Delete Listing for admin) */}
+              <div className="dashboard-adoption-actions-grid" style={{ display: 'grid', gridTemplateColumns: revealedPhone ? '1fr 1fr' : '1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
+                {revealedPhone && (
+                  <>
+                    <a
+                      href={`tel:${cleanDigits.startsWith('91') ? '+' + cleanDigits : (cleanDigits.length === 10 ? '+91' + cleanDigits : cleanDigits)}`}
+                      className="btn btn-sm adoption-call-btn"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        background: '#10B981',
+                        color: '#FFFFFF',
+                        borderRadius: '12px',
+                        padding: '0.75rem 1rem',
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                        fontSize: '0.92rem',
+                        boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+                      }}
+                    >
+                      <Phone size={16} />
+                      <span>Call Caretaker</span>
+                    </a>
                     <button
                       type="button"
-                      className="dashboard-adoption-media-zoom-btn"
-                      onClick={() => setShareModalAdoptionPet(detailAdoptionPet)}
-                      title="View Full Size Flyer / Poster"
+                      onClick={handleWhatsAppInquiry}
+                      className="btn btn-sm adoption-whatsapp-btn"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        background: '#25D366',
+                        color: '#FFFFFF',
+                        borderRadius: '12px',
+                        padding: '0.75rem 1rem',
+                        fontWeight: 700,
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontSize: '0.92rem',
+                        boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
+                      }}
                     >
-                      <Eye size={14} /> Full Poster View & Share
+                      <MessageCircle size={17} />
+                      <span>WhatsApp</span>
                     </button>
-                  )}
-                </div>
-
-                {/* Left column Adoption Fast Facts & Guidelines - utilizes remaining space seamlessly */}
-                <div className="dashboard-adoption-guidelines-card">
-                  <div className="dashboard-adoption-guidelines-header">
-                    <Sparkles size={16} style={{ color: '#F472B6' }} />
-                    <strong>Adoption Fast Facts & Process</strong>
-                  </div>
-
-                  <div className="dashboard-adoption-facts-grid">
-                    <div className="dashboard-adoption-fact-item">
-                      <span className="fact-label">Adoption Fee</span>
-                      <strong className="fact-value" style={{ color: '#34D399' }}>₹0 (Free Adoption)</strong>
-                    </div>
-                    <div className="dashboard-adoption-fact-item">
-                      <span className="fact-label">Ref ID</span>
-                      <strong className="fact-value" style={{ color: '#E2E8F0' }}>#{detailAdoptionPet.id.slice(-6).toUpperCase()}</strong>
-                    </div>
-                    <div className="dashboard-adoption-fact-item">
-                      <span className="fact-label">Medical Care</span>
-                      <strong className="fact-value" style={{ color: '#60A5FA' }}>
-                        {detailAdoptionPet.vaccinated ? '✓ Vaccinated' : 'To be scheduled'}
-                      </strong>
-                    </div>
-                    <div className="dashboard-adoption-fact-item">
-                      <span className="fact-label">Location Area</span>
-                      <strong className="fact-value" style={{ color: '#F472B6' }}>
-                        {detailAdoptionPet.district || detailAdoptionPet.city || 'Local Area'}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="dashboard-adoption-steps-box">
-                    <span className="steps-title">3 Steps to Welcome {detailAdoptionPet.petName}:</span>
-                    <ol className="adoption-steps-list">
-                      <li>
-                        <span className="step-num">1</span>
-                        <span><strong>Connect:</strong> Call or WhatsApp the caretaker directly below</span>
-                      </li>
-                      <li>
-                        <span className="step-num">2</span>
-                        <span><strong>Meet & Greet:</strong> Schedule a friendly visit to bond with {detailAdoptionPet.petName}</span>
-                      </li>
-                      <li>
-                        <span className="step-num">3</span>
-                        <span><strong>Forever Promise:</strong> Sign adoption pledge & welcome the pup home</span>
-                      </li>
-                    </ol>
-                  </div>
-
-                  <div className="dashboard-adoption-share-callout">
-                    <p>Help this loving pup find a home faster by sharing with local animal lovers & WhatsApp groups!</p>
-                    <button
-                      type="button"
-                      className="dashboard-adoption-quick-share-btn"
-                      onClick={() => setShareModalAdoptionPet(detailAdoptionPet)}
-                    >
-                      <Share2 size={14} /> Share Card & WhatsApp Flyer
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="dashboard-status-popover-copy">
-                <div className="dashboard-status-modal-title-block">
-                  <strong>{detailAdoptionPet.petName}</strong>
-                  <span style={{ color: '#F472B6' }}>Looking for a forever home</span>
-                </div>
-
-                <div className="dashboard-adoption-attributes-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', margin: '0.75rem 0' }}>
-                  <div className="dashboard-adoption-attr-card" style={{ background: 'rgba(255,255,255,0.04)', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <small style={{ color: '#9CA3AF', display: 'block', fontSize: '0.7rem' }}>BREED</small>
-                    <strong style={{ fontSize: '0.88rem' }}>{detailAdoptionPet.breed || 'Mixed'}</strong>
-                  </div>
-                  <div className="dashboard-adoption-attr-card" style={{ background: 'rgba(255,255,255,0.04)', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <small style={{ color: '#9CA3AF', display: 'block', fontSize: '0.7rem' }}>AGE</small>
-                    <strong style={{ fontSize: '0.88rem' }}>{detailAdoptionPet.age || 'Not specified'}</strong>
-                  </div>
-                  <div className="dashboard-adoption-attr-card" style={{ background: 'rgba(255,255,255,0.04)', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <small style={{ color: '#9CA3AF', display: 'block', fontSize: '0.7rem' }}>GENDER</small>
-                    <strong style={{ fontSize: '0.88rem' }}>{detailAdoptionPet.gender || 'Unknown'}</strong>
-                  </div>
-                  <div className="dashboard-adoption-attr-card" style={{ background: 'rgba(255,255,255,0.04)', padding: '0.5rem 0.75rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                    <small style={{ color: '#9CA3AF', display: 'block', fontSize: '0.7rem' }}>SIZE</small>
-                    <strong style={{ fontSize: '0.88rem' }}>{detailAdoptionPet.size || 'Medium'}</strong>
-                  </div>
-                </div>
-
-                <span className="dashboard-status-popover-line">
-                  <MapPin size={15} style={{ color: '#F472B6' }} />
-                  {fullLocation} {detailAdoptionPet.pinCode ? `(PIN: ${detailAdoptionPet.pinCode})` : ''}
-                </span>
-
-                {/* Medical / Care tags */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', margin: '0.5rem 0' }}>
-                  {detailAdoptionPet.vaccinated && (
-                    <span style={{ fontSize: '0.72rem', background: 'rgba(16,185,129,0.15)', color: '#34D399', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <Check size={11} /> Vaccinated
-                    </span>
-                  )}
-                  {detailAdoptionPet.dewormed && (
-                    <span style={{ fontSize: '0.72rem', background: 'rgba(59,130,246,0.15)', color: '#60A5FA', border: '1px solid rgba(59,130,246,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <Check size={11} /> Dewormed
-                    </span>
-                  )}
-                  {detailAdoptionPet.spayedOrNeutered && (
-                    <span style={{ fontSize: '0.72rem', background: 'rgba(168,85,247,0.15)', color: '#C084FC', border: '1px solid rgba(168,85,247,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                      <Check size={11} /> Neutered / Spayed
-                    </span>
-                  )}
-                </div>
-
-                {detailAdoptionPet.description && (
-                  <p style={{ margin: '0.5rem 0', color: '#D1D5DB', fontSize: '0.88rem', lineHeight: '1.5' }}>
-                    {detailAdoptionPet.description}
-                  </p>
+                  </>
                 )}
 
-                {detailAdoptionPet.healthNotes && (
-                  <div style={{ margin: '0.5rem 0', padding: '0.5rem 0.75rem', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', borderLeft: '3px solid #F472B6' }}>
-                    <strong style={{ fontSize: '0.78rem', color: '#F472B6', display: 'block' }}>Health & Care Notes:</strong>
-                    <span style={{ fontSize: '0.82rem', color: '#E5E7EB' }}>{detailAdoptionPet.healthNotes}</span>
-                  </div>
-                )}
-
-                {detailAdoptionPet.flyerPhoto && (
+                {/* Delete Adoption Listing (for Admin or Caretaker Creator) */}
+                {(isCreator || isDashboardAdmin) && (
                   <button
                     type="button"
-                    onClick={() => setShareModalAdoptionPet(detailAdoptionPet)}
+                    onClick={() => {
+                      handleDeleteAdoptionPet(detailAdoptionPet.id, detailAdoptionPet.petName);
+                    }}
+                    className="adoption-delete-listing-btn"
                     style={{
-                      width: '100%',
-                      padding: '0.65rem 1rem',
-                      borderRadius: '12px',
-                      background: 'linear-gradient(135deg, rgba(236,72,153,0.15) 0%, rgba(139,92,246,0.15) 100%)',
-                      border: '1px solid rgba(236,72,153,0.35)',
-                      color: '#F472B6',
-                      fontSize: '0.84rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
+                      gridColumn: '1 / -1',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '6px',
-                      margin: '0.5rem 0',
+                      gap: '8px',
+                      padding: '0.7rem 1rem',
+                      borderRadius: '12px',
+                      background: 'rgba(239, 68, 68, 0.14)',
+                      border: '1.5px solid rgba(248, 113, 113, 0.45)',
+                      color: '#FCA5A5',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      cursor: 'pointer',
+                      marginTop: '0.2rem',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    <FileText size={15} />
-                    <span>View & Share Original Adoption Poster</span>
+                    <Trash2 size={16} style={{ color: '#F87171' }} />
+                    <span>Delete Adoption Listing</span>
                   </button>
                 )}
-
-                {/* Caretaker / Contact Card with Revealed Phone */}
-                {(() => {
-                  const isCreator = Boolean(
-                    user &&
-                    (detailAdoptionPet.userId === user.id ||
-                     (user.email && detailAdoptionPet.contactEmail?.toLowerCase().trim() === user.email.toLowerCase().trim()))
-                  );
-                  const displayCaretakerName = detailAdoptionPet.contactName?.trim() || (isCreator ? 'You (Caretaker)' : 'Pet Caretaker / Rescuer');
-                  const revealedPhone = getRevealedAdoptionPhone(detailAdoptionPet);
-                  const cleanDigits = revealedPhone.replace(/[^0-9]/g, '');
-                  const displayEmail = isCreator
-                    ? (detailAdoptionPet.rawContactEmail || detailAdoptionPet.contactEmail)
-                    : (detailAdoptionPet.contactEmail || '');
-
-                  return (
-                    <div className="dashboard-adoption-contact-card" style={{ marginTop: '0.85rem', padding: '0.85rem', background: 'linear-gradient(145deg, rgba(236,72,153,0.12), rgba(0,0,0,0.4))', borderRadius: '14px', border: '1px solid rgba(244,114,182,0.3)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                        <div>
-                          <strong style={{ display: 'block', fontSize: '0.92rem', color: '#FFFFFF' }}>
-                            {displayCaretakerName} {isCreator ? '(You - Caretaker)' : ''}
-                          </strong>
-                          <span style={{ fontSize: '0.75rem', color: '#9CA3AF' }}>
-                            {isCreator ? 'Your Contact Information' : 'Direct Rescuer / Caretaker Contact'}
-                          </span>
-                        </div>
-                        <span style={{ fontSize: '0.7rem', color: '#10B981', background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 600 }}>
-                          <ShieldCheck size={12} /> {isCreator ? 'Your Profile' : 'Verified Contact'}
-                        </span>
-                      </div>
-
-                      {/* Contact Lines with Copy Action */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.75rem' }}>
-                        {revealedPhone && (
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.84rem', color: '#E2E8F0', background: 'rgba(255,255,255,0.05)', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <Phone size={14} style={{ color: '#10B981' }} />
-                              <span>Phone: <strong style={{ color: '#34D399', fontSize: '0.92rem' }}>{revealedPhone}</strong></span>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(revealedPhone);
-                                showToast(`Phone copied: ${revealedPhone}`, 'success');
-                              }}
-                              title="Copy Phone Number"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                background: 'rgba(16,185,129,0.2)',
-                                border: '1px solid rgba(16,185,129,0.4)',
-                                color: '#A7F3D0',
-                                padding: '3px 8px',
-                                borderRadius: '6px',
-                                fontSize: '0.75rem',
-                                cursor: 'pointer',
-                                fontWeight: 600,
-                              }}
-                            >
-                              <Copy size={11} /> Copy
-                            </button>
-                          </div>
-                        )}
-                        {displayEmail && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.84rem', color: '#E2E8F0', background: 'rgba(255,255,255,0.05)', padding: '6px 10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                            <Mail size={14} style={{ color: '#60A5FA' }} />
-                            <span>Email: <strong>{displayEmail}</strong></span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Direct Adoption Phone Notice */}
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', fontSize: '0.75rem', color: '#A7F3D0', background: 'rgba(16,185,129,0.1)', padding: '7px 10px', borderRadius: '8px', marginBottom: '0.75rem', border: '1px solid rgba(16,185,129,0.25)' }}>
-                        <ShieldCheck size={14} style={{ color: '#34D399', flexShrink: 0, marginTop: '1px' }} />
-                        <span>
-                          Direct Adoption Phone: Revealed for immediate adoption inquiries, meeting arrangements, and community sharing.
-                        </span>
-                      </div>
-
-                      {/* Action buttons */}
-                      <div style={{ display: 'grid', gridTemplateColumns: revealedPhone ? '1fr 1fr' : '1fr', gap: '0.5rem' }}>
-                        {revealedPhone && (
-                          <>
-                            <a
-                              href={`tel:${cleanDigits.startsWith('91') ? '+' + cleanDigits : (cleanDigits.length === 10 ? '+91' + cleanDigits : cleanDigits)}`}
-                              className="btn btn-sm"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '6px',
-                                background: '#10B981',
-                                color: '#FFFFFF',
-                                borderRadius: '10px',
-                                padding: '0.55rem',
-                                fontWeight: 700,
-                                textDecoration: 'none',
-                                fontSize: '0.84rem',
-                              }}
-                            >
-                              <Phone size={14} />
-                              <span>Call Caretaker</span>
-                            </a>
-                            <a
-                              href={`https://wa.me/${cleanDigits.startsWith('91') ? cleanDigits : (cleanDigits.length === 10 ? '91' + cleanDigits : cleanDigits)}?text=${encodeURIComponent(`Hi, I am interested in adopting ${detailAdoptionPet.petName} posted on FindLostPuppy! Is the puppy still available?`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn-sm"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '6px',
-                                background: '#25D366',
-                                color: '#FFFFFF',
-                                borderRadius: '10px',
-                                padding: '0.55rem',
-                                fontWeight: 700,
-                                textDecoration: 'none',
-                                fontSize: '0.84rem',
-                              }}
-                            >
-                              <MessageCircle size={15} />
-                              <span>WhatsApp</span>
-                            </a>
-                          </>
-                        )}
-                        {displayEmail && (
-                          <a
-                            href={`mailto:${displayEmail}?subject=${encodeURIComponent(`Adoption inquiry: ${detailAdoptionPet.petName}`)}&body=${encodeURIComponent(`Hi ${displayCaretakerName},\n\nI saw ${detailAdoptionPet.petName} on FindLostPuppy and would love to know more about the adoption process.\n\nMy Details:\nName: ${user?.name || ''}\nPhone: ${user?.phone || ''}\n\nThank you!`)}`}
-                            className="btn btn-sm"
-                            style={{
-                              gridColumn: !revealedPhone ? '1 / -1' : undefined,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '6px',
-                              background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)',
-                              border: 'none',
-                              color: '#FFFFFF',
-                              borderRadius: '10px',
-                              padding: '0.55rem',
-                              fontWeight: 600,
-                              textDecoration: 'none',
-                              fontSize: '0.82rem',
-                            }}
-                          >
-                            <Mail size={14} />
-                            <span>Inquire to Adopt via Email</span>
-                          </a>
-                        )}
-
-                        {/* Share Adoption Card Action */}
-                        <button
-                          type="button"
-                          onClick={() => setShareModalAdoptionPet(detailAdoptionPet)}
-                          style={{
-                            gridColumn: '1 / -1',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '6px',
-                            padding: '0.65rem 1rem',
-                            borderRadius: '10px',
-                            background: 'rgba(236, 72, 153, 0.18)',
-                            border: '1.5px solid rgba(244, 114, 182, 0.45)',
-                            color: '#FCE7F3',
-                            fontWeight: 700,
-                            fontSize: '0.84rem',
-                            cursor: 'pointer',
-                            marginTop: '0.35rem',
-                          }}
-                        >
-                          <Share2 size={15} style={{ color: '#F472B6' }} />
-                          <span>Share Public Adoption Card (Image & WhatsApp)</span>
-                        </button>
-
-                        {/* Edit & Update Listing Action (For Caretaker to prevent duplicates) */}
-                        {isCreator && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const petToEdit = detailAdoptionPet;
-                              setDetailAdoptionPet(null);
-                              navigate('/adoption-details', {
-                                state: { adoptionPetId: petToEdit.id },
-                              });
-                            }}
-                            style={{
-                              gridColumn: '1 / -1',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '6px',
-                              padding: '0.65rem 1rem',
-                              borderRadius: '10px',
-                              background: 'rgba(59, 130, 246, 0.16)',
-                              border: '1.5px solid rgba(96, 165, 250, 0.45)',
-                              color: '#BFDBFE',
-                              fontWeight: 700,
-                              fontSize: '0.84rem',
-                              cursor: 'pointer',
-                              marginTop: '0.2rem',
-                            }}
-                          >
-                            <Edit3 size={15} style={{ color: '#60A5FA' }} />
-                            <span>Edit & Update Pet Details (No Duplicates)</span>
-                          </button>
-                        )}
-
-                        {/* Delete Listing Action (For Caretaker or Admin) */}
-                        {(isCreator || isDashboardAdmin) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              handleDeleteAdoptionPet(detailAdoptionPet.id, detailAdoptionPet.petName);
-                            }}
-                            style={{
-                              gridColumn: '1 / -1',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '6px',
-                              padding: '0.65rem 1rem',
-                              borderRadius: '10px',
-                              background: 'rgba(239, 68, 68, 0.16)',
-                              border: '1.5px solid rgba(248, 113, 113, 0.45)',
-                              color: '#FCA5A5',
-                              fontWeight: 700,
-                              fontSize: '0.84rem',
-                              cursor: 'pointer',
-                              marginTop: '0.2rem',
-                            }}
-                          >
-                            <Trash2 size={15} style={{ color: '#F87171' }} />
-                            <span>Delete Adoption Listing</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             </section>
           </div>

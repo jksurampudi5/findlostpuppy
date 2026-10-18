@@ -44,4 +44,4 @@ android/app/google-services.json
 *.apk
 archive/
 cleanup_cloudinary.js
-
+server/appleOcr

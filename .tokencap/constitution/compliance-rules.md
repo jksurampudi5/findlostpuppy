@@ -30,7 +30,7 @@
 
 > **What breaks:** HIPAA violation. Criminal liability. Patient data exposed.
 
-*Files:* `.tokencap/constitution/compliance-rules.md`, `.tokencap/constitution/constitution.md`, `.tokencap/constitution/constitution.yaml`, `.tokencap/snapshot.md`
+*Files:* `.tokencap/constitution/compliance-rules.md`, `.tokencap/constitution/constitution.md`, `.tokencap/constitution/constitution.yaml`, `android/app/src/main/assets/public/assets/516-VkbN94rn.js`
 
 ## 🔴 CONST-COMP-004 — CRITICAL
 
@@ -40,4 +40,4 @@
 
 > **What breaks:** Compliance audit failures. Inability to investigate security incidents. Regulatory violations.
 
-*Files:* `.tokencap/constitution/compliance-rules.md`, `.tokencap/constitution/constitution.md`, `.tokencap/constitution/constitution.yaml`, `.tokencap/snapshot.md`
+*Files:* `.tokencap/constitution/compliance-rules.md`, `.tokencap/constitution/constitution.md`, `.tokencap/constitution/constitution.yaml`, `docs/PRD.md`
