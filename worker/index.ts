@@ -17,8 +17,9 @@ const categories = new Set(['profile', 'pet', 'missing-report', 'sighting']);
 function corsHeaders(request: Request, env: WorkerEnv): HeadersInit {
   const origin = request.headers.get('Origin') || '';
   const allowed = env.ALLOWED_ORIGINS.split(',').map((item) => item.trim());
+  const isAllowed = allowed.includes(origin) || (origin.startsWith('https://') && origin.endsWith('.github.io'));
   return {
-    'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0],
+    'Access-Control-Allow-Origin': isAllowed ? origin : allowed[0],
     'Access-Control-Allow-Headers': 'authorization,content-type',
     'Access-Control-Allow-Methods': 'POST,OPTIONS',
     'Vary': 'Origin',
