@@ -3,7 +3,7 @@ import { MapPin, Calendar, Eye } from 'lucide-react';
 import type { LostReport } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { getDogPhotoUrl, getDogDisplayName, handleDogImageError } from '../utils/dogPhotoHelper';
-import { maskPhoneNumber } from '../utils/privacyUtils';
+import { maskPhoneNumber, maskAddress, maskSensitiveText } from '../utils/privacyUtils';
 
 interface DogCardProps {
   report: LostReport;
@@ -13,6 +13,10 @@ export const DogCard: React.FC<DogCardProps> = ({ report }) => {
   const { id, dog, status, dateLost, ownerApproximateLocation, sightingCount } = report;
   const displayName = getDogDisplayName(dog, report);
   const photoUrl = getDogPhotoUrl(dog, report);
+  const isSafe = status === 'SAFE' || (status as any) === 'REUNITED';
+  const displayLocation = isSafe
+    ? 'Safe at Home (Location Protected)'
+    : maskAddress(ownerApproximateLocation || 'Nearby Area');
 
   return (
     <article className="dog-card card card-hoverable" id={`card-${id}`}>
@@ -49,7 +53,7 @@ export const DogCard: React.FC<DogCardProps> = ({ report }) => {
         <div className="dog-card-meta-list">
           <div className="dog-card-meta-item">
             <MapPin size={14} className="meta-icon" />
-            <span className="meta-text">{ownerApproximateLocation || 'Nearby Area'}</span>
+            <span className="meta-text">{displayLocation}</span>
           </div>
           <div className="dog-card-meta-item">
             <Calendar size={14} className="meta-icon" />
@@ -59,9 +63,11 @@ export const DogCard: React.FC<DogCardProps> = ({ report }) => {
 
         {dog.distinguishingMarks && (
           <p className="dog-card-notes">
-            {dog.distinguishingMarks.length > 80
-              ? `${dog.distinguishingMarks.slice(0, 80)}...`
-              : dog.distinguishingMarks}
+            {maskSensitiveText(
+              dog.distinguishingMarks.length > 80
+                ? `${dog.distinguishingMarks.slice(0, 80)}...`
+                : dog.distinguishingMarks
+            )}
           </p>
         )}
 

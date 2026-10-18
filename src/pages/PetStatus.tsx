@@ -14,6 +14,7 @@ import { PlayStoreEarlyAccessButton } from '../components/SuggestionWidget';
 import { detectResilientLocation } from '../utils/geolocationHelper';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
 import { AdoptionPosterCard } from '../components/AdoptionPosterCard';
+import { maskAddress, maskOwnerName, maskSensitiveText } from '../utils/privacyUtils';
 
 /** Displays pet-status categories and grouped sightings with owner-gated safe-pet detail dialogs. */
 export const PetStatus: React.FC = () => {
@@ -518,18 +519,6 @@ export const PetStatus: React.FC = () => {
   const getSightingReport = (sighting: Sighting) =>
     reports.find((report) => report.id === sighting.reportId || report.id.toLowerCase() === sighting.reportId.toLowerCase());
 
-  const getOwnerDisplayName = (report: LostReport): string => {
-    const cleanOwner = (report.ownerId || '').toLowerCase().replace(/^(owner-)/, '').trim();
-    const email = (report.contactMechanism?.safeContactEmail || '').toLowerCase().trim();
-    const owner = profiles.find((profile) => {
-      const pid = (profile.id || '').toLowerCase().replace(/^(owner-)/, '').trim();
-      const uid = (profile.userId || '').toLowerCase().replace(/^(owner-)/, '').trim();
-      const pem = (profile.email || '').toLowerCase().trim();
-      return (cleanOwner && (pid === cleanOwner || uid === cleanOwner)) || (email && pem === email);
-    });
-    return owner?.fullName || report.contactMechanism?.safeContactEmail?.split('@')[0] || '';
-  };
-
   /** Matches the current user against normalized owner IDs or the report's contact email. */
   const isCurrentUserPetOwner = (report: LostReport) => {
     if (!user) return false;
@@ -542,6 +531,21 @@ export const PetStatus: React.FC = () => {
     const reportEmail = (report.contactMechanism?.safeContactEmail || '').trim().toLowerCase();
     return ownerIds.includes(userId) || Boolean(userEmail && reportEmail && userEmail === reportEmail);
   };
+
+  const getOwnerDisplayName = (report: LostReport): string => {
+    const cleanOwner = (report.ownerId || '').toLowerCase().replace(/^(owner-)/, '').trim();
+    const email = (report.contactMechanism?.safeContactEmail || '').toLowerCase().trim();
+    const owner = profiles.find((profile) => {
+      const pid = (profile.id || '').toLowerCase().replace(/^(owner-)/, '').trim();
+      const uid = (profile.userId || '').toLowerCase().replace(/^(owner-)/, '').trim();
+      const pem = (profile.email || '').toLowerCase().trim();
+      return (cleanOwner && (pid === cleanOwner || uid === cleanOwner)) || (email && pem === email);
+    });
+    const rawName = owner?.fullName || report.contactMechanism?.safeContactEmail?.split('@')[0] || '';
+    if (!rawName) return '';
+    return (isCurrentUserPetOwner(report) || isDashboardAdmin) ? rawName : maskOwnerName(rawName);
+  };
+
 
   /** Keeps Safe Pets details private to the owner/admin while preserving public missing-pet awareness. */
   const canViewReportDetails = (report: LostReport) => {
@@ -1148,7 +1152,7 @@ export const PetStatus: React.FC = () => {
                             ) : (
                               <>
                                 <MapPin size={12} />
-                                {report.lastKnownLocation || report.ownerApproximateLocation || 'Public Sighting Area'}
+                                {maskAddress(report.lastKnownLocation || report.ownerApproximateLocation || 'Public Sighting Area')}
                               </>
                             )}
                           </span>
@@ -1235,10 +1239,14 @@ export const PetStatus: React.FC = () => {
           const displayName = getDogDisplayName(detailReport.dog, detailReport);
           const photoUrl = getDogPhotoUrl(detailReport.dog, detailReport);
           const isMissing = detailReport.status === 'LOST';
+          const isOwner = isCurrentUserPetOwner(detailReport) || isDashboardAdmin;
           const location =
             detailReport.ownerApproximateLocation ||
             detailReport.lastKnownLocation ||
             'Safe at home';
+          const displayLocation = isMissing
+            ? (isOwner ? (detailReport.lastKnownLocation || location) : maskAddress(detailReport.lastKnownLocation || location))
+            : (isOwner ? location : 'Safe at Home (Location Protected)');
           const traits = [
             detailReport.dog?.color,
             detailReport.dog?.size,
@@ -1294,7 +1302,7 @@ export const PetStatus: React.FC = () => {
                   )}
                   <span className="dashboard-status-popover-line">
                     <MapPin size={15} />
-                    {isMissing ? detailReport.lastKnownLocation || location : location}
+                    {displayLocation}
                   </span>
                   {isMissing && (
                     <span className="dashboard-status-popover-line">
@@ -1303,10 +1311,10 @@ export const PetStatus: React.FC = () => {
                     </span>
                   )}
                   {detailReport.dog?.distinguishingMarks && (
-                    <p>{detailReport.dog.distinguishingMarks}</p>
+                    <p>{isOwner ? detailReport.dog.distinguishingMarks : maskSensitiveText(detailReport.dog.distinguishingMarks)}</p>
                   )}
                   {detailReport.additionalNotes && (
-                    <p>{detailReport.additionalNotes}</p>
+                    <p>{isOwner ? detailReport.additionalNotes : maskSensitiveText(detailReport.additionalNotes)}</p>
                   )}
                   {isMissing && (
                     <a
@@ -1328,6 +1336,7 @@ export const PetStatus: React.FC = () => {
       {detailSighting && createPortal(
         (() => {
           const report = getSightingReport(detailSighting);
+          const isOwner = report ? isCurrentUserPetOwner(report) || isDashboardAdmin : isDashboardAdmin;
           const displayName = detailSighting.dogName || report?.dog?.name || 'Missing Pet';
           const petSightings = sightings.filter((item) => item.reportId === detailSighting.reportId);
           
@@ -1434,7 +1443,7 @@ export const PetStatus: React.FC = () => {
                 </span>
                 <span className="dashboard-status-popover-line">
                   <MapPin size={15} />
-                  {detailSighting.location || 'Location shared'}
+                  {isOwner ? (detailSighting.location || 'Location shared') : maskAddress(detailSighting.location || 'Location shared')}
                 </span>
                 {locationRows.length > 0 && (
                   <div className="dashboard-sighting-location-grid">
@@ -1446,7 +1455,9 @@ export const PetStatus: React.FC = () => {
                     ))}
                   </div>
                 )}
-                {detailSighting.description && <p>{detailSighting.description}</p>}
+                {detailSighting.description && (
+                  <p>{isOwner ? detailSighting.description : maskSensitiveText(detailSighting.description)}</p>
+                )}
                 {isDashboardAdmin && (
                   <button
                     type="button"
