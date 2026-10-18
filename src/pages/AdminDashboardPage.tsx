@@ -42,6 +42,7 @@ import { generateWhatsAppSosMessage } from '../utils/shareHelper';
 import { triggerStarCelebration } from '../utils/confettiHelper';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
 import { evaluateUserIndianResidency } from '../utils/indianRegionValidator';
+import { maskPhoneNumber, maskEmail, maskAdoptionAgentName } from '../utils/privacyUtils';
 
 /** Displays administrative records, synchronization controls, and confirmed cleanup actions. */
 export const AdminDashboardPage: React.FC = () => {
@@ -1554,15 +1555,15 @@ export const AdminDashboardPage: React.FC = () => {
                           </div>
                         </td>
                         <td>
-                          <div style={{ fontWeight: 600 }}>{pet.contactName || 'Anonymous'}</div>
-                          {pet.contactPhone && (
+                          <div style={{ fontWeight: 600 }}>{maskAdoptionAgentName(pet.contactName)}</div>
+                          {(pet.contactPhone || pet.rawContactPhone) && (
                             <div style={{ fontSize: '12px', color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <Phone size={12} /> {pet.contactPhone}
+                              <Phone size={12} /> {maskPhoneNumber(pet.contactPhone || pet.rawContactPhone)}
                             </div>
                           )}
-                          {(pet.rawContactEmail || pet.contactEmail) && (
+                          {(pet.contactEmail || pet.rawContactEmail) && (
                             <div style={{ fontSize: '11px', color: '#94A3B8', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                              <Mail size={12} /> {pet.rawContactEmail || pet.contactEmail}
+                              <Mail size={12} /> {maskEmail(pet.contactEmail || pet.rawContactEmail)}
                             </div>
                           )}
                         </td>

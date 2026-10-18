@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, HeartHandshake, Heart, Phone, MessageCircle, Plus, Search, ArrowRight } from 'lucide-react';
+import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, HeartHandshake, Heart, MessageCircle, Plus, Search, ArrowRight, Share2 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -13,7 +13,6 @@ import { EmptyState } from '../components/fallbacks/EmptyState';
 import { PlayStoreEarlyAccessButton } from '../components/SuggestionWidget';
 import { detectResilientLocation } from '../utils/geolocationHelper';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
-import { getRevealedAdoptionPhone } from '../utils/adoptionCardHelper';
 import { AdoptionPosterCard } from '../components/AdoptionPosterCard';
 
 /** Displays pet-status categories and grouped sightings with owner-gated safe-pet detail dialogs. */
@@ -1578,89 +1577,30 @@ export const PetStatus: React.FC = () => {
 
     {detailAdoptionPet && createPortal(
       (() => {
-        const revealedPhone = getRevealedAdoptionPhone(detailAdoptionPet);
-        const cleanDigits = revealedPhone.replace(/[^0-9]/g, '');
         const isCreator = Boolean(
           user &&
           (detailAdoptionPet.userId === user.id ||
            (user.email && detailAdoptionPet.contactEmail?.toLowerCase().trim() === user.email.toLowerCase().trim()))
         );
 
-        const handleWhatsAppInquiry = async () => {
-          const petName = detailAdoptionPet.petName || 'your pet';
-          const targetPhone = cleanDigits.startsWith('91') ? cleanDigits : (cleanDigits.length === 10 ? '91' + cleanDigits : cleanDigits);
-          const inquiryMessage = `I am interested in your pet ${petName} posted on findlostpuppy, is the puppy still available?`;
-          const originalPhotoSource = detailAdoptionPet.photo || detailAdoptionPet.flyerPhoto || '';
+        const handleOpenMaps = () => {
+          const locParts = [
+            detailAdoptionPet.village,
+            detailAdoptionPet.mandal,
+            detailAdoptionPet.district,
+            detailAdoptionPet.state,
+            'India',
+          ].filter(Boolean);
+          const query = locParts.join(', ');
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+          window.open(mapsUrl, '_blank', 'noopener,noreferrer');
+          showToast('🗺️ Opening authorized adoption location on Google Maps...', 'info');
+        };
 
-          // 1. Extract the pet's ORIGINAL photo as a clean image Blob (not composite poster)
-          let originalImageBlob: Blob | null = null;
-          if (originalPhotoSource) {
-            try {
-              const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-                const image = new Image();
-                image.crossOrigin = 'anonymous';
-                image.onload = () => resolve(image);
-                image.onerror = () => {
-                  const fallbackImg = new Image();
-                  fallbackImg.onload = () => resolve(fallbackImg);
-                  fallbackImg.onerror = reject;
-                  fallbackImg.src = originalPhotoSource;
-                };
-                image.src = originalPhotoSource;
-              });
-
-              const canvas = document.createElement('canvas');
-              canvas.width = img.naturalWidth || img.width || 600;
-              canvas.height = img.naturalHeight || img.height || 600;
-              const ctx = canvas.getContext('2d');
-              if (ctx) {
-                ctx.drawImage(img, 0, 0);
-                originalImageBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-              }
-            } catch (err) {
-              console.warn('Original photo extract notice:', err);
-              try {
-                const res = await fetch(originalPhotoSource);
-                originalImageBlob = await res.blob();
-              } catch (_) {}
-            }
-          }
-
-          // 2. On Mobile (iOS / Android), use native Web Share to share the original image file directly with WhatsApp
-          const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-          if (isMobile && originalImageBlob && typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {
-            const safeName = (detailAdoptionPet.petName || 'pet').toLowerCase().replace(/[^a-z0-9]/g, '_');
-            const file = new File([originalImageBlob], `${safeName}_original.png`, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) {
-              try {
-                await navigator.share({
-                  title: `Adoption inquiry for ${petName}`,
-                  text: inquiryMessage,
-                  files: [file],
-                });
-                return;
-              } catch (e: any) {
-                if (e?.name === 'AbortError') return;
-              }
-            }
-          }
-
-          // 3. Copy original image directly to system clipboard (NO local file download)
-          if (originalImageBlob && typeof navigator !== 'undefined' && navigator.clipboard && window.ClipboardItem) {
-            try {
-              await navigator.clipboard.write([
-                new ClipboardItem({ 'image/png': originalImageBlob })
-              ]);
-            } catch (_) {}
-          }
-
-          showToast('✓ Original pet photo copied to clipboard! Paste (Cmd+V) in WhatsApp.', 'success');
-
-          // 4. Open WhatsApp directly with ONLY the clean text (NO Cloudinary link, NO local download)
-          const waUrl = targetPhone
-            ? `https://api.whatsapp.com/send?phone=${targetPhone}&text=${encodeURIComponent(inquiryMessage)}`
-            : `https://api.whatsapp.com/send?text=${encodeURIComponent(inquiryMessage)}`;
-          window.open(waUrl, '_blank', 'noopener,noreferrer');
+        const handleOpenShareModal = () => {
+          const petToShare = detailAdoptionPet;
+          setDetailAdoptionPet(null);
+          setShareModalAdoptionPet(petToShare);
         };
 
         return (
@@ -1688,56 +1628,78 @@ export const PetStatus: React.FC = () => {
               {/* 🌟 ONLY SHOW THE CUSTOM POSTER IMAGE DISPLAYING EVERYTHING WE GOT FROM THE FILLED DATA */}
               <AdoptionPosterCard pet={detailAdoptionPet} />
 
-              {/* DOWN: Action buttons (Call Caretaker, WhatsApp, Delete Listing for admin) */}
-              <div className="dashboard-adoption-actions-grid" style={{ display: 'grid', gridTemplateColumns: revealedPhone ? '1fr 1fr' : '1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
-                {revealedPhone && (
-                  <>
-                    <a
-                      href={`tel:${cleanDigits.startsWith('91') ? '+' + cleanDigits : (cleanDigits.length === 10 ? '+91' + cleanDigits : cleanDigits)}`}
-                      className="btn btn-sm adoption-call-btn"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        background: '#10B981',
-                        color: '#FFFFFF',
-                        borderRadius: '12px',
-                        padding: '0.75rem 1rem',
-                        fontWeight: 700,
-                        textDecoration: 'none',
-                        fontSize: '0.92rem',
-                        boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
-                      }}
-                    >
-                      <Phone size={16} />
-                      <span>Call Caretaker</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleWhatsAppInquiry}
-                      className="btn btn-sm adoption-whatsapp-btn"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px',
-                        background: '#25D366',
-                        color: '#FFFFFF',
-                        borderRadius: '12px',
-                        padding: '0.75rem 1rem',
-                        fontWeight: 700,
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontSize: '0.92rem',
-                        boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
-                      }}
-                    >
-                      <MessageCircle size={17} />
-                      <span>WhatsApp</span>
-                    </button>
-                  </>
-                )}
+              {/* DOWN: Action buttons (Authorized Location Directions, Share Flyer, Delete Listing for admin) */}
+              <div className="dashboard-adoption-actions-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginTop: '0.35rem' }}>
+                <button
+                  type="button"
+                  onClick={handleOpenMaps}
+                  className="btn btn-sm adoption-call-btn"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    background: '#10B981',
+                    color: '#FFFFFF',
+                    borderRadius: '12px',
+                    padding: '0.75rem 1rem',
+                    fontWeight: 700,
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.92rem',
+                    boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+                  }}
+                  title="View authorized shelter / adoption location on Google Maps"
+                >
+                  <MapPin size={16} />
+                  <span>Authorized Location</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenShareModal}
+                  className="btn btn-sm adoption-whatsapp-btn"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    background: '#25D366',
+                    color: '#FFFFFF',
+                    borderRadius: '12px',
+                    padding: '0.75rem 1rem',
+                    fontWeight: 700,
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontSize: '0.92rem',
+                    boxShadow: '0 4px 14px rgba(37, 211, 102, 0.35)',
+                  }}
+                  title="Share adoption flyer to find a caring family"
+                >
+                  <Share2 size={16} />
+                  <span>Share Flyer</span>
+                </button>
+
+                {/* AWBI / Legal Compliance Information Banner */}
+                <div
+                  style={{
+                    gridColumn: '1 / -1',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '0.55rem 0.85rem',
+                    background: 'rgba(59, 130, 246, 0.1)',
+                    border: '1px solid rgba(96, 165, 250, 0.25)',
+                    borderRadius: '10px',
+                    fontSize: '0.72rem',
+                    color: '#93C5FD',
+                    lineHeight: 1.35,
+                  }}
+                >
+                  <ShieldCheck size={16} style={{ color: '#60A5FA', flexShrink: 0 }} />
+                  <span>
+                    <strong>AWBI Safe Adoption:</strong> Rescuer direct phone numbers and emails are masked to prevent commercial exploitation. Adoption verification takes place strictly in-person at the authorized location.
+                  </span>
+                </div>
 
                 {/* Delete Adoption Listing (for Admin or Caretaker Creator) */}
                 {(isCreator || isDashboardAdmin) && (

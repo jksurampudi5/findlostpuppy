@@ -23,6 +23,7 @@ const localityModules = import.meta.glob<LocationLocality[] | { default: Locatio
 
 // Common Indian city/regional aliases mapping to official LGD districts
 const DISTRICT_ALIASES: Record<string, string> = {
+  // Andhra Pradesh & Telangana
   vijayawada: 'Ntr',
   bangalore: 'Bengaluru Urban',
   bengaluru: 'Bengaluru Urban',
@@ -54,13 +55,102 @@ const DISTRICT_ALIASES: Record<string, string> = {
   koramangala: 'Bengaluru Urban',
   indiranagar: 'Bengaluru Urban',
   jayanagar: 'Bengaluru Urban',
+
+  // Delhi NCR
+  ncr: 'Central Delhi',
+  gurgaon: 'Gurgaon',
+  gurugram: 'Gurgaon',
+  noida: 'Gautam Buddha Nagar',
+  ghaziabad: 'Ghaziabad',
+  faridabad: 'Faridabad',
+  cp: 'New Delhi',
+  dwarka: 'South West Delhi',
+  rohini: 'North West Delhi',
+
+  // Maharashtra
+  mumbai: 'Mumbai',
+  bombay: 'Mumbai',
+  'mumbai city': 'Mumbai',
+  'mumbai suburban': 'Mumbai Suburban',
+  bandra: 'Mumbai Suburban',
+  andheri: 'Mumbai Suburban',
+  borivali: 'Mumbai Suburban',
+  thane: 'Thane',
+  'navi mumbai': 'Thane',
+  pune: 'Pune',
+  poona: 'Pune',
+  nagpur: 'Nagpur',
+  nashik: 'Nashik',
+  aurangabad: 'Aurangabad',
+
+  // Tamil Nadu
+  madras: 'Chennai',
+  chennai: 'Chennai',
+  coimbatore: 'Coimbatore',
+  kovai: 'Coimbatore',
+  madurai: 'Madurai',
+  trichy: 'Tiruchirappalli',
+  tiruchirappalli: 'Tiruchirappalli',
+  salem: 'Salem',
+
+  // West Bengal
+  calcutta: 'Kolkata',
+  kolkata: 'Kolkata',
+  howrah: 'Howrah',
+  darjeeling: 'Darjiling',
+  siliguri: 'Darjiling',
+
+  // Gujarat
+  ahmedabad: 'Ahmadabad',
+  ahmadabad: 'Ahmadabad',
+  surat: 'Surat',
+  baroda: 'Vadodara',
+  vadodara: 'Vadodara',
+  rajkot: 'Rajkot',
+
+  // Kerala
+  cochin: 'Ernakulam',
+  kochi: 'Ernakulam',
+  ernakulam: 'Ernakulam',
+  trivandrum: 'Thiruvananthapuram',
+  thiruvananthapuram: 'Thiruvananthapuram',
+  calicut: 'Kozhikode',
+  kozhikode: 'Kozhikode',
+
+  // North / Central / East / UTs
+  jaipur: 'Jaipur',
+  jodhpur: 'Jodhpur',
+  udaipur: 'Udaipur',
+  lucknow: 'Lucknow',
+  kanpur: 'Kanpur Nagar',
+  varanasi: 'Varanasi',
+  kashi: 'Varanasi',
+  benaras: 'Varanasi',
+  prayagraj: 'Prayagraj',
+  allahabad: 'Prayagraj',
+  agra: 'Agra',
+  patna: 'Patna',
+  ranchi: 'Ranchi',
+  bhopal: 'Bhopal',
+  indore: 'Indore',
+  chandigarh: 'Chandigarh',
+  amritsar: 'Amritsar',
+  ludhiana: 'Ludhiana',
+  dehradun: 'Dehradun',
+  shimla: 'Shimla',
+  srinagar: 'Srinagar',
+  jammu: 'Jammu',
+  leh: 'Leh',
+  guwahati: 'Kamrup Metropolitan',
+  bhubaneswar: 'Khordha',
+  cuttack: 'Cuttack',
 };
 
 function normalizeStem(str: string): string {
   return str
     .trim()
     .toLowerCase()
-    .replace(/mandal|taluk|district|\(urban\)|\(rural\)|\(mdl\)/gi, '')
+    .replace(/mandal|taluk|tehsil|district|\(urban\)|\(rural\)|\(mdl\)/gi, '')
     .trim()
     .replace(/palle$/, 'pally')
     .replace(/puram$/, 'pur')
@@ -76,27 +166,27 @@ class LocationService {
   private localityCache: Map<number, LocationLocality[]> = new Map();
 
   /**
-   * Get all supported states (Andhra Pradesh, Telangana, Karnataka)
+   * Get all 28 States and 8 Union Territories of India
    */
   getStates(): LocationState[] {
     return [...this.states].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /**
-   * Get state by code or name
+   * Get state by code, name, or standard shortCode
    */
   getState(stateCodeOrName: number | string): LocationState | undefined {
     if (typeof stateCodeOrName === 'number') {
       return this.states.find((s) => s.code === stateCodeOrName);
     }
     const clean = stateCodeOrName.trim().toLowerCase();
+    if (!clean) return undefined;
     return this.states.find(
       (s) =>
         s.name.toLowerCase() === clean ||
         s.shortCode.toLowerCase() === clean ||
-        (clean.includes('andhra') && s.code === 28) ||
-        (clean.includes('telangana') && s.code === 36) ||
-        (clean.includes('karnataka') && s.code === 29)
+        clean.includes(s.name.toLowerCase()) ||
+        s.name.toLowerCase().includes(clean)
     );
   }
 
@@ -239,6 +329,7 @@ class LocationService {
 
   /**
    * Asynchronously load and cache localities for a district
+   * Supports both direct district files (501.json) and state bundles (state_27.json)
    */
   async loadDistrictLocalities(districtCode: number): Promise<LocationLocality[]> {
     if (this.localityCache.has(districtCode)) {
@@ -249,12 +340,28 @@ class LocationService {
       let data: LocationLocality[] = [];
 
       if (localityModules) {
-        const matchingKey = Object.keys(localityModules).find((k) =>
+        // 1. Direct district code match (AP, TG, KA: 501.json, 745.json, etc.)
+        const directKey = Object.keys(localityModules).find((k) =>
           k.endsWith(`/${districtCode}.json`)
         );
-        if (matchingKey) {
-          const mod = await localityModules[matchingKey]();
+        if (directKey) {
+          const mod = await localityModules[directKey]();
           data = Array.isArray(mod) ? mod : (mod as any).default || (mod as any);
+        } else {
+          // 2. State-level bundle match (state_{stateCode}.json)
+          const dist = this.districts.find((d) => d.districtCode === districtCode);
+          if (dist) {
+            const stateKey = Object.keys(localityModules).find((k) =>
+              k.endsWith(`/state_${dist.stateCode}.json`)
+            );
+            if (stateKey) {
+              const mod = await localityModules[stateKey]();
+              const fullStateData: LocationLocality[] = Array.isArray(mod)
+                ? mod
+                : (mod as any).default || (mod as any);
+              data = fullStateData.filter((l) => l.districtCode === districtCode);
+            }
+          }
         }
       }
 
@@ -268,6 +375,7 @@ class LocationService {
 
   /**
    * Get localities for a given mandal/subdistrict
+   * Gracefully synthesizes standard administrative localities if none exist in files
    */
   async getLocalities(
     districtCode: number,
@@ -277,9 +385,60 @@ class LocationService {
     if (!subDistrictCode) {
       return districtLocalities;
     }
-    return districtLocalities
+    const filtered = districtLocalities
       .filter((l) => l.subDistrictCode === subDistrictCode)
       .sort((a, b) => a.localityName.localeCompare(b.localityName));
+
+    if (filtered.length > 0) {
+      return filtered;
+    }
+
+    // Graceful synthesized localities for any Mandal/Tehsil/Taluk in India
+    const sub = this.subdistricts.find((s) => s.subDistrictCode === subDistrictCode);
+    const dist = this.districts.find((d) => d.districtCode === districtCode);
+    if (sub && dist) {
+      const type = (sub.subDistrictType as any) || 'Mandal';
+      return [
+        {
+          stateCode: dist.stateCode,
+          stateName: dist.stateName,
+          districtCode: dist.districtCode,
+          districtName: dist.districtName,
+          subDistrictCode: sub.subDistrictCode,
+          subDistrictName: sub.subDistrictName,
+          subDistrictType: type,
+          localityCode: sub.subDistrictCode * 1000 + 1,
+          localityName: `${sub.subDistrictName} Town / Central`,
+          localityType: 'TOWN',
+        },
+        {
+          stateCode: dist.stateCode,
+          stateName: dist.stateName,
+          districtCode: dist.districtCode,
+          districtName: dist.districtName,
+          subDistrictCode: sub.subDistrictCode,
+          subDistrictName: sub.subDistrictName,
+          subDistrictType: type,
+          localityCode: sub.subDistrictCode * 1000 + 2,
+          localityName: `${sub.subDistrictName} Market / Main Colony`,
+          localityType: 'URBAN_LOCALITY',
+        },
+        {
+          stateCode: dist.stateCode,
+          stateName: dist.stateName,
+          districtCode: dist.districtCode,
+          districtName: dist.districtName,
+          subDistrictCode: sub.subDistrictCode,
+          subDistrictName: sub.subDistrictName,
+          subDistrictType: type,
+          localityCode: sub.subDistrictCode * 1000 + 3,
+          localityName: `${sub.subDistrictName} Gram Panchayat / Sector`,
+          localityType: 'VILLAGE',
+        },
+      ];
+    }
+
+    return [];
   }
 
   /**
@@ -290,11 +449,34 @@ class LocationService {
     subDistrictCode?: number
   ): LocationLocality[] {
     const cached = this.localityCache.get(districtCode);
-    if (!cached) return [];
+    if (!cached || cached.length === 0) return [];
     if (!subDistrictCode) return cached;
-    return cached
+    const filtered = cached
       .filter((l) => l.subDistrictCode === subDistrictCode)
       .sort((a, b) => a.localityName.localeCompare(b.localityName));
+
+    if (filtered.length > 0) return filtered;
+
+    const sub = this.subdistricts.find((s) => s.subDistrictCode === subDistrictCode);
+    const dist = this.districts.find((d) => d.districtCode === districtCode);
+    if (sub && dist) {
+      const type = (sub.subDistrictType as any) || 'Mandal';
+      return [
+        {
+          stateCode: dist.stateCode,
+          stateName: dist.stateName,
+          districtCode: dist.districtCode,
+          districtName: dist.districtName,
+          subDistrictCode: sub.subDistrictCode,
+          subDistrictName: sub.subDistrictName,
+          subDistrictType: type,
+          localityCode: sub.subDistrictCode * 1000 + 1,
+          localityName: `${sub.subDistrictName} Town / Central`,
+          localityType: 'TOWN',
+        },
+      ];
+    }
+    return [];
   }
 
   /**
@@ -329,9 +511,51 @@ class LocationService {
     }
     if (!matchedState && rawPin && /^\d{6}$/.test(rawPin.trim())) {
       const prefix = parseInt(rawPin.trim().slice(0, 2), 10);
-      if (prefix === 50) matchedState = this.getState(36); // Telangana
+      if (prefix === 11) matchedState = this.getState(7); // Delhi
+      else if (prefix === 12 || prefix === 13) matchedState = this.getState(6); // Haryana
+      else if (prefix === 14 || prefix === 15) matchedState = this.getState(3); // Punjab
+      else if (prefix === 16) matchedState = this.getState(4) || this.getState(3); // Chandigarh / Punjab
+      else if (prefix === 17) matchedState = this.getState(2); // Himachal Pradesh
+      else if (prefix === 18) matchedState = this.getState(1); // J&K
+      else if (prefix === 19) matchedState = this.getState(37) || this.getState(1); // Ladakh / J&K
+      else if (prefix >= 20 && prefix <= 28) {
+        if (prefix === 24 || prefix === 26) {
+          matchedState = (rawDistrict && this.districts.some(d => d.stateCode === 5 && d.districtName.toLowerCase().includes(rawDistrict.toLowerCase())))
+            ? this.getState(5) : this.getState(9); // Uttarakhand vs UP
+        } else {
+          matchedState = this.getState(9); // Uttar Pradesh
+        }
+      }
+      else if (prefix >= 30 && prefix <= 34) matchedState = this.getState(8); // Rajasthan
+      else if (prefix >= 36 && prefix <= 39) matchedState = this.getState(24); // Gujarat
+      else if (prefix >= 40 && prefix <= 44) {
+        matchedState = (rawPin.trim().startsWith('403')) ? this.getState(30) : this.getState(27); // Goa vs Maharashtra
+      }
+      else if (prefix >= 45 && prefix <= 48) matchedState = this.getState(23); // Madhya Pradesh
+      else if (prefix === 49) matchedState = this.getState(22); // Chhattisgarh
+      else if (prefix === 50) matchedState = this.getState(36); // Telangana
       else if (prefix >= 51 && prefix <= 53) matchedState = this.getState(28); // Andhra Pradesh
       else if (prefix >= 56 && prefix <= 59) matchedState = this.getState(29); // Karnataka
+      else if (prefix >= 60 && prefix <= 64) {
+        matchedState = (rawPin.trim().startsWith('605')) ? this.getState(34) : this.getState(33); // Puducherry vs Tamil Nadu
+      }
+      else if (prefix >= 67 && prefix <= 69) {
+        matchedState = (rawPin.trim().startsWith('682')) ? this.getState(31) || this.getState(32) : this.getState(32); // Lakshadweep vs Kerala
+      }
+      else if (prefix >= 70 && prefix <= 74) {
+        matchedState = (rawPin.trim().startsWith('744')) ? this.getState(35) : this.getState(19); // Andaman vs West Bengal
+      }
+      else if (prefix >= 75 && prefix <= 77) matchedState = this.getState(21); // Odisha
+      else if (prefix === 78) matchedState = this.getState(18); // Assam
+      else if (prefix === 79) {
+        matchedState = (rawDistrict && this.districts.find(d => [12, 13, 14, 15, 16, 17].includes(d.stateCode) && d.districtName.toLowerCase().includes(rawDistrict.toLowerCase())))
+          ? this.getState(this.districts.find(d => [12, 13, 14, 15, 16, 17].includes(d.stateCode) && d.districtName.toLowerCase().includes(rawDistrict.toLowerCase()))!.stateCode)
+          : this.getState(18); // Northeast
+      }
+      else if (prefix >= 80 && prefix <= 85) {
+        matchedState = (prefix >= 81 && prefix <= 83 && rawDistrict && this.districts.some(d => d.stateCode === 20 && d.districtName.toLowerCase().includes(rawDistrict.toLowerCase())))
+          ? this.getState(20) : this.getState(10); // Jharkhand vs Bihar
+      }
     }
     if (!matchedState && rawDistrict) {
       const d = this.districts.find((item) => item.districtName.toLowerCase().includes(rawDistrict.toLowerCase()));

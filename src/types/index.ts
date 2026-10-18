@@ -32,10 +32,19 @@ export interface LocationDistrict {
   stateName: string;
 }
 
+export type SubDistrictType =
+  | 'Mandal'
+  | 'Taluk'
+  | 'Tehsil'
+  | 'Sub-District'
+  | 'Circle'
+  | 'Sub-Division'
+  | 'Block';
+
 export interface LocationSubDistrict {
   subDistrictCode: number;
   subDistrictName: string;
-  subDistrictType: 'Mandal' | 'Taluk' | 'Sub-District';
+  subDistrictType: SubDistrictType;
   districtCode: number;
   districtName: string;
   stateCode: number;
@@ -49,7 +58,7 @@ export interface LocationLocality {
   districtName: string;
   subDistrictCode: number;
   subDistrictName: string;
-  subDistrictType: 'Mandal' | 'Taluk' | 'Sub-District';
+  subDistrictType: SubDistrictType;
   localityCode: number;
   localityName: string;
   localityType: LocalityType;

@@ -176,16 +176,27 @@ export const Location: React.FC<LocationProps> = ({
     }));
   }, [state]);
 
-  // 3. Mandal Options (Cascades under District)
+  // Dynamic administrative term for subdistricts based on state (Mandal, Taluk, Tehsil, Sub-Division)
+  const subDistrictTerm = useMemo(() => {
+    if (!state) return 'Mandal / Tehsil';
+    const st = locationService.getState(state);
+    if (!st) return 'Mandal / Tehsil';
+    if (st.code === 28 || st.code === 36) return 'Mandal';
+    if ([29, 27, 33, 32, 24, 30, 26, 34].includes(st.code)) return 'Taluk';
+    if ([18, 19, 14, 17, 15, 16, 11, 31, 35].includes(st.code)) return 'Sub-Division';
+    return 'Tehsil';
+  }, [state]);
+
+  // 3. Mandal / Tehsil / Taluk Options (Cascades under District)
   const mandalOptions: SelectorOption[] = useMemo(() => {
     if (!district) return [];
     return locationService.getSubDistricts(district, state).map((m) => ({
       id: m.subDistrictName,
       label: m.subDistrictName,
-      secondaryLabel: m.subDistrictType || 'Mandal',
+      secondaryLabel: m.subDistrictType || subDistrictTerm,
       icon: <Landmark size={18} />,
     }));
-  }, [state, district]);
+  }, [state, district, subDistrictTerm]);
 
   // Load localities whenever state, district, or mandal changes
   useEffect(() => {
@@ -968,22 +979,22 @@ export const Location: React.FC<LocationProps> = ({
                 </div>
               </button>
 
-              {/* 3. MANDAL SQUARE */}
+              {/* 3. SUB-DISTRICT (MANDAL / TEHSIL / TALUK) SQUARE */}
               <button
                 type="button"
                 className="loc-grid-square loc-gsq-mandal"
                 onClick={() => setActiveLocationModal('mandal')}
-                title="Click to select Mandal"
+                title={`Click to select ${subDistrictTerm}`}
               >
                 <div className="loc-gsq-top">
                   <div className="loc-gsq-icon">
                     <MapPin size={20} />
                   </div>
-                  <span className="loc-gsq-label">Mandal</span>
+                  <span className="loc-gsq-label">{subDistrictTerm}</span>
                 </div>
                 <div className="loc-gsq-value-wrap">
                   <strong className="loc-gsq-value">
-                    {mandalOrMunicipality || <span className="loc-gsq-placeholder">Select Mandal</span>}
+                    {mandalOrMunicipality || <span className="loc-gsq-placeholder">Select {subDistrictTerm}</span>}
                   </strong>
                 </div>
               </button>
@@ -1111,12 +1122,12 @@ export const Location: React.FC<LocationProps> = ({
       <PetProfileSelector
         isOpen={activeLocationModal === 'mandal'}
         onClose={() => setActiveLocationModal(null)}
-        title="Select Mandal"
+        title={`Select ${subDistrictTerm}`}
         options={mandalOptions}
         selectedValue={mandalOrMunicipality}
         onSelect={handleMandalSelect}
         searchable
-        searchPlaceholder={district ? 'Search mandal...' : 'Select district first'}
+        searchPlaceholder={district ? `Search ${subDistrictTerm.toLowerCase()}...` : 'Select district first'}
         closeOnSelect={false}
       />
 
@@ -1128,7 +1139,7 @@ export const Location: React.FC<LocationProps> = ({
         selectedValue={city}
         onSelect={handleCitySelect}
         searchable
-        searchPlaceholder={mandalOrMunicipality ? 'Search village...' : 'Select mandal first'}
+        searchPlaceholder={mandalOrMunicipality ? 'Search village or type custom...' : `Select ${subDistrictTerm.toLowerCase()} first`}
       />
 
       {/* 1. Turn On Location Modal (when device location is turned off) */}

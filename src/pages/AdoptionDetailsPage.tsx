@@ -45,6 +45,7 @@ import { compressImage } from '../utils/imageCompressor';
 import { DOG_AGE_OPTIONS, DOG_SIZE_OPTIONS } from '../data/dogBreeds';
 import { getAllBreedItems } from '../utils/breedAssetHelper';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
+import { maskPhoneNumber, maskEmail } from '../utils/privacyUtils';
 import { BackButton } from '../components/ui/back-button';
 import { PetProfileSelector, type SelectorOption } from '../components/PetProfileSelector';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
@@ -655,8 +656,8 @@ export const AdoptionDetailsPage: React.FC = () => {
           approximateLocation: approxLocation,
           locationHint: locationHint || undefined,
           contactName: contactName.trim(),
-          contactPhone: contactPhone.trim(),
-          contactEmail: contactEmail.trim(),
+          contactPhone: maskPhoneNumber(contactPhone.trim()),
+          contactEmail: contactEmail.trim() ? maskEmail(contactEmail.trim()) : '',
           rawContactPhone: contactPhone.trim(),
           rawContactEmail: contactEmail.trim(),
           fieldConfidence: fieldConfidences,
@@ -1258,6 +1259,33 @@ export const AdoptionDetailsPage: React.FC = () => {
                       <span style={{ fontSize: '0.72rem', color: '#10B981', background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                         <Shield size={11} /> Masked for Privacy
                       </span>
+                    </div>
+
+                    {/* Rescuer Legal & Privacy Protection Notice */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '8px',
+                        padding: '0.65rem 0.85rem',
+                        background: 'rgba(16, 185, 129, 0.1)',
+                        border: '1px solid rgba(52, 211, 153, 0.28)',
+                        borderRadius: '10px',
+                        fontSize: '0.74rem',
+                        color: '#6EE7B7',
+                        lineHeight: 1.4,
+                        marginBottom: '1rem',
+                      }}
+                    >
+                      <ShieldCheck size={16} style={{ color: '#34D399', flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <strong style={{ display: 'block', color: '#34D399', marginBottom: '2px' }}>
+                          AWBI Safe Adoption & Rescuer Privacy Protection
+                        </strong>
+                        <span>
+                          To prevent unauthorized commercial breeding and protect rescuer privacy, your personal phone and email will be permanently masked (+91 ••••• ••14). Adopters can only see your authorized locality for in-person adoption verification.
+                        </span>
+                      </div>
                     </div>
 
                     {!isEditingCaretaker && contactName && contactPhone ? (

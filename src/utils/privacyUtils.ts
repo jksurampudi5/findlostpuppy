@@ -114,6 +114,48 @@ export function maskOwnerName(name?: string | null): string {
 }
 
 /**
+ * Masks an adoption agent or caretaker's name for public listings to protect privacy
+ * and prevent unauthorized direct solicitation / harassment.
+ */
+export function maskAdoptionAgentName(name?: string | null): string {
+  if (!name || typeof name !== 'string') {
+    return 'Authorized Adoption Coordinator';
+  }
+
+  const trimmed = name.trim();
+  if (
+    !trimmed ||
+    trimmed.toLowerCase() === 'pet caretaker' ||
+    trimmed.toLowerCase() === 'anonymous' ||
+    trimmed.toLowerCase() === 'caretaker'
+  ) {
+    return 'Authorized Adoption Coordinator';
+  }
+
+  return maskOwnerName(trimmed);
+}
+
+/**
+ * Completely masks a phone number for high-privacy adoption views where no digits should be publicly dialable.
+ * Example: "9618037514" -> "+91 ••••• ••514" or "••••• ••••• (Protected)"
+ */
+export function maskAdoptionPublicPhone(phone?: string | null): string {
+  if (!phone || typeof phone !== 'string') {
+    return 'Protected Adoption Location';
+  }
+  const trimmed = phone.trim();
+  if (trimmed.includes('•') || trimmed.includes('*')) {
+    return trimmed;
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length >= 4) {
+    const last3 = digits.slice(-3);
+    return `+91 ••••• ••${last3} (In-Person Visit Only)`;
+  }
+  return 'Protected / In-Person Adoption Only';
+}
+
+/**
  * Checks if the currently logged-in user is the verified owner of a given lost report.
  * When true, the user is permitted to view their own unmasked contact information and edit permissions.
  */

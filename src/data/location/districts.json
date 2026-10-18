@@ -1,5 +1,23 @@
 [
   {
+    "districtCode": 4501,
+    "districtName": "Nicobars",
+    "stateCode": 35,
+    "stateName": "Andaman and Nicobar Islands"
+  },
+  {
+    "districtCode": 4502,
+    "districtName": "North & Middle Andaman",
+    "stateCode": 35,
+    "stateName": "Andaman and Nicobar Islands"
+  },
+  {
+    "districtCode": 4503,
+    "districtName": "South Andaman",
+    "stateCode": 35,
+    "stateName": "Andaman and Nicobar Islands"
+  },
+  {
     "districtCode": 745,
     "districtName": "Alluri Sitharama Raju",
     "stateCode": 28,
@@ -120,12 +138,6 @@
     "stateName": "Andhra Pradesh"
   },
   {
-    "districtCode": 519,
-    "districtName": "Srikakulam",
-    "stateCode": 28,
-    "stateName": "Andhra Pradesh"
-  },
-  {
     "districtCode": 515,
     "districtName": "Sri Potti Sriramulu Nellore",
     "stateCode": 28,
@@ -134,6 +146,12 @@
   {
     "districtCode": 754,
     "districtName": "Sri Sathya Sai",
+    "stateCode": 28,
+    "stateName": "Andhra Pradesh"
+  },
+  {
+    "districtCode": 519,
+    "districtName": "Srikakulam",
     "stateCode": 28,
     "stateName": "Andhra Pradesh"
   },
@@ -166,6 +184,3024 @@
     "districtName": "Y.S.R. Kadapa",
     "stateCode": 28,
     "stateName": "Andhra Pradesh"
+  },
+  {
+    "districtCode": 2201,
+    "districtName": "Anjaw",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2202,
+    "districtName": "Changlang",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2203,
+    "districtName": "Dibang Valley",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2204,
+    "districtName": "East Kameng",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2205,
+    "districtName": "East Siang",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2206,
+    "districtName": "Kurung Kumey",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2207,
+    "districtName": "Lohit",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2208,
+    "districtName": "Lower Dibang Valley",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2209,
+    "districtName": "Lower Subansiri",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2210,
+    "districtName": "Papum Pare",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2211,
+    "districtName": "Tawang",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2212,
+    "districtName": "Tirap",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2213,
+    "districtName": "Upper Siang",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2214,
+    "districtName": "Upper Subansiri",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2215,
+    "districtName": "West Kameng",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2216,
+    "districtName": "West Siang",
+    "stateCode": 12,
+    "stateName": "Arunachal Pradesh"
+  },
+  {
+    "districtCode": 2801,
+    "districtName": "Baksa",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2802,
+    "districtName": "Barpeta",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2803,
+    "districtName": "Bongaigaon",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2804,
+    "districtName": "Cachar",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2805,
+    "districtName": "Chirang",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2806,
+    "districtName": "Darrang",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2807,
+    "districtName": "Dhemaji",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2808,
+    "districtName": "Dhubri",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2809,
+    "districtName": "Dibrugarh",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2810,
+    "districtName": "Dima Hasao",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2811,
+    "districtName": "Goalpara",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2812,
+    "districtName": "Golaghat",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2813,
+    "districtName": "Hailakandi",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2814,
+    "districtName": "Jorhat",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2815,
+    "districtName": "Kamrup",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2816,
+    "districtName": "Kamrup Metropolitan",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2817,
+    "districtName": "Karbi Anglong",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2818,
+    "districtName": "Karimganj",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2819,
+    "districtName": "Kokrajhar",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2820,
+    "districtName": "Lakhimpur",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2821,
+    "districtName": "Morigaon",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2822,
+    "districtName": "Nagaon",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2823,
+    "districtName": "Nalbari",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2824,
+    "districtName": "Sivasagar",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2825,
+    "districtName": "Sonitpur",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2826,
+    "districtName": "Tinsukia",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2827,
+    "districtName": "Udalguri",
+    "stateCode": 18,
+    "stateName": "Assam"
+  },
+  {
+    "districtCode": 2001,
+    "districtName": "Araria",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2002,
+    "districtName": "Arwal",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2003,
+    "districtName": "Aurangabad",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2004,
+    "districtName": "Banka",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2005,
+    "districtName": "Begusarai",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2006,
+    "districtName": "Bhagalpur",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2007,
+    "districtName": "Bhojpur",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2008,
+    "districtName": "Buxar",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2009,
+    "districtName": "Darbhanga",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2010,
+    "districtName": "Gaya",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2011,
+    "districtName": "Gopalganj",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2012,
+    "districtName": "Jamui",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2013,
+    "districtName": "Jehanabad",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2014,
+    "districtName": "Kaimur",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2015,
+    "districtName": "Katihar",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2016,
+    "districtName": "Khagaria",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2017,
+    "districtName": "Kishanganj",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2018,
+    "districtName": "Lakhisarai",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2019,
+    "districtName": "Madhepura",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2020,
+    "districtName": "Madhubani",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2021,
+    "districtName": "Munger",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2022,
+    "districtName": "Muzaffarpur",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2023,
+    "districtName": "Nalanda",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2024,
+    "districtName": "Nawada",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2025,
+    "districtName": "Pashchim Champaran",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2026,
+    "districtName": "Patna",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2027,
+    "districtName": "Purba Champaran",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2028,
+    "districtName": "Purnia",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2029,
+    "districtName": "Rohtas",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2030,
+    "districtName": "Saharsa",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2031,
+    "districtName": "Samastipur",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2032,
+    "districtName": "Saran",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2033,
+    "districtName": "Sheikhpura",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2034,
+    "districtName": "Sheohar",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2035,
+    "districtName": "Sitamarhi",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2036,
+    "districtName": "Siwan",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2037,
+    "districtName": "Supaul",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 2038,
+    "districtName": "Vaishali",
+    "stateCode": 10,
+    "stateName": "Bihar"
+  },
+  {
+    "districtCode": 1401,
+    "districtName": "Chandigarh",
+    "stateCode": 4,
+    "stateName": "Chandigarh"
+  },
+  {
+    "districtCode": 3201,
+    "districtName": "Bastar",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3202,
+    "districtName": "Bijapur",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3203,
+    "districtName": "Bilaspur",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3204,
+    "districtName": "Dakshin Bastar Dantewada",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3205,
+    "districtName": "Dhamtari",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3206,
+    "districtName": "Durg",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3207,
+    "districtName": "Janjgir Champa",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3208,
+    "districtName": "Jashpur",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3209,
+    "districtName": "Kabeerdham",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3210,
+    "districtName": "Korba",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3211,
+    "districtName": "Koriya",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3212,
+    "districtName": "Mahasamund",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3213,
+    "districtName": "Narayanpur",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3214,
+    "districtName": "Raigarh",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3215,
+    "districtName": "Raipur",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3216,
+    "districtName": "Rajnandgaon",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3217,
+    "districtName": "Surguja",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3218,
+    "districtName": "Uttar Bastar Kanker",
+    "stateCode": 22,
+    "stateName": "Chhattisgarh"
+  },
+  {
+    "districtCode": 3601,
+    "districtName": "Dadra & Nagar Haveli",
+    "stateCode": 26,
+    "stateName": "Dadra and Nagar Haveli and Daman and Diu"
+  },
+  {
+    "districtCode": 3602,
+    "districtName": "Daman",
+    "stateCode": 26,
+    "stateName": "Dadra and Nagar Haveli and Daman and Diu"
+  },
+  {
+    "districtCode": 3603,
+    "districtName": "Diu",
+    "stateCode": 26,
+    "stateName": "Dadra and Nagar Haveli and Daman and Diu"
+  },
+  {
+    "districtCode": 1701,
+    "districtName": "Central Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1702,
+    "districtName": "East Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1703,
+    "districtName": "New Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1704,
+    "districtName": "North Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1705,
+    "districtName": "North East Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1706,
+    "districtName": "North West Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1707,
+    "districtName": "South Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1708,
+    "districtName": "South West Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 1709,
+    "districtName": "West Delhi",
+    "stateCode": 7,
+    "stateName": "Delhi"
+  },
+  {
+    "districtCode": 4001,
+    "districtName": "North Goa",
+    "stateCode": 30,
+    "stateName": "Goa"
+  },
+  {
+    "districtCode": 4002,
+    "districtName": "South Goa",
+    "stateCode": 30,
+    "stateName": "Goa"
+  },
+  {
+    "districtCode": 3401,
+    "districtName": "Ahmadabad",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3402,
+    "districtName": "Amreli",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3403,
+    "districtName": "Anand",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3404,
+    "districtName": "Banas Kantha",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3405,
+    "districtName": "Bharuch",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3406,
+    "districtName": "Bhavnagar",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3407,
+    "districtName": "Dohad",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3408,
+    "districtName": "Gandhinagar",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3409,
+    "districtName": "Jamnagar",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3410,
+    "districtName": "Junagadh",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3411,
+    "districtName": "Kachchh",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3412,
+    "districtName": "Kheda",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3413,
+    "districtName": "Mahesana",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3414,
+    "districtName": "Narmada",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3415,
+    "districtName": "Navsari",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3416,
+    "districtName": "Panch Mahals",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3417,
+    "districtName": "Patan",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3418,
+    "districtName": "Porbandar",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3419,
+    "districtName": "Rajkot",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3420,
+    "districtName": "Sabar Kantha",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3421,
+    "districtName": "Surat",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3422,
+    "districtName": "Surendranagar",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3423,
+    "districtName": "Tapi",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3424,
+    "districtName": "The Dangs",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3425,
+    "districtName": "Vadodara",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 3426,
+    "districtName": "Valsad",
+    "stateCode": 24,
+    "stateName": "Gujarat"
+  },
+  {
+    "districtCode": 1601,
+    "districtName": "Ambala",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1602,
+    "districtName": "Bhiwani",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1603,
+    "districtName": "Faridabad",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1604,
+    "districtName": "Fatehabad",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1605,
+    "districtName": "Gurgaon",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1606,
+    "districtName": "Hisar",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1607,
+    "districtName": "Jhajjar",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1608,
+    "districtName": "Jind",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1609,
+    "districtName": "Kaithal",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1610,
+    "districtName": "Karnal",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1611,
+    "districtName": "Kurukshetra",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1612,
+    "districtName": "Mahendragarh",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1613,
+    "districtName": "Mewat",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1614,
+    "districtName": "Palwal",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1615,
+    "districtName": "Panchkula",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1616,
+    "districtName": "Panipat",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1617,
+    "districtName": "Rewari",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1618,
+    "districtName": "Rohtak",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1619,
+    "districtName": "Sirsa",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1620,
+    "districtName": "Sonipat",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1621,
+    "districtName": "Yamunanagar",
+    "stateCode": 6,
+    "stateName": "Haryana"
+  },
+  {
+    "districtCode": 1201,
+    "districtName": "Bilaspur",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1202,
+    "districtName": "Chamba",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1203,
+    "districtName": "Hamirpur",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1204,
+    "districtName": "Kangra",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1205,
+    "districtName": "Kinnaur",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1206,
+    "districtName": "Kullu",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1207,
+    "districtName": "Lahul & Spiti",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1208,
+    "districtName": "Mandi",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1209,
+    "districtName": "Shimla",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1210,
+    "districtName": "Sirmaur",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1211,
+    "districtName": "Solan",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1212,
+    "districtName": "Una",
+    "stateCode": 2,
+    "stateName": "Himachal Pradesh"
+  },
+  {
+    "districtCode": 1101,
+    "districtName": "Anantnag",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1102,
+    "districtName": "Badgam",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1103,
+    "districtName": "Bandipore",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1104,
+    "districtName": "Baramula",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1105,
+    "districtName": "Doda",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1106,
+    "districtName": "Ganderbal",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1107,
+    "districtName": "Jammu",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1109,
+    "districtName": "Kathua",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1110,
+    "districtName": "Kishtwar",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1111,
+    "districtName": "Kulgam",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1112,
+    "districtName": "Kupwara",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1114,
+    "districtName": "Pulwama",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1115,
+    "districtName": "Punch",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1116,
+    "districtName": "Rajouri",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1117,
+    "districtName": "Ramban",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1118,
+    "districtName": "Reasi",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1119,
+    "districtName": "Samba",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1120,
+    "districtName": "Shupiyan",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1121,
+    "districtName": "Srinagar",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 1122,
+    "districtName": "Udhampur",
+    "stateCode": 1,
+    "stateName": "Jammu and Kashmir"
+  },
+  {
+    "districtCode": 3001,
+    "districtName": "Bokaro",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3002,
+    "districtName": "Chatra",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3003,
+    "districtName": "Deoghar",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3004,
+    "districtName": "Dhanbad",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3005,
+    "districtName": "Dumka",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3006,
+    "districtName": "Garhwa",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3007,
+    "districtName": "Giridih",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3008,
+    "districtName": "Godda",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3009,
+    "districtName": "Gumla",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3010,
+    "districtName": "Hazaribagh",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3011,
+    "districtName": "Jamtara",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3012,
+    "districtName": "Khunti",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3013,
+    "districtName": "Kodarma",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3014,
+    "districtName": "Latehar",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3015,
+    "districtName": "Lohardaga",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3016,
+    "districtName": "Pakur",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3017,
+    "districtName": "Palamu",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3018,
+    "districtName": "Pashchimi Singhbhum",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3019,
+    "districtName": "Purbi Singhbhum",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3020,
+    "districtName": "Ramgarh",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3021,
+    "districtName": "Ranchi",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3022,
+    "districtName": "Sahibganj",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3023,
+    "districtName": "Saraikela Kharsawan",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 3024,
+    "districtName": "Simdega",
+    "stateCode": 20,
+    "stateName": "Jharkhand"
+  },
+  {
+    "districtCode": 524,
+    "districtName": "Bagalkote",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 528,
+    "districtName": "Ballari",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 527,
+    "districtName": "Belagavi",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 526,
+    "districtName": "Bengaluru Rural",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 631,
+    "districtName": "Bengaluru South",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 525,
+    "districtName": "Bengaluru Urban",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 529,
+    "districtName": "Bidar",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 531,
+    "districtName": "Chamarajanagar",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 630,
+    "districtName": "Chikkaballapura",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 532,
+    "districtName": "Chikkamagaluru",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 533,
+    "districtName": "Chitradurga",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 534,
+    "districtName": "Dakshina Kannada",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 535,
+    "districtName": "Davanagere",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 536,
+    "districtName": "Dharwad",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 537,
+    "districtName": "Gadag",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 539,
+    "districtName": "Hassan",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 540,
+    "districtName": "Haveri",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 538,
+    "districtName": "Kalaburagi",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 541,
+    "districtName": "Kodagu",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 542,
+    "districtName": "Kolar",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 543,
+    "districtName": "Koppal",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 544,
+    "districtName": "Mandya",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 545,
+    "districtName": "Mysuru",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 546,
+    "districtName": "Raichur",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 547,
+    "districtName": "Shivamogga",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 548,
+    "districtName": "Tumakuru",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 549,
+    "districtName": "Udupi",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 550,
+    "districtName": "Uttara Kannada",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 738,
+    "districtName": "Vijayanagara",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 530,
+    "districtName": "Vijayapura",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 635,
+    "districtName": "Yadgir",
+    "stateCode": 29,
+    "stateName": "Karnataka"
+  },
+  {
+    "districtCode": 4201,
+    "districtName": "Alappuzha",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4202,
+    "districtName": "Ernakulam",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4203,
+    "districtName": "Idukki",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4204,
+    "districtName": "Kannur",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4205,
+    "districtName": "Kasaragod",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4206,
+    "districtName": "Kollam",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4207,
+    "districtName": "Kottayam",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4208,
+    "districtName": "Kozhikode",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4209,
+    "districtName": "Malappuram",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4210,
+    "districtName": "Palakkad",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4211,
+    "districtName": "Pathanamthitta",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4212,
+    "districtName": "Thiruvananthapuram",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4213,
+    "districtName": "Thrissur",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4214,
+    "districtName": "Wayanad",
+    "stateCode": 32,
+    "stateName": "Kerala"
+  },
+  {
+    "districtCode": 4708,
+    "districtName": "Kargil",
+    "stateCode": 37,
+    "stateName": "Ladakh"
+  },
+  {
+    "districtCode": 4713,
+    "districtName": "Leh",
+    "stateCode": 37,
+    "stateName": "Ladakh"
+  },
+  {
+    "districtCode": 4101,
+    "districtName": "Lakshadweep",
+    "stateCode": 31,
+    "stateName": "Lakshadweep"
+  },
+  {
+    "districtCode": 3301,
+    "districtName": "Alirajpur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3302,
+    "districtName": "Anuppur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3303,
+    "districtName": "Ashoknagar",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3304,
+    "districtName": "Balaghat",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3305,
+    "districtName": "Barwani",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3306,
+    "districtName": "Betul",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3307,
+    "districtName": "Bhind",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3308,
+    "districtName": "Bhopal",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3309,
+    "districtName": "Burhanpur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3310,
+    "districtName": "Chhatarpur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3311,
+    "districtName": "Chhindwara",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3312,
+    "districtName": "Damoh",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3313,
+    "districtName": "Datia",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3314,
+    "districtName": "Dewas",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3315,
+    "districtName": "Dhar",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3316,
+    "districtName": "Dindori",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3317,
+    "districtName": "Guna",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3318,
+    "districtName": "Gwalior",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3319,
+    "districtName": "Harda",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3320,
+    "districtName": "Hoshangabad",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3321,
+    "districtName": "Indore",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3322,
+    "districtName": "Jabalpur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3323,
+    "districtName": "Jhabua",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3324,
+    "districtName": "Katni",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3325,
+    "districtName": "Khandwa",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3326,
+    "districtName": "Khargone",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3327,
+    "districtName": "Mandla",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3328,
+    "districtName": "Mandsaur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3329,
+    "districtName": "Morena",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3330,
+    "districtName": "Narsimhapur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3331,
+    "districtName": "Neemuch",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3332,
+    "districtName": "Panna",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3333,
+    "districtName": "Raisen",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3334,
+    "districtName": "Rajgarh",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3335,
+    "districtName": "Ratlam",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3336,
+    "districtName": "Rewa",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3337,
+    "districtName": "Sagar",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3338,
+    "districtName": "Satna",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3339,
+    "districtName": "Sehore",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3340,
+    "districtName": "Seoni",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3341,
+    "districtName": "Shahdol",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3342,
+    "districtName": "Shajapur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3343,
+    "districtName": "Sheopur",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3344,
+    "districtName": "Shivpuri",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3345,
+    "districtName": "Sidhi",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3346,
+    "districtName": "Singrauli",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3347,
+    "districtName": "Tikamgarh",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3348,
+    "districtName": "Ujjain",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3349,
+    "districtName": "Umaria",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3350,
+    "districtName": "Vidisha",
+    "stateCode": 23,
+    "stateName": "Madhya Pradesh"
+  },
+  {
+    "districtCode": 3701,
+    "districtName": "Ahmadnagar",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3702,
+    "districtName": "Akola",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3703,
+    "districtName": "Amravati",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3704,
+    "districtName": "Aurangabad",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3705,
+    "districtName": "Bhandara",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3706,
+    "districtName": "Bid",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3707,
+    "districtName": "Buldana",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3708,
+    "districtName": "Chandrapur",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3709,
+    "districtName": "Dhule",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3710,
+    "districtName": "Gadchiroli",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3711,
+    "districtName": "Gondiya",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3712,
+    "districtName": "Hingoli",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3713,
+    "districtName": "Jalgaon",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3714,
+    "districtName": "Jalna",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3715,
+    "districtName": "Kolhapur",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3716,
+    "districtName": "Latur",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3717,
+    "districtName": "Nagpur",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3718,
+    "districtName": "Nanded",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3719,
+    "districtName": "Nandurbar",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3720,
+    "districtName": "Nashik",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3721,
+    "districtName": "Osmanabad",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3722,
+    "districtName": "Parbhani",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3723,
+    "districtName": "Pune",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3724,
+    "districtName": "Raigarh",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3725,
+    "districtName": "Ratnagiri",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3726,
+    "districtName": "Sangli",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3727,
+    "districtName": "Satara",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3728,
+    "districtName": "Sindhudurg",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3729,
+    "districtName": "Solapur",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3730,
+    "districtName": "Thane",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3731,
+    "districtName": "Wardha",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3732,
+    "districtName": "Washim",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 3733,
+    "districtName": "Yavatmal",
+    "stateCode": 27,
+    "stateName": "Maharashtra"
+  },
+  {
+    "districtCode": 2401,
+    "districtName": "Bishnupur",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2402,
+    "districtName": "Chandel",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2403,
+    "districtName": "Churachandpur",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2404,
+    "districtName": "Imphal East",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2405,
+    "districtName": "Imphal West",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2406,
+    "districtName": "Senapati",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2407,
+    "districtName": "Tamenglong",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2408,
+    "districtName": "Thoubal",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2409,
+    "districtName": "Ukhrul",
+    "stateCode": 14,
+    "stateName": "Manipur"
+  },
+  {
+    "districtCode": 2701,
+    "districtName": "East Garo Hills",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2702,
+    "districtName": "East Khasi Hills",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2703,
+    "districtName": "Jaintia Hills",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2704,
+    "districtName": "Ribhoi",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2705,
+    "districtName": "South Garo Hills",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2706,
+    "districtName": "West Garo Hills",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2707,
+    "districtName": "West Khasi Hills",
+    "stateCode": 17,
+    "stateName": "Meghalaya"
+  },
+  {
+    "districtCode": 2501,
+    "districtName": "Aizawl",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2502,
+    "districtName": "Champhai",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2503,
+    "districtName": "Kolasib",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2504,
+    "districtName": "Lawngtlai",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2505,
+    "districtName": "Lunglei",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2506,
+    "districtName": "Mamit",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2507,
+    "districtName": "Saiha",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2508,
+    "districtName": "Serchhip",
+    "stateCode": 15,
+    "stateName": "Mizoram"
+  },
+  {
+    "districtCode": 2301,
+    "districtName": "Dimapur",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2302,
+    "districtName": "Kiphire",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2303,
+    "districtName": "Kohima",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2304,
+    "districtName": "Longleng",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2305,
+    "districtName": "Mokokchung",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2306,
+    "districtName": "Mon",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2307,
+    "districtName": "Peren",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2308,
+    "districtName": "Phek",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2309,
+    "districtName": "Tuensang",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2310,
+    "districtName": "Wokha",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 2311,
+    "districtName": "Zunheboto",
+    "stateCode": 13,
+    "stateName": "Nagaland"
+  },
+  {
+    "districtCode": 3101,
+    "districtName": "Anugul",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3102,
+    "districtName": "Balangir",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3103,
+    "districtName": "Baleshwar",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3104,
+    "districtName": "Bargarh",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3105,
+    "districtName": "Baudh",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3106,
+    "districtName": "Bhadrak",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3107,
+    "districtName": "Cuttack",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3108,
+    "districtName": "Debagarh",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3109,
+    "districtName": "Dhenkanal",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3110,
+    "districtName": "Gajapati",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3111,
+    "districtName": "Ganjam",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3112,
+    "districtName": "Jagatsinghapur",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3113,
+    "districtName": "Jajapur",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3114,
+    "districtName": "Jharsuguda",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3115,
+    "districtName": "Kalahandi",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3116,
+    "districtName": "Kandhamal",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3117,
+    "districtName": "Kendrapara",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3118,
+    "districtName": "Kendujhar",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3119,
+    "districtName": "Khordha",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3120,
+    "districtName": "Koraput",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3121,
+    "districtName": "Malkangiri",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3122,
+    "districtName": "Mayurbhanj",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3123,
+    "districtName": "Nabarangapur",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3124,
+    "districtName": "Nayagarh",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3125,
+    "districtName": "Nuapada",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3126,
+    "districtName": "Puri",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3127,
+    "districtName": "Rayagada",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3128,
+    "districtName": "Sambalpur",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3129,
+    "districtName": "Subarnapur",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 3130,
+    "districtName": "Sundargarh",
+    "stateCode": 21,
+    "stateName": "Odisha"
+  },
+  {
+    "districtCode": 4401,
+    "districtName": "Karaikal",
+    "stateCode": 34,
+    "stateName": "Puducherry"
+  },
+  {
+    "districtCode": 4402,
+    "districtName": "Mahe",
+    "stateCode": 34,
+    "stateName": "Puducherry"
+  },
+  {
+    "districtCode": 4403,
+    "districtName": "Puducherry",
+    "stateCode": 34,
+    "stateName": "Puducherry"
+  },
+  {
+    "districtCode": 4404,
+    "districtName": "Yanam",
+    "stateCode": 34,
+    "stateName": "Puducherry"
+  },
+  {
+    "districtCode": 1301,
+    "districtName": "Amritsar",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1302,
+    "districtName": "Barnala",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1303,
+    "districtName": "Bathinda",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1304,
+    "districtName": "Faridkot",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1305,
+    "districtName": "Fatehgarh Sahib",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1306,
+    "districtName": "Firozpur",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1307,
+    "districtName": "Gurdaspur",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1308,
+    "districtName": "Hoshiarpur",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1309,
+    "districtName": "Jalandhar",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1310,
+    "districtName": "Kapurthala",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1311,
+    "districtName": "Ludhiana",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1312,
+    "districtName": "Mansa",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1313,
+    "districtName": "Moga",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1314,
+    "districtName": "Muktsar",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1315,
+    "districtName": "Patiala",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1316,
+    "districtName": "Rupnagar",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1317,
+    "districtName": "Sahibzada Ajit Singh Nagar",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1318,
+    "districtName": "Sangrur",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1319,
+    "districtName": "Shahid Bhagat Singh Nagar",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1320,
+    "districtName": "Tarn Taran",
+    "stateCode": 3,
+    "stateName": "Punjab"
+  },
+  {
+    "districtCode": 1801,
+    "districtName": "Ajmer",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1802,
+    "districtName": "Alwar",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1803,
+    "districtName": "Banswara",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1804,
+    "districtName": "Baran",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1805,
+    "districtName": "Barmer",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1806,
+    "districtName": "Bharatpur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1807,
+    "districtName": "Bhilwara",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1808,
+    "districtName": "Bikaner",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1809,
+    "districtName": "Bundi",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1810,
+    "districtName": "Chittaurgarh",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1811,
+    "districtName": "Churu",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1812,
+    "districtName": "Dausa",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1813,
+    "districtName": "Dhaulpur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1814,
+    "districtName": "Dungarpur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1815,
+    "districtName": "Jaipur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1816,
+    "districtName": "Jaisalmer",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1817,
+    "districtName": "Jalor",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1818,
+    "districtName": "Jhalawar",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1819,
+    "districtName": "Jhunjhunun",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1820,
+    "districtName": "Jodhpur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1821,
+    "districtName": "Karauli",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1822,
+    "districtName": "Kota",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1823,
+    "districtName": "Nagaur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1824,
+    "districtName": "Pali",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1825,
+    "districtName": "Pratapgarh",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1826,
+    "districtName": "Rajsamand",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1827,
+    "districtName": "Sawai Madhopur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1828,
+    "districtName": "Sikar",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1829,
+    "districtName": "Sirohi",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1830,
+    "districtName": "Tonk",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 1831,
+    "districtName": "Udaipur",
+    "stateCode": 8,
+    "stateName": "Rajasthan"
+  },
+  {
+    "districtCode": 2101,
+    "districtName": "East District",
+    "stateCode": 11,
+    "stateName": "Sikkim"
+  },
+  {
+    "districtCode": 2102,
+    "districtName": "North District",
+    "stateCode": 11,
+    "stateName": "Sikkim"
+  },
+  {
+    "districtCode": 2103,
+    "districtName": "South District",
+    "stateCode": 11,
+    "stateName": "Sikkim"
+  },
+  {
+    "districtCode": 2104,
+    "districtName": "West District",
+    "stateCode": 11,
+    "stateName": "Sikkim"
+  },
+  {
+    "districtCode": 4301,
+    "districtName": "Ariyalur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4302,
+    "districtName": "Coimbatore",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4303,
+    "districtName": "Cuddalore",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4304,
+    "districtName": "Dharmapuri",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4305,
+    "districtName": "Dindigul",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4306,
+    "districtName": "Erode",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4307,
+    "districtName": "Kancheepuram",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4308,
+    "districtName": "Kanniyakumari",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4309,
+    "districtName": "Karur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4310,
+    "districtName": "Krishnagiri",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4311,
+    "districtName": "Madurai",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4312,
+    "districtName": "Nagapattinam",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4313,
+    "districtName": "Namakkal",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4314,
+    "districtName": "Perambalur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4315,
+    "districtName": "Pudukkottai",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4316,
+    "districtName": "Ramanathapuram",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4317,
+    "districtName": "Salem",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4318,
+    "districtName": "Sivaganga",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4319,
+    "districtName": "Thanjavur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4320,
+    "districtName": "The Nilgiris",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4321,
+    "districtName": "Theni",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4322,
+    "districtName": "Thiruvallur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4323,
+    "districtName": "Thiruvarur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4324,
+    "districtName": "Thoothukkudi",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4325,
+    "districtName": "Tiruchirappalli",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4326,
+    "districtName": "Tirunelveli",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4327,
+    "districtName": "Tiruppur",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4328,
+    "districtName": "Tiruvannamalai",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4329,
+    "districtName": "Vellore",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4330,
+    "districtName": "Viluppuram",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
+  },
+  {
+    "districtCode": 4331,
+    "districtName": "Virudhunagar",
+    "stateCode": 33,
+    "stateName": "Tamil Nadu"
   },
   {
     "districtCode": 501,
@@ -366,189 +3402,633 @@
     "stateName": "Telangana"
   },
   {
-    "districtCode": 524,
-    "districtName": "Bagalkote",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 2601,
+    "districtName": "Dhalai",
+    "stateCode": 16,
+    "stateName": "Tripura"
   },
   {
-    "districtCode": 528,
-    "districtName": "Ballari",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 2602,
+    "districtName": "North Tripura",
+    "stateCode": 16,
+    "stateName": "Tripura"
   },
   {
-    "districtCode": 527,
-    "districtName": "Belagavi",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 2603,
+    "districtName": "South Tripura",
+    "stateCode": 16,
+    "stateName": "Tripura"
   },
   {
-    "districtCode": 526,
-    "districtName": "Bengaluru Rural",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 2604,
+    "districtName": "West Tripura",
+    "stateCode": 16,
+    "stateName": "Tripura"
   },
   {
-    "districtCode": 631,
-    "districtName": "Bengaluru South",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1901,
+    "districtName": "Agra",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 525,
-    "districtName": "Bengaluru Urban",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1902,
+    "districtName": "Aligarh",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 529,
-    "districtName": "Bidar",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1903,
+    "districtName": "Allahabad",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 531,
-    "districtName": "Chamarajanagar",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1904,
+    "districtName": "Ambedkar Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 630,
-    "districtName": "Chikkaballapura",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1905,
+    "districtName": "Auraiya",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 532,
-    "districtName": "Chikkamagaluru",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1906,
+    "districtName": "Azamgarh",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 533,
-    "districtName": "Chitradurga",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1907,
+    "districtName": "Baghpat",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 534,
-    "districtName": "Dakshina Kannada",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1908,
+    "districtName": "Bahraich",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 535,
-    "districtName": "Davanagere",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1909,
+    "districtName": "Ballia",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 536,
-    "districtName": "Dharwad",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1910,
+    "districtName": "Balrampur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 537,
-    "districtName": "Gadag",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1911,
+    "districtName": "Banda",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 539,
-    "districtName": "Hassan",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1912,
+    "districtName": "Bara Banki",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 540,
-    "districtName": "Haveri",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1913,
+    "districtName": "Bareilly",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 538,
-    "districtName": "Kalaburagi",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1914,
+    "districtName": "Basti",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 541,
-    "districtName": "Kodagu",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1915,
+    "districtName": "Bijnor",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 542,
-    "districtName": "Kolar",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1916,
+    "districtName": "Budaun",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 543,
-    "districtName": "Koppal",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1917,
+    "districtName": "Bulandshahr",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 544,
-    "districtName": "Mandya",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1918,
+    "districtName": "Chandauli",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 545,
-    "districtName": "Mysuru",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1919,
+    "districtName": "Chitrakoot",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 546,
-    "districtName": "Raichur",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1920,
+    "districtName": "Deoria",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 547,
-    "districtName": "Shivamogga",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1921,
+    "districtName": "Etah",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 548,
-    "districtName": "Tumakuru",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1922,
+    "districtName": "Etawah",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 549,
-    "districtName": "Udupi",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1923,
+    "districtName": "Faizabad",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 550,
-    "districtName": "Uttara Kannada",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1924,
+    "districtName": "Farrukhabad",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 738,
-    "districtName": "Vijayanagara",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1925,
+    "districtName": "Fatehpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 530,
-    "districtName": "Vijayapura",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1926,
+    "districtName": "Firozabad",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
   },
   {
-    "districtCode": 635,
-    "districtName": "Yadgir",
-    "stateCode": 29,
-    "stateName": "Karnataka"
+    "districtCode": 1927,
+    "districtName": "Gautam Buddha Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1928,
+    "districtName": "Ghaziabad",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1929,
+    "districtName": "Ghazipur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1930,
+    "districtName": "Gonda",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1931,
+    "districtName": "Gorakhpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1932,
+    "districtName": "Hamirpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1933,
+    "districtName": "Hardoi",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1934,
+    "districtName": "Jalaun",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1935,
+    "districtName": "Jaunpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1936,
+    "districtName": "Jhansi",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1937,
+    "districtName": "Jyotiba Phule Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1938,
+    "districtName": "Kannauj",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1939,
+    "districtName": "Kanpur Dehat",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1940,
+    "districtName": "Kanpur Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1941,
+    "districtName": "Kanshiram Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1942,
+    "districtName": "Kaushambi",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1943,
+    "districtName": "Kheri",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1944,
+    "districtName": "Kushinagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1945,
+    "districtName": "Lalitpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1946,
+    "districtName": "Lucknow",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1947,
+    "districtName": "Mahamaya Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1948,
+    "districtName": "Mahoba",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1949,
+    "districtName": "Mahrajganj",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1950,
+    "districtName": "Mainpuri",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1951,
+    "districtName": "Mathura",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1952,
+    "districtName": "Mau",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1953,
+    "districtName": "Meerut",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1954,
+    "districtName": "Mirzapur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1955,
+    "districtName": "Moradabad",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1956,
+    "districtName": "Muzaffarnagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1957,
+    "districtName": "Pilibhit",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1958,
+    "districtName": "Pratapgarh",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1959,
+    "districtName": "Rae Bareli",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1960,
+    "districtName": "Rampur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1961,
+    "districtName": "Saharanpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1962,
+    "districtName": "Sant Kabir Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1963,
+    "districtName": "Sant Ravidas Nagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1964,
+    "districtName": "Shahjahanpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1965,
+    "districtName": "Shrawasti",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1966,
+    "districtName": "Siddharthnagar",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1967,
+    "districtName": "Sitapur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1968,
+    "districtName": "Sonbhadra",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1969,
+    "districtName": "Sultanpur",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1970,
+    "districtName": "Unnao",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1971,
+    "districtName": "Varanasi",
+    "stateCode": 9,
+    "stateName": "Uttar Pradesh"
+  },
+  {
+    "districtCode": 1501,
+    "districtName": "Bageshwar",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1502,
+    "districtName": "Chamoli",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1503,
+    "districtName": "Champawat",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1504,
+    "districtName": "Dehradun",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1505,
+    "districtName": "Garhwal",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1506,
+    "districtName": "Hardwar",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1507,
+    "districtName": "Nainital",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1508,
+    "districtName": "Pithoragarh",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1509,
+    "districtName": "Rudraprayag",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1510,
+    "districtName": "Tehri Garhwal",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1511,
+    "districtName": "Udham Singh Nagar",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 1512,
+    "districtName": "Uttarkashi",
+    "stateCode": 5,
+    "stateName": "Uttarakhand"
+  },
+  {
+    "districtCode": 2901,
+    "districtName": "Bankura",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2902,
+    "districtName": "Barddhaman",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2903,
+    "districtName": "Birbhum",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2904,
+    "districtName": "Dakshin Dinajpur",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2905,
+    "districtName": "Darjiling",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2906,
+    "districtName": "Haora",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2907,
+    "districtName": "Hugli",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2908,
+    "districtName": "Jalpaiguri",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2909,
+    "districtName": "Koch Bihar",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2910,
+    "districtName": "Maldah",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2911,
+    "districtName": "Murshidabad",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2912,
+    "districtName": "Nadia",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2913,
+    "districtName": "North Twenty Four Parganas",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2914,
+    "districtName": "Paschim Medinipur",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2915,
+    "districtName": "Purba Medinipur",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2916,
+    "districtName": "Puruliya",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2917,
+    "districtName": "South Twenty Four Parganas",
+    "stateCode": 19,
+    "stateName": "West Bengal"
+  },
+  {
+    "districtCode": 2918,
+    "districtName": "Uttar Dinajpur",
+    "stateCode": 19,
+    "stateName": "West Bengal"
   }
 ]

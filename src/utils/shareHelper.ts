@@ -1,14 +1,8 @@
 import type { DogProfile, LostReport } from '../types';
 import { getDogDisplayName } from './dogPhotoHelper';
 
-/**
- * Returns the canonical base URL for the application (supporting both localhost and subpath deployments like GitHub Pages)
- */
-export function getAppBaseUrl(): string {
-  const base = import.meta.env.BASE_URL || '/';
-  const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;
-  return `${window.location.origin}${cleanBase}`;
-}
+import { getAppBaseUrl } from './urlHelper';
+export { getAppBaseUrl };
 
 /**
  * Formats a clean, high-priority WhatsApp SOS message containing relevant pet details,
