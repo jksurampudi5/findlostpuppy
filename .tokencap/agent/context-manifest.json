@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "generatedAt": "2026-10-11T13:34:02.584Z",
+  "generatedAt": "2026-10-17T18:03:00.746Z",
   "entry": "START_HERE.md",
   "project": {
     "name": "findlostpuppy",
@@ -12,19 +12,19 @@
     "scripts-(qa_lib)",
     "unit-(test-support)",
     "unit-(test_harness)",
-    "components-(storageservice)",
-    "components-(toastcontext)",
-    "pages-(imagecompressor)",
-    "pages-(index)",
-    "components-(legalcontent)",
-    "fallbacks-(fallbackshell)",
+    "components-(authcontext)",
+    "components-(index)",
+    "pages-(storageservice)",
+    "components-(storagebucketservice)",
     "other",
     "config",
+    "testing",
+    "debug",
+    "fallbacks-(fallbackshell)",
     "services",
     "dashboard",
     "frontend",
     "authentication",
-    "testing",
     "utilities"
   ],
   "criticalFiles": [
@@ -57,19 +57,19 @@
       "level": "HIGH"
     },
     {
-      "cluster": "components-(storageservice)",
+      "cluster": "components-(authcontext)",
       "level": "HIGH"
     },
     {
-      "cluster": "components-(toastcontext)",
+      "cluster": "components-(index)",
       "level": "HIGH"
     },
     {
-      "cluster": "pages-(imagecompressor)",
+      "cluster": "pages-(storageservice)",
       "level": "HIGH"
     },
     {
-      "cluster": "pages-(index)",
+      "cluster": "components-(storagebucketservice)",
       "level": "HIGH"
     }
   ],
@@ -91,19 +91,19 @@
       "fileCount": 9
     },
     {
-      "name": "Components (storageService) Review Group",
+      "name": "Components (AuthContext) Review Group",
       "fileCount": 14
     },
     {
-      "name": "Components (ToastContext) Review Group",
+      "name": "Components (index) Review Group",
       "fileCount": 14
     },
     {
-      "name": "Pages (imageCompressor) Review Group",
-      "fileCount": 10
+      "name": "Pages (storageService) Review Group",
+      "fileCount": 14
     },
     {
-      "name": "Pages (index) Review Group",
+      "name": "Components (storageBucketService) Review Group",
       "fileCount": 14
     }
   ],
@@ -122,46 +122,36 @@
     "unit-testharness": [
       "scripts/unit/**"
     ],
-    "components-storageservice": [
+    "components-authcontext": [
+      "src/App.tsx",
       "src/context/AuthContext*",
       "src/components/**",
       "src/services/**",
       "src/pages/**",
-      "src/utils/**",
-      "src/hooks/useOnlineStatus*"
+      "src/data/legal/legalContent*"
     ],
-    "components-toastcontext": [
+    "components-index": [
       "src/context/ToastContext*",
       "src/pages/**",
       "src/components/**",
+      "src/types/index*",
       "src/services/**",
-      "src/hooks/**",
+      "src/hooks/useLocationDetection*",
       "src/utils/**"
     ],
-    "pages-imagecompressor": [
+    "pages-storageservice": [
+      "src/services/storageService*",
       "src/pages/**",
+      "src/components/**",
+      "src/utils/**"
+    ],
+    "components-storagebucketservice": [
+      "src/pages/**",
+      "src/components/**",
       "src/utils/**",
-      "src/components/PetProfileSelector*",
+      "src/services/**",
+      "src/hooks/useOnlineStatus*",
       "src/data/dogBreeds*"
-    ],
-    "pages-index": [
-      "src/pages/**",
-      "src/components/**",
-      "src/types/index*",
-      "src/utils/**",
-      "src/services/seedData*"
-    ],
-    "components-legalcontent": [
-      "src/App.tsx",
-      "src/components/**",
-      "src/services/geoBlockService*",
-      "src/pages/**",
-      "src/data/legal/legalContent*",
-      "src/utils/locationMatchHelper*"
-    ],
-    "fallbacks-fallbackshell": [
-      "src/components/**",
-      "src/main*"
     ],
     "other": [
       ".github/workflows/deploy*",
@@ -177,9 +167,23 @@
     ],
     "config": [
       "capacitor.config*",
-      "scripts/validate_firebase_env*",
+      "scripts/**",
       "src/vite-env.d*",
       "vite.config*"
+    ],
+    "testing": [
+      "scratch/**",
+      "scripts/**"
+    ],
+    "debug": [
+      "scripts/debug_runtime*"
+    ],
+    "fallbacks-fallbackshell": [
+      "src/pages/GuestSightingPage*",
+      "src/components/fallbacks/**",
+      "src/components/ErrorBoundary*",
+      "src/hooks/useCrashSafeDraft*",
+      "src/main*"
     ],
     "services": [
       "docs/generate_pdf*",
@@ -197,10 +201,6 @@
     "authentication": [
       "scratch/extract_session*",
       "scripts/test_auth_consent_flow*"
-    ],
-    "testing": [
-      "scratch/**",
-      "scripts/**"
     ],
     "utilities": [
       "src/lib/utils*"
@@ -231,31 +231,47 @@
       "risk-map.md",
       "review-rules.md"
     ],
-    "components-(storageservice)": [
+    "components-(authcontext)": [
       "architecture.md",
       "rules.md",
       "risk-map.md",
       "review-rules.md"
     ],
-    "components-(toastcontext)": [
+    "components-(index)": [
       "architecture.md",
       "rules.md",
       "risk-map.md",
       "review-rules.md"
     ],
-    "pages-(imagecompressor)": [
+    "pages-(storageservice)": [
       "architecture.md",
       "rules.md",
       "risk-map.md",
       "review-rules.md"
     ],
-    "pages-(index)": [
+    "components-(storagebucketservice)": [
       "architecture.md",
       "rules.md",
       "risk-map.md",
       "review-rules.md"
     ],
-    "components-(legalcontent)": [
+    "unclassified:-.tokencap/constitution": [
+      "architecture.md",
+      "rules.md"
+    ],
+    "config": [
+      "architecture.md",
+      "rules.md"
+    ],
+    "testing": [
+      "architecture.md",
+      "rules.md"
+    ],
+    "unclassified:-scripts": [
+      "architecture.md",
+      "rules.md"
+    ],
+    "debug": [
       "architecture.md",
       "rules.md"
     ],

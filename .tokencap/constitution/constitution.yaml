@@ -1,10 +1,10 @@
 # TokenCap Constitution Engine
-# Generated: 2026-10-11T13:34:27.978Z
+# Generated: 2026-10-17T18:03:27.587Z
 # Version: 1.2
 
 constitution:
   version: "1.2"
-  generated_at: "2026-10-11T13:34:27.978Z"
+  generated_at: "2026-10-17T18:03:27.587Z"
   rule_count: 21
 
   score:
@@ -77,7 +77,8 @@ constitution:
       what_breaks: |-
         All existing users are locked out. Passwords unverifiable without a migration.
       derived_from:
-        - "android/app/src/main/assets/public/assets/index-CR8f12aF.js"
+        - "android/app/src/main/assets/public/assets/index-Y9Cr4wpZ.js"
+        - "android/app/src/main/assets/public/assets/index-m67dAHFL.js"
         - "scripts/unit/media-worker.test.mjs"
       relationships:
         - "protects:CONST-SEC-001"
@@ -223,7 +224,7 @@ constitution:
         - ".tokencap/constitution/compliance-rules.md"
         - ".tokencap/constitution/constitution.md"
         - ".tokencap/constitution/constitution.yaml"
-        - ".tokencap/snapshot.md"
+        - "android/app/src/main/assets/public/assets/516-VkbN94rn.js"
 
     - id: "CONST-COMP-004"
       category: "Compliance"
@@ -241,7 +242,7 @@ constitution:
         - ".tokencap/constitution/compliance-rules.md"
         - ".tokencap/constitution/constitution.md"
         - ".tokencap/constitution/constitution.yaml"
-        - ".tokencap/snapshot.md"
+        - "docs/PRD.md"
 
     - id: "CONST-FLOW-001"
       category: "CriticalFlow"
@@ -305,6 +306,7 @@ constitution:
         Users stop receiving transactional emails. Webhooks fail silently. Integrations break.
       derived_from:
         - "scratch/send_tester_emails.mjs"
+        - "scripts/send_tester_update_emails.mjs"
         - "src/pages/EmailAuthPage.tsx"
       relationships:
         - "dependsOn:CONST-SEC-001"

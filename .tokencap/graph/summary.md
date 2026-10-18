@@ -1,6 +1,6 @@
 # TokenCap Project Graph
 
-Generated: 11/10/2026, 19:04:02
+Generated: 17/10/2026, 23:33:00
 
 > **Language Support Note**: The graph only parses JS/TS imports
 > (`.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`). Files in other languages
@@ -8,28 +8,7 @@ Generated: 11/10/2026, 19:04:02
 
 ## Changed Files
 
-- .tokencap/constitution/constitution.yaml
-- scripts/check_btn_state.mjs
-- scripts/check_webview_state.mjs
-- scripts/debug_runtime.mjs
-- scripts/get_logs.mjs
-- scripts/inspect_onclick.mjs
-- scripts/monitor_detection.mjs
-- scripts/step_test.mjs
-- scripts/test_apis.mjs
-- scripts/test_chunk.mjs
-- scripts/test_detect_cdp.mjs
-- scripts/test_device_settings.mjs
-- scripts/test_geo_in_webview.mjs
-- scripts/test_nominatim.mjs
-- scripts/test_plugins.mjs
-- scripts/trigger_and_listen.mjs
-- src/pages/Location.tsx
-- src/components/LocationPicker.tsx
-- src/services/locationService.ts
-- src/hooks/useLocationDetection.ts
-- src/utils/geolocationHelper.ts
-- src/services/nativeSettingsService.ts
+- scripts/send_tester_update_emails.mjs
 
 ## File Relationships
 
@@ -84,6 +63,12 @@ scripts/unit/firebase_sync.test.mjs
 scripts/unit/geolocation.test.mjs
 → scripts/unit/test-support.mjs
 
+scripts/unit/location_detection.test.mjs
+→ scripts/unit/test_harness.mjs
+
+scripts/unit/location_matching.test.mjs
+→ scripts/unit/test_harness.mjs
+
 scripts/unit/location_regressions.test.mjs
 → scripts/unit/test_harness.mjs
 
@@ -128,7 +113,7 @@ src/App.tsx
 → src/pages/PetSafety.tsx
 → src/pages/GuestSightingPage.tsx
 → src/pages/RegisteredPet.tsx
-→ src/components/ui/AnimationShowcaseStudio.tsx
+→ src/pages/AdoptionDetailsPage.tsx
 → src/pages/DiscoveryPage.tsx
 → src/pages/DogDetailPage.tsx
 → src/pages/PetStatus.tsx
@@ -145,6 +130,11 @@ src/App.tsx
 
 src/components/AdminUserProximityMap.tsx
 → src/types/index.ts
+→ src/context/ToastContext.tsx
+
+src/components/AdoptionShareModal.tsx
+→ src/types/index.ts
+→ src/utils/adoptionCardHelper.ts
 → src/context/ToastContext.tsx
 
 src/components/CameraModal.tsx
@@ -255,10 +245,6 @@ src/components/fallbacks/ServerFailureNotice.tsx
 → src/services/firebaseSyncService.ts
 → src/context/AuthContext.tsx
 
-src/components/ui/AnimationShowcaseStudio.tsx
-→ src/components/ui/LoadingButton.tsx
-→ src/components/ui/LogoLeashRunFlowTransition.tsx
-
 src/context/AuthContext.tsx
 → src/types/index.ts
 → src/services/authService.ts
@@ -285,7 +271,6 @@ src/pages/AdminDashboardPage.tsx
 → src/services/storageService.ts
 → src/services/storageBucketService.ts
 → src/components/StatusBadge.tsx
-→ src/components/AdminUserProximityMap.tsx
 → src/components/admin/AdminShortcuts.tsx
 → src/components/ui/LoadingButton.tsx
 → src/types/index.ts
@@ -293,6 +278,24 @@ src/pages/AdminDashboardPage.tsx
 → src/utils/shareHelper.ts
 → src/utils/confettiHelper.ts
 → src/utils/phoneValidator.ts
+
+src/pages/AdoptionDetailsPage.tsx
+→ src/context/AuthContext.tsx
+→ src/context/ToastContext.tsx
+→ src/services/storageService.ts
+→ src/services/storageBucketService.ts
+→ src/services/locationService.ts
+→ src/services/flyerExtractionService.ts
+→ src/utils/imageCompressor.ts
+→ src/data/dogBreeds.ts
+→ src/utils/breedAssetHelper.tsx
+→ src/components/ui/back-button.tsx
+→ src/components/PetProfileSelector.tsx
+→ src/components/AdoptionShareModal.tsx
+→ src/components/PermissionRationaleModal.tsx
+→ src/hooks/useLocationDetection.ts
+→ src/services/adoptionApiService.ts
+→ src/types/index.ts
 
 src/pages/CapturePetPage.tsx
 → src/context/AuthContext.tsx
@@ -434,6 +437,8 @@ src/pages/PetStatus.tsx
 → src/components/fallbacks/EmptyState.tsx
 → src/components/SuggestionWidget.tsx
 → src/utils/geolocationHelper.ts
+→ src/components/AdoptionShareModal.tsx
+→ src/utils/adoptionCardHelper.ts
 
 src/pages/PrivacyPolicyPage.tsx
 → src/data/legal/legalContent.ts
@@ -444,6 +449,7 @@ src/pages/RegisteredPet.tsx
 → src/utils/dogPhotoHelper.ts
 → src/components/ui/back-button.tsx
 → src/components/ui/VillageDogTransition.tsx
+→ src/components/AdoptionShareModal.tsx
 
 src/pages/ReportWizardPage.tsx
 → src/context/AuthContext.tsx
@@ -457,6 +463,12 @@ src/pages/ReportWizardPage.tsx
 src/pages/ShortcutsPage.tsx
 → src/components/admin/AdminShortcuts.tsx
 
+src/services/adoptionApiService.ts
+→ src/types/index.ts
+→ src/utils/privacyUtils.ts
+→ src/services/storageService.ts
+→ src/services/firebaseSyncService.ts
+
 src/services/authService.ts
 → src/types/index.ts
 → src/services/firebaseConfig.ts
@@ -468,6 +480,12 @@ src/services/firebaseSyncService.ts
 → src/services/storageBucketService.ts
 → src/types/index.ts
 → src/utils/dogPhotoHelper.ts
+
+src/services/flyerExtractionService.ts
+→ src/types/index.ts
+→ src/data/dogBreeds.ts
+→ src/services/locationService.ts
+→ src/services/adoptionApiService.ts
 
 src/services/locationService.ts
 → src/types/index.ts
@@ -489,6 +507,10 @@ src/services/storageService.ts
 → src/utils/indicTransliteration.ts
 → src/utils/phoneValidator.ts
 
+src/utils/adoptionCardHelper.ts
+→ src/types/index.ts
+→ src/utils/shareHelper.ts
+
 src/utils/boundaryLookup.ts
 → src/services/locationService.ts
 
@@ -505,6 +527,7 @@ src/utils/geoData.ts
 src/utils/geolocationHelper.ts
 → src/utils/boundaryLookup.ts
 → src/utils/indicTransliteration.ts
+→ src/services/locationService.ts
 
 src/utils/locationMatchHelper.ts
 → src/types/index.ts
@@ -526,6 +549,8 @@ src/utils/shareHelper.ts
 - scripts/unit/firebase_sync.test.mjs — test
 - scripts/unit/firebase-sync.test.mjs — test
 - scripts/unit/geolocation.test.mjs — test
+- scripts/unit/location_detection.test.mjs — test
+- scripts/unit/location_matching.test.mjs — test
 - scripts/unit/location_regressions.test.mjs — test
 - scripts/unit/media_client.test.mjs — test
 - scripts/unit/media_functions.test.mjs — test
@@ -536,14 +561,15 @@ src/utils/shareHelper.ts
 - scripts/unit/storage_recovery.test.mjs — test
 - scripts/unit/storage-recovery.test.mjs — test
 - src/hooks/useCrashSafeDraft.ts — hook
-- src/hooks/useLocationDetection.ts — hook *(changed)*
+- src/hooks/useLocationDetection.ts — hook
 - src/hooks/useOnlineStatus.ts — hook
+- src/utils/adoptionCardHelper.ts — utility
 - src/utils/boundaryLookup.ts — utility
 - src/utils/breedAssetHelper.tsx — utility
 - src/utils/confettiHelper.ts — utility
 - src/utils/dogPhotoHelper.ts — utility
 - src/utils/geoData.ts — utility
-- src/utils/geolocationHelper.ts — utility *(changed)*
+- src/utils/geolocationHelper.ts — utility
 - src/utils/imageCompressor.ts — utility
 - src/utils/indicTransliteration.ts — utility
 - src/utils/locationMatchHelper.ts — utility
@@ -646,12 +672,20 @@ src/utils/shareHelper.ts
 - android/app/src/main/assets/public/assets/755-Gme_wl79.js — route
 - android/app/src/main/assets/public/assets/790-C7om_uC-.js — route
 - android/app/src/main/assets/public/assets/791-BzvkFCJZ.js — route
-- android/app/src/main/assets/public/assets/index-CR8f12aF.js — route
-- android/app/src/main/assets/public/assets/web-_Z_MCMfk.js — route
-- android/app/src/main/assets/public/assets/web-BeO7ITsa.js — route
-- android/app/src/main/assets/public/assets/web-BfaJ3rwf.js — route
-- android/app/src/main/assets/public/assets/web-CspeFOjZ.js — route
+- android/app/src/main/assets/public/assets/index-m67dAHFL.js — route
+- android/app/src/main/assets/public/assets/index-Y9Cr4wpZ.js — route
+- android/app/src/main/assets/public/assets/web-BtHkEhAv.js — route
+- android/app/src/main/assets/public/assets/web-C91NeWtg.js — route
+- android/app/src/main/assets/public/assets/web-Chtq_lFu.js — route
+- android/app/src/main/assets/public/assets/web-DaPkmQuh.js — route
+- android/app/src/main/assets/public/assets/web-DnGzK-Xp.js — route
+- android/app/src/main/assets/public/assets/web-DrSO2dtB.js — route
+- android/app/src/main/assets/public/assets/web-DsghdefU.js — route
+- android/app/src/main/assets/public/assets/web-DZ1xsfMA.js — route
+- android/app/src/main/assets/public/cordova_plugins.js — route
+- android/app/src/main/assets/public/cordova.js — route
 - src/pages/AdminDashboardPage.tsx — route
+- src/pages/AdoptionDetailsPage.tsx — route
 - src/pages/CapturePetPage.tsx — route
 - src/pages/ConsentPage.tsx — route
 - src/pages/DiscoveryPage.tsx — route
@@ -659,7 +693,7 @@ src/utils/shareHelper.ts
 - src/pages/EmailAuthPage.tsx — route
 - src/pages/GuestSightingPage.tsx — route
 - src/pages/HomePage.tsx — route
-- src/pages/Location.tsx — route *(changed)*
+- src/pages/Location.tsx — route
 - src/pages/OwnerOnboardingPage.tsx — route
 - src/pages/OwnerProfile.tsx — route
 - src/pages/PetDetails.tsx — route
@@ -672,6 +706,7 @@ src/utils/shareHelper.ts
 - src/App.tsx — component
 - src/components/admin/AdminShortcuts.tsx — component
 - src/components/AdminUserProximityMap.tsx — component
+- src/components/AdoptionShareModal.tsx — component
 - src/components/CameraModal.tsx — component
 - src/components/DogAwayFromHomeAnimation.tsx — component
 - src/components/DogCard.tsx — component
@@ -689,7 +724,7 @@ src/utils/shareHelper.ts
 - src/components/ImageUploader.tsx — component
 - src/components/LaunchTributeOverlay.tsx — component
 - src/components/LegalModal.tsx — component
-- src/components/LocationPicker.tsx — component *(changed)*
+- src/components/LocationPicker.tsx — component
 - src/components/MissingPetReportModal.tsx — component
 - src/components/Navbar.tsx — component
 - src/components/NetworkResilience.tsx — component
@@ -703,7 +738,6 @@ src/utils/shareHelper.ts
 - src/components/StatusBadge.tsx — component
 - src/components/SuggestionWidget.tsx — component
 - src/components/ui/align-justify-icon.tsx — component
-- src/components/ui/AnimationShowcaseStudio.tsx — component
 - src/components/ui/back-button.tsx — component
 - src/components/ui/button.tsx — component
 - src/components/ui/demo.tsx — component
@@ -716,13 +750,15 @@ src/utils/shareHelper.ts
 - src/context/ToastContext.tsx — component
 - src/main.tsx — component
 - src/lib/utils.ts — service
+- src/services/adoptionApiService.ts — service
 - src/services/authService.ts — service
 - src/services/consentService.ts — service
 - src/services/firebaseConfig.ts — service
 - src/services/firebaseSyncService.ts — service
+- src/services/flyerExtractionService.ts — service
 - src/services/geoBlockService.ts — service
-- src/services/locationService.ts — service *(changed)*
-- src/services/nativeSettingsService.ts — service *(changed)*
+- src/services/locationService.ts — service
+- src/services/nativeSettingsService.ts — service
 - src/services/seedData.ts — service
 - src/services/storageBucketService.ts — service
 - src/services/storageService.ts — service
@@ -732,9 +768,9 @@ src/utils/shareHelper.ts
 
 ## All Scanned Files
 
-Total: 345 JS/TS files scanned.
+Total: 348 JS/TS files scanned.
 
-### 🛣️ Route (118)
+### 🛣️ Route (126)
 
 - android/app/src/main/assets/public/assets/28_mandals-CVEUtnws.js
 - android/app/src/main/assets/public/assets/29_mandals-Dqsb_zjr.js
@@ -831,12 +867,20 @@ Total: 345 JS/TS files scanned.
 - android/app/src/main/assets/public/assets/755-Gme_wl79.js
 - android/app/src/main/assets/public/assets/790-C7om_uC-.js
 - android/app/src/main/assets/public/assets/791-BzvkFCJZ.js
-- android/app/src/main/assets/public/assets/index-CR8f12aF.js
-- android/app/src/main/assets/public/assets/web-_Z_MCMfk.js
-- android/app/src/main/assets/public/assets/web-BeO7ITsa.js
-- android/app/src/main/assets/public/assets/web-BfaJ3rwf.js
-- android/app/src/main/assets/public/assets/web-CspeFOjZ.js
+- android/app/src/main/assets/public/assets/index-m67dAHFL.js
+- android/app/src/main/assets/public/assets/index-Y9Cr4wpZ.js
+- android/app/src/main/assets/public/assets/web-BtHkEhAv.js
+- android/app/src/main/assets/public/assets/web-C91NeWtg.js
+- android/app/src/main/assets/public/assets/web-Chtq_lFu.js
+- android/app/src/main/assets/public/assets/web-DaPkmQuh.js
+- android/app/src/main/assets/public/assets/web-DnGzK-Xp.js
+- android/app/src/main/assets/public/assets/web-DrSO2dtB.js
+- android/app/src/main/assets/public/assets/web-DsghdefU.js
+- android/app/src/main/assets/public/assets/web-DZ1xsfMA.js
+- android/app/src/main/assets/public/cordova_plugins.js
+- android/app/src/main/assets/public/cordova.js
 - src/pages/AdminDashboardPage.tsx
+- src/pages/AdoptionDetailsPage.tsx
 - src/pages/CapturePetPage.tsx
 - src/pages/ConsentPage.tsx
 - src/pages/DiscoveryPage.tsx
@@ -844,7 +888,7 @@ Total: 345 JS/TS files scanned.
 - src/pages/EmailAuthPage.tsx
 - src/pages/GuestSightingPage.tsx
 - src/pages/HomePage.tsx
-- src/pages/Location.tsx *(changed)*
+- src/pages/Location.tsx
 - src/pages/OwnerOnboardingPage.tsx
 - src/pages/OwnerProfile.tsx
 - src/pages/PetDetails.tsx
@@ -860,6 +904,7 @@ Total: 345 JS/TS files scanned.
 - src/App.tsx
 - src/components/admin/AdminShortcuts.tsx
 - src/components/AdminUserProximityMap.tsx
+- src/components/AdoptionShareModal.tsx
 - src/components/CameraModal.tsx
 - src/components/DogAwayFromHomeAnimation.tsx
 - src/components/DogCard.tsx
@@ -877,7 +922,7 @@ Total: 345 JS/TS files scanned.
 - src/components/ImageUploader.tsx
 - src/components/LaunchTributeOverlay.tsx
 - src/components/LegalModal.tsx
-- src/components/LocationPicker.tsx *(changed)*
+- src/components/LocationPicker.tsx
 - src/components/MissingPetReportModal.tsx
 - src/components/Navbar.tsx
 - src/components/NetworkResilience.tsx
@@ -891,7 +936,6 @@ Total: 345 JS/TS files scanned.
 - src/components/StatusBadge.tsx
 - src/components/SuggestionWidget.tsx
 - src/components/ui/align-justify-icon.tsx
-- src/components/ui/AnimationShowcaseStudio.tsx
 - src/components/ui/back-button.tsx
 - src/components/ui/button.tsx
 - src/components/ui/demo.tsx
@@ -904,16 +948,18 @@ Total: 345 JS/TS files scanned.
 - src/context/ToastContext.tsx
 - src/main.tsx
 
-### ⚙️ Service (11)
+### ⚙️ Service (13)
 
 - src/lib/utils.ts
+- src/services/adoptionApiService.ts
 - src/services/authService.ts
 - src/services/consentService.ts
 - src/services/firebaseConfig.ts
 - src/services/firebaseSyncService.ts
+- src/services/flyerExtractionService.ts
 - src/services/geoBlockService.ts
-- src/services/locationService.ts *(changed)*
-- src/services/nativeSettingsService.ts *(changed)*
+- src/services/locationService.ts
+- src/services/nativeSettingsService.ts
 - src/services/seedData.ts
 - src/services/storageBucketService.ts
 - src/services/storageService.ts
@@ -927,11 +973,11 @@ Total: 345 JS/TS files scanned.
 
 - vite.config.ts
 
-### 📄 Unknown (135)
+### 📄 Unknown (125)
 
 - .github/workflows/deploy.yml
 - .tokencap/constitution/api-contracts.yaml
-- .tokencap/constitution/constitution.yaml *(changed)*
+- .tokencap/constitution/constitution.yaml
 - .tokencap/constitution/schema-invariants.yaml
 - capacitor.config.ts
 - cleanup_cloudinary.js
@@ -990,6 +1036,7 @@ Total: 345 JS/TS files scanned.
 - scratch/test_worker_destroy.mjs
 - scratch/verify_dashboard_feedback_button.mjs
 - scratch/verify_dog_image.cjs
+- scratch/verify_flow.mjs
 - scratch/verify_inauguration_and_consent.mjs
 - scratch/verify_integrity.cjs
 - scratch/verify_rate_app_flow.mjs
@@ -1001,49 +1048,36 @@ Total: 345 JS/TS files scanned.
 - scripts/capture_exact_checkpoints.mjs
 - scripts/capture_logo_flow.mjs
 - scripts/capture_playstore_screenshots.js
-- scripts/check_btn_state.mjs *(changed)*
-- scripts/check_webview_state.mjs *(changed)*
 - scripts/cloudinary_delete_all_images.mjs
-- scripts/debug_runtime.mjs *(changed)*
 - scripts/execute_onboarding_and_alert_flows.mjs
 - scripts/generate_all_docs_pdfs.mjs
-- scripts/get_logs.mjs *(changed)*
-- scripts/inspect_onclick.mjs *(changed)*
-- scripts/monitor_detection.mjs *(changed)*
 - scripts/notify_testers.mjs
 - scripts/qa_lib.mjs
 - scripts/release_regression_verify.mjs
 - scripts/run_all_qa_checkpoints.mjs
 - scripts/run_complete_qa.mjs
 - scripts/run_continuous_onboarding.mjs
-- scripts/step_test.mjs *(changed)*
+- scripts/send_tester_update_emails.mjs *(changed)*
 - scripts/test_admin_security_guard.mjs
 - scripts/test_all_components_flow.mjs
-- scripts/test_apis.mjs *(changed)*
 - scripts/test_auth_consent_flow.mjs
 - scripts/test_browser_autodetect.mjs
 - scripts/test_capture_pet_revert.mjs
-- scripts/test_chunk.mjs *(changed)*
 - scripts/test_component_transitions.mjs
 - scripts/test_dedup_and_photo_update.mjs
-- scripts/test_detect_cdp.mjs *(changed)*
-- scripts/test_device_settings.mjs *(changed)*
 - scripts/test_fast_capture.mjs
 - scripts/test_feedback_component.mjs
-- scripts/test_geo_in_webview.mjs *(changed)*
 - scripts/test_hard_reset_and_cloudinary_removal.mjs
 - scripts/test_interstitial_transition.mjs
 - scripts/test_location_accuracy.mjs
 - scripts/test_location_back_and_pet_choice_flow.mjs
+- scripts/test_location_cards.mjs
 - scripts/test_location_flow.mjs
 - scripts/test_mobile_interactions.mjs
-- scripts/test_nominatim.mjs *(changed)*
 - scripts/test_osm_language.mjs
-- scripts/test_plugins.mjs *(changed)*
 - scripts/test_responsive.mjs
 - scripts/test_table_launch_transition.mjs
 - scripts/test_user_scenarios_full.mjs
-- scripts/trigger_and_listen.mjs *(changed)*
 - scripts/unit/test_harness.mjs
 - scripts/unit/test-support.mjs
 - scripts/validate_firebase_env.mjs
@@ -1057,6 +1091,8 @@ Total: 345 JS/TS files scanned.
 - scripts/verify_resilience.mjs
 - scripts/verify_sidebar_navigation.mjs
 - scripts/visual_qa_runner.mjs
+- server/adoptionApiServer.d.ts
+- server/adoptionApiServer.js
 - src/data/dogBreeds.ts
 - src/data/legal/legalContent.ts
 - src/types/geojson.d.ts

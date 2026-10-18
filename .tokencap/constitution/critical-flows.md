@@ -30,4 +30,4 @@
 
 > **What breaks:** Users stop receiving transactional emails. Webhooks fail silently. Integrations break.
 
-*Files:* `scratch/send_tester_emails.mjs`, `src/pages/EmailAuthPage.tsx`
+*Files:* `scratch/send_tester_emails.mjs`, `scripts/send_tester_update_emails.mjs`, `src/pages/EmailAuthPage.tsx`

@@ -26987,64 +26987,226 @@ canvas {
 .dashboard-2x2-status-grid {
   display: grid !important;
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: clamp(0.65rem, 2.5vw, 1rem) !important;
+  gap: clamp(0.6rem, 2.8vw, 1rem) !important;
   width: 100% !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-filter-btn {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  min-height: 142px !important;
+  padding: 0.9rem 0.85rem !important;
+  border-radius: clamp(14px, 3.8vw, 20px) !important;
+  box-sizing: border-box !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-card-top {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  width: 100% !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-card-icon-badge {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 11px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-card-icon-badge svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+/* Purge numbers and tickmarks from status cards */
+.dashboard-status-count-pill,
+.dashboard-2x2-status-grid .dashboard-status-count-pill {
+  display: none !important;
+}
+
+.dashboard-status-select-mark,
+.dashboard-2x2-status-grid .dashboard-status-select-mark,
+.dashboard-2x2-status-grid .dashboard-status-filter-btn.active .dashboard-status-select-mark {
+  display: none !important;
+}
+
+/* Base card state: NO glow when unclicked/inactive */
+.dashboard-2x2-status-grid .dashboard-status-filter-btn,
+.dashboard-status-filter-btn {
+  box-shadow: none !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-filter-btn:not(.active),
+.dashboard-status-filter-btn:not(.active) {
+  box-shadow: none !important;
+}
+
+/* Card-color matching glows: ACTIVE ONLY WHEN CLICKED */
+.dashboard-2x2-status-grid .dashboard-status-filter-btn.sighting-filter.active,
+.dashboard-status-filter-btn.sighting-filter.active {
+  border-color: #FF7900 !important;
+  box-shadow: 0 0 28px rgba(255, 121, 0, 0.8), 0 0 60px rgba(255, 121, 0, 0.45), inset 0 0 16px rgba(255, 121, 0, 0.25) !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-filter-btn.adoption-filter.active,
+.dashboard-status-filter-btn.adoption-filter.active {
+  border-color: #EC4899 !important;
+  box-shadow: 0 0 28px rgba(236, 72, 153, 0.8), 0 0 60px rgba(236, 72, 153, 0.45), inset 0 0 16px rgba(236, 72, 153, 0.25) !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-filter-btn.safe-filter.active,
+.dashboard-status-filter-btn.safe-filter.active {
+  border-color: #22C55E !important;
+  box-shadow: 0 0 28px rgba(34, 197, 94, 0.8), 0 0 60px rgba(34, 197, 94, 0.45), inset 0 0 16px rgba(34, 197, 94, 0.25) !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-filter-btn.missing-filter.active,
+.dashboard-status-filter-btn.missing-filter.active {
+  border-color: #EF4444 !important;
+  box-shadow: 0 0 28px rgba(239, 68, 68, 0.8), 0 0 60px rgba(239, 68, 68, 0.45), inset 0 0 16px rgba(239, 68, 68, 0.25) !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-card-copy {
+  margin: 0.45rem 0 0.55rem 0 !important;
+  width: 100% !important;
+}
+
+.dashboard-2x2-status-grid .dashboard-status-card-copy strong {
+  display: block !important;
+  font-size: clamp(1rem, 3.8vw, 1.25rem) !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.01em !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+.dashboard-status-card-bottom-action {
+  width: 100% !important;
+  margin-top: auto !important;
+}
+
+.dashboard-card-action-btn {
+  width: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 0.45rem 0.6rem !important;
+  border-radius: 10px !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.82rem) !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+  transition: all 160ms ease !important;
+  cursor: pointer !important;
+  border: 1px solid transparent !important;
+}
+
+.dashboard-card-action-btn.sighting-action-btn {
+  background: rgba(255, 121, 0, 0.22) !important;
+  border-color: rgba(255, 121, 0, 0.55) !important;
+  color: #FF9432 !important;
+}
+
+.dashboard-card-action-btn.adoption-action-btn {
+  background: rgba(236, 72, 153, 0.22) !important;
+  border-color: rgba(244, 114, 182, 0.55) !important;
+  color: #FCE7F3 !important;
+}
+
+.dashboard-card-action-btn.safe-action-btn {
+  background: rgba(34, 197, 94, 0.22) !important;
+  border-color: rgba(74, 222, 128, 0.55) !important;
+  color: #86EFAC !important;
+}
+
+.dashboard-card-action-btn.missing-action-btn {
+  background: rgba(239, 68, 68, 0.22) !important;
+  border-color: rgba(248, 113, 113, 0.55) !important;
+  color: #FCA5A5 !important;
+}
+
+.dashboard-status-filter-btn:hover .dashboard-card-action-btn,
+.dashboard-status-filter-btn:active .dashboard-card-action-btn {
+  transform: translateY(-1px) !important;
+  filter: brightness(1.1) !important;
 }
 
 @media (max-width: 600px) {
   .dashboard-2x2-status-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 0.65rem !important;
+    gap: 0.55rem !important;
   }
 
   .dashboard-2x2-status-grid .dashboard-status-filter-btn {
-    min-height: 148px !important;
-    padding: 0.85rem 0.75rem !important;
+    min-height: 134px !important;
+    padding: 0.75rem 0.65rem !important;
   }
 
   .dashboard-2x2-status-grid .dashboard-status-card-icon-badge {
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 10px !important;
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9px !important;
   }
 
   .dashboard-2x2-status-grid .dashboard-status-card-icon-badge svg {
-    width: 18px !important;
-    height: 18px !important;
-  }
-
-  .dashboard-2x2-status-grid .dashboard-status-card-top-meta {
-    margin-right: 1.8rem !important;
-  }
-
-  .dashboard-2x2-status-grid .dashboard-status-card-label {
-    font-size: 0.62rem !important;
-  }
-
-  .dashboard-2x2-status-grid .dashboard-status-count-pill {
-    font-size: 0.62rem !important;
-    padding: 1px 5px !important;
+    width: 17px !important;
+    height: 17px !important;
   }
 
   .dashboard-2x2-status-grid .dashboard-status-select-mark {
-    width: 28px !important;
-    height: 28px !important;
-    top: 0.6rem !important;
-    right: 0.6rem !important;
+    top: 0.65rem !important;
+    right: 0.65rem !important;
+    width: 22px !important;
+    height: 22px !important;
   }
 
-  .dashboard-2x2-status-grid .dashboard-status-select-mark::after {
-    width: 8px !important;
-    height: 8px !important;
+  .dashboard-2x2-status-grid .dashboard-status-select-mark svg {
+    width: 13px !important;
+    height: 13px !important;
   }
 
   .dashboard-2x2-status-grid .dashboard-status-card-copy strong {
-    font-size: 0.95rem !important;
+    font-size: clamp(0.92rem, 3.8vw, 1.05rem) !important;
   }
 
-  .dashboard-2x2-status-grid .dashboard-status-card-copy span {
-    font-size: 0.72rem !important;
-    line-height: 1.25 !important;
+  .dashboard-card-action-btn {
+    padding: 0.38rem 0.45rem !important;
+    font-size: 0.7rem !important;
+    gap: 3px !important;
+  }
+}
+
+@media (max-width: 370px) {
+  .dashboard-2x2-status-grid {
+    gap: 0.45rem !important;
+  }
+
+  .dashboard-2x2-status-grid .dashboard-status-filter-btn {
+    min-height: 126px !important;
+    padding: 0.65rem 0.55rem !important;
+  }
+
+  .dashboard-2x2-status-grid .dashboard-status-card-copy strong {
+    font-size: 0.88rem !important;
+  }
+
+  .dashboard-card-action-btn {
+    font-size: 0.66rem !important;
+    padding: 0.32rem 0.35rem !important;
   }
 }
 
@@ -27180,261 +27342,845 @@ canvas {
 /* ==========================================================================
    Adoption Details Modal - Left Column & Wasted Space Elimination
    ========================================================================== */
+/* ==========================================================================
+   Adoption Details Modal - Simplified Clean View (Owner / Location Profile Style)
+   ========================================================================== */
 .dashboard-adoption-detail-modal {
-  width: min(1040px, calc(100vw - 1.5rem)) !important;
-  max-height: calc(100vh - 2rem) !important;
-  display: grid !important;
-  grid-template-columns: minmax(320px, 0.95fr) minmax(340px, 1.05fr) !important;
-  gap: clamp(1rem, 2.5vw, 1.5rem) !important;
-  align-items: stretch !important;
+  width: min(540px, calc(100vw - 1.25rem)) !important;
+  max-width: 540px !important;
+  max-height: min(92vh, 850px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.85rem !important;
+  overflow-y: auto !important;
+  padding: clamp(1.15rem, 3vw, 1.5rem) !important;
+  border-radius: 26px !important;
+  border: 1.5px solid rgba(244, 114, 182, 0.75) !important;
+  background: linear-gradient(155deg,
+      rgba(42, 18, 34, 0.98) 0%,
+      rgba(28, 16, 26, 0.98) 28%,
+      rgba(18, 14, 20, 0.99) 65%,
+      rgba(12, 10, 14, 1) 100%) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  /* Multi-layered shiny pink outer glow & polished rim matching owner profile style */
+  box-shadow:
+    0 0 60px -4px rgba(236, 72, 153, 0.50),
+    0 0 26px 1px rgba(236, 72, 153, 0.35),
+    inset 0 2px 0 rgba(255, 182, 218, 0.75),
+    inset 0 0 24px rgba(236, 72, 153, 0.12),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.6),
+    0 24px 64px rgba(0, 0, 0, 0.85) !important;
 }
 
-@media (max-width: 768px) {
+.dashboard-adoption-detail-modal .adoption-poster-card-element {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 640px) {
   .dashboard-adoption-detail-modal {
-    grid-template-columns: 1fr !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 1rem !important;
+    width: calc(100vw - 1rem) !important;
+    max-height: 94vh !important;
+    padding: 0.9rem !important;
+    gap: 0.75rem !important;
+    border-radius: 22px !important;
   }
 }
 
-.dashboard-adoption-left-col {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-  height: 100%;
-  min-height: 100%;
+.dashboard-adoption-top-split {
+  display: grid !important;
+  grid-template-columns: minmax(190px, 240px) 1fr !important;
+  gap: 1.25rem !important;
+  align-items: start !important;
 }
 
-.dashboard-adoption-media-card {
+@media (max-width: 640px) {
+  .dashboard-adoption-top-split {
+    grid-template-columns: 1fr !important;
+    gap: 0.9rem !important;
+  }
+}
+
+.dashboard-adoption-media-card.clean-image-view {
   position: relative;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   background: #0B0C0E;
-  border: 1px solid rgba(244, 114, 182, 0.28);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  border: 1.5px solid rgba(244, 114, 182, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 220px;
+  width: 100%;
+  height: 250px;
 }
 
-.dashboard-adoption-photo {
+@media (max-width: 640px) {
+  .dashboard-adoption-media-card.clean-image-view {
+    height: 220px;
+    max-height: 240px;
+  }
+}
+
+.dashboard-adoption-photo.clean-dog-photo {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 380px;
+  height: 100%;
   object-fit: contain;
-  object-position: center;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 14px;
 }
 
-.dashboard-adoption-media-badges {
-  position: absolute;
-  top: 10px;
-  left: 10px;
+.dashboard-adoption-details-side {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  z-index: 2;
-  pointer-events: none;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.dashboard-adoption-badge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #EC4899, #BE185D);
-  color: #FFFFFF;
-  font-size: 0.74rem;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.4);
+.dashboard-adoption-contact-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.85rem;
 }
 
-.dashboard-adoption-flyer-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(8px);
-  color: #FCE7F3;
-  font-size: 0.72rem;
-  font-weight: 600;
+.adoption-call-btn:hover {
+  background: #059669 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45) !important;
 }
 
-.dashboard-adoption-media-zoom-btn {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  display: inline-flex;
+.adoption-whatsapp-btn:hover {
+  background: #1da851 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(37, 211, 102, 0.45) !important;
+}
+
+.adoption-delete-listing-btn:hover {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border-color: rgba(248, 113, 113, 0.8) !important;
+  color: #FEE2E2 !important;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   DEDICATED ADOPTION PET IMAGE COMPONENT (CLEAN MANUAL FLOW)
+   ========================================================================== */
+
+.adoption-dedicated-image-card {
+  position: relative;
+  width: 100%;
+  margin-bottom: 1.25rem;
+  border-radius: clamp(14px, 3.8vw, 18px);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(244, 114, 182, 0.25);
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adoption-dedicated-image-card:hover {
+  border-color: rgba(244, 114, 182, 0.45);
+  box-shadow: 0 4px 20px rgba(236, 72, 153, 0.12);
+}
+
+/* Empty Dropzone State */
+.adoption-image-upload-dropzone {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.78);
-  border: 1px solid rgba(244, 114, 182, 0.45);
-  backdrop-filter: blur(8px);
-  color: #FCE7F3;
-  font-size: 0.76rem;
-  font-weight: 600;
+  text-align: center;
+  padding: clamp(1.4rem, 4vw, 2rem) 1.2rem;
   cursor: pointer;
-  transition: all 180ms ease;
-  z-index: 3;
+  border: 1.5px dashed rgba(244, 114, 182, 0.5);
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 30%, rgba(236, 72, 153, 0.08), transparent 70%);
+  transition: all 0.2s ease;
 }
 
-.dashboard-adoption-media-zoom-btn:hover {
-  background: rgba(236, 72, 153, 0.9);
+.adoption-image-upload-dropzone:hover {
+  background: radial-gradient(circle at 50% 30%, rgba(236, 72, 153, 0.14), transparent 70%);
+  border-color: #F472B6;
+}
+
+.adoption-image-icon-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(190, 24, 93, 0.35));
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #F472B6;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
+}
+
+.adoption-image-upload-title {
+  margin: 0 0 0.35rem 0;
+  font-size: clamp(1rem, 3.5vw, 1.15rem);
+  font-weight: 700;
   color: #FFFFFF;
-  border-color: #EC4899;
-  transform: scale(1.03);
 }
 
-.dashboard-adoption-guidelines-card {
-  flex: 1;
+.adoption-image-upload-desc {
+  margin: 0 0 1.15rem 0;
+  font-size: clamp(0.78rem, 2.7vw, 0.86rem);
+  color: #CBD5E1;
+  max-width: 340px;
+  line-height: 1.45;
+}
+
+.adoption-image-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.adoption-image-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0.65rem 1.35rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+  white-space: nowrap;
+}
+
+.adoption-image-btn.primary {
+  background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%);
+  color: #FFFFFF;
+  border: none;
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.45);
+}
+
+.adoption-image-btn.primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 20px rgba(236, 72, 153, 0.6);
+}
+
+.adoption-image-btn.secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #F1F5F9;
+}
+
+.adoption-image-btn.secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-1px);
+}
+
+/* Dedicated Image Preview in UI */
+.adoption-image-preview-wrapper {
+  padding: 0.85rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  padding: 1rem;
-  border-radius: 18px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.035), rgba(236, 72, 153, 0.08));
-  border: 1px solid rgba(244, 114, 182, 0.25);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  background: rgba(15, 17, 23, 0.75);
 }
 
-.dashboard-adoption-guidelines-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.88rem;
-  color: #FFFFFF;
-  font-weight: 700;
-}
-
-.dashboard-adoption-facts-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.5rem;
-}
-
-.dashboard-adoption-fact-item {
-  padding: 0.5rem 0.65rem;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dashboard-adoption-fact-item .fact-label {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #9CA3AF;
-  font-weight: 600;
-}
-
-.dashboard-adoption-fact-item .fact-value {
-  font-size: 0.82rem;
-  font-weight: 700;
-  white-space: nowrap;
+.adoption-image-preview-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(200px, 48vw, 280px);
+  border-radius: 14px;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dashboard-adoption-steps-box {
-  padding: 0.65rem 0.8rem;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.32);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.dashboard-adoption-steps-box .steps-title {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: #F472B6;
-  margin-bottom: 0.45rem;
-}
-
-.adoption-steps-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.adoption-steps-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  font-size: 0.78rem;
-  color: #D1D5DB;
-  line-height: 1.35;
-}
-
-.adoption-steps-list .step-num {
-  flex-shrink: 0;
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  background: rgba(236, 72, 153, 0.25);
-  color: #F472B6;
-  border: 1px solid rgba(236, 72, 153, 0.5);
-  font-size: 0.68rem;
-  font-weight: 700;
+  background: #000000;
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 1px;
 }
 
-.dashboard-adoption-share-callout {
-  margin-top: auto;
-  padding: 0.65rem 0.75rem;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(139, 92, 246, 0.12));
-  border: 1px dashed rgba(244, 114, 182, 0.4);
-  text-align: center;
-}
-
-.dashboard-adoption-share-callout p {
-  margin: 0 0 0.5rem;
-  font-size: 0.76rem;
-  color: #FBCFE8;
-  line-height: 1.35;
-}
-
-.dashboard-adoption-quick-share-btn {
+.adoption-image-preview-img {
   width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.25s ease;
+}
+
+.adoption-image-preview-frame:hover .adoption-image-preview-img {
+  transform: scale(1.02);
+}
+
+.adoption-image-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 65%, rgba(0, 0, 0, 0.8) 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0.75rem;
+  pointer-events: none;
+}
+
+.adoption-image-view-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Image Toolbar - Centered & Responsive */
+.adoption-image-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 0.6rem;
+}
+
+.adoption-image-buttons-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.adoption-toolbar-btn {
+  flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0.55rem 0.8rem;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #EC4899, #BE185D);
-  color: #FFFFFF;
-  font-size: 0.8rem;
+  min-height: 42px;
+  padding: 0.5rem 0.85rem;
+  border-radius: 12px;
+  font-size: clamp(0.8rem, 2.5vw, 0.88rem);
   font-weight: 700;
-  border: none;
   cursor: pointer;
-  transition: transform 140ms ease, box-shadow 140ms ease;
-  box-shadow: 0 3px 12px rgba(236, 72, 153, 0.35);
+  transition: all 0.18s ease;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  touch-action: manipulation;
 }
 
-.dashboard-adoption-quick-share-btn:hover {
+.adoption-toolbar-btn.view-btn {
+  background: rgba(236, 72, 153, 0.2);
+  border-color: rgba(244, 114, 182, 0.5);
+  color: #FCE7F3;
+}
+
+.adoption-toolbar-btn.view-btn:hover {
+  background: #EC4899;
+  color: #FFFFFF;
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.5);
+}
+
+.adoption-toolbar-btn.change-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #E2E8F0;
+}
+
+.adoption-toolbar-btn.change-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.adoption-toolbar-btn.remove-btn {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #F87171;
+}
+
+.adoption-toolbar-btn.remove-btn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #FCA5A5;
+}
+
+@media (max-width: 420px) {
+  .adoption-image-buttons-group {
+    gap: 0.45rem;
+  }
+
+  .adoption-toolbar-btn {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.76rem;
+    min-height: 40px;
+    gap: 4px;
+  }
+}
+
+/* ==========================================================================
+   ADOPTION PINK THEME POPUP MODALS (Text, Medical, Permission)
+   ========================================================================== */
+
+.adoption-pink-theme.pet-text-modal-overlay,
+.pet-text-modal-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  background: rgba(8, 9, 12, 0.82) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+
+.adoption-pink-theme .pet-text-modal-card {
+  margin: auto !important;
+  align-self: center !important;
+  border: 1.5px solid rgba(244, 114, 182, 0.5) !important;
+  box-shadow:
+    0 0 35px -5px rgba(236, 72, 153, 0.38),
+    0 20px 50px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(244, 114, 182, 0.4) !important;
+}
+
+.adoption-pink-theme .pet-text-modal-header button:hover {
+  background: rgba(236, 72, 153, 0.2) !important;
+  border-color: rgba(244, 114, 182, 0.5) !important;
+  color: #F472B6 !important;
+}
+
+.adoption-pink-theme .pet-text-modal-input,
+.adoption-pink-theme .pet-text-modal-textarea {
+  border: 1.5px solid rgba(244, 114, 182, 0.35) !important;
+}
+
+.adoption-pink-theme .pet-text-modal-input:focus,
+.adoption-pink-theme .pet-text-modal-textarea:focus {
+  border-color: #F472B6 !important;
+  box-shadow:
+    0 0 0 3px rgba(236, 72, 153, 0.22),
+    inset 0 2px 4px rgba(0, 0, 0, 0.42) !important;
+  background: #140E16 !important;
+}
+
+.adoption-pink-theme .pet-text-modal-update-btn {
+  background: linear-gradient(135deg, #F472B6 0%, #EC4899 50%, #DB2777 100%) !important;
+  box-shadow: 0 10px 28px rgba(236, 72, 153, 0.35) !important;
+}
+
+.adoption-pink-theme .pet-text-modal-update-btn:hover {
+  background: linear-gradient(135deg, #F687B3 0%, #F472B6 50%, #EC4899 100%) !important;
+  box-shadow: 0 12px 30px rgba(236, 72, 153, 0.48) !important;
+}
+
+/* Permission Rationale Card Pink Theme */
+.permission-rationale-card.theme-pink {
+  border: 1.5px solid rgba(244, 114, 182, 0.55) !important;
+  box-shadow:
+    0 0 54px rgba(236, 72, 153, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    0 24px 64px rgba(0, 0, 0, 0.72) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(236, 72, 153, 0.2), transparent 45%),
+    linear-gradient(155deg, rgba(28, 18, 32, 0.99), rgba(12, 8, 15, 1)) !important;
+}
+
+.permission-rationale-card.theme-pink .permission-rationale-close {
+  background: linear-gradient(135deg, #F472B6, #EC4899) !important;
+  border-color: rgba(244, 114, 182, 0.7) !important;
+  box-shadow:
+    0 0 20px rgba(236, 72, 153, 0.4),
+    0 8px 22px rgba(0, 0, 0, 0.42) !important;
+}
+
+.permission-rationale-card.theme-pink .permission-rationale-close:hover {
+  background: linear-gradient(135deg, #F687B3, #DB2777) !important;
+}
+
+.permission-rationale-card.theme-pink .permission-rationale-icon {
+  color: #F472B6 !important;
+  background: rgba(236, 72, 153, 0.15) !important;
+  border-color: rgba(244, 114, 182, 0.4) !important;
+  box-shadow: 0 0 28px rgba(236, 72, 153, 0.25) !important;
+}
+
+.permission-rationale-card.theme-pink .permission-rationale-btn.primary,
+.permission-rationale-card.theme-pink button.primary {
+  background: linear-gradient(135deg, #F472B6, #EC4899) !important;
+  box-shadow: 0 10px 24px rgba(236, 72, 153, 0.35) !important;
+}
+
+.adoption-image-compressing-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 700;
+  z-index: 10;
+}
+
+/* ==========================================================================
+   ADOPTION IMAGE LIGHTBOX MODAL (PERFECTLY CENTERED FOR MOBILE APPS)
+   ========================================================================== */
+
+.adoption-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000;
+  background: rgba(0, 0, 0, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top, 16px)) 1rem max(1rem, env(safe-area-inset-bottom, 16px));
+  box-sizing: border-box;
+  animation: adoptionLightboxFade 0.2s ease-out;
+}
+
+@keyframes adoptionLightboxFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.adoption-lightbox-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: min(92vw, 430px);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  box-sizing: border-box;
+  animation: adoptionLightboxPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes adoptionLightboxPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.adoption-lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  margin-bottom: 0.75rem;
+  box-sizing: border-box;
+}
+
+.adoption-lightbox-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(0.95rem, 3.5vw, 1.05rem);
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.adoption-lightbox-close-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  touch-action: manipulation;
+  flex-shrink: 0;
+}
+
+.adoption-lightbox-close-circle:hover {
+  background: rgba(236, 72, 153, 0.3);
+  border-color: #F472B6;
+  color: #FFFFFF;
+  transform: scale(1.05);
+}
+
+.adoption-lightbox-image-frame {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(244, 114, 182, 0.55);
+  border-radius: 20px;
+  box-shadow:
+    0 0 35px -5px rgba(236, 72, 153, 0.4),
+    0 20px 50px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(244, 114, 182, 0.4);
+  background: #0B070E;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.adoption-lightbox-img {
+  width: 100%;
+  max-height: min(60vh, 520px);
+  object-fit: contain;
+  display: block;
+}
+
+.adoption-lightbox-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1rem;
+  box-sizing: border-box;
+}
+
+.adoption-lightbox-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0.68rem 1.4rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #EC4899 0%, #BE185D 100%);
+  color: #FFFFFF;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 18px rgba(236, 72, 153, 0.45);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  touch-action: manipulation;
+}
+
+.adoption-lightbox-download-btn:hover {
+  background: linear-gradient(135deg, #F472B6 0%, #EC4899 100%);
+  box-shadow: 0 6px 24px rgba(236, 72, 153, 0.6);
   transform: translateY(-1px);
-  box-shadow: 0 5px 16px rgba(236, 72, 153, 0.5);
 }
 
+.adoption-lightbox-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.68rem 1.4rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  touch-action: manipulation;
+}
 
+.adoption-lightbox-close-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
+}
 
+@media (max-width: 480px) {
+  .adoption-lightbox-img {
+    max-height: min(58vh, 460px);
+  }
+
+  .adoption-lightbox-actions {
+    gap: 0.5rem;
+  }
+
+  .adoption-lightbox-download-btn,
+  .adoption-lightbox-close-btn {
+    padding: 0.62rem 1.1rem;
+    font-size: 0.84rem;
+  }
+}
+
+/* ==========================================================================
+   ADOPTION FORM INPUT BARS & OWNER DETAILS ALIGNMENT
+   ========================================================================== */
+.adoption-step-container .owner-modern-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+}
+
+.adoption-step-container .owner-modern-label {
+  display: flex;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  letter-spacing: -0.01em;
+  user-select: none;
+}
+
+.adoption-modern-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 50px;
+  min-height: 48px;
+  max-height: 52px;
+  background: #101214 !important;
+  border: 1.5px solid #64748B !important;
+  border-radius: 14px !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16), inset 0 2px 4px rgba(0, 0, 0, 0.35) !important;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.adoption-modern-input-wrapper:hover {
+  border-color: #94A3B8 !important;
+  background: #14171C !important;
+}
+
+.adoption-modern-input-wrapper:focus-within {
+  border-color: #EC4899 !important;
+  background: #14171C !important;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.25), inset 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+}
+
+.adoption-modern-input-wrapper:focus-within .owner-input-icon-prefix {
+  color: #F472B6 !important;
+}
+
+.adoption-modern-input-wrapper:focus-within .owner-input-badge-prefix {
+  border-right-color: #EC4899 !important;
+  background: rgba(236, 72, 153, 0.15) !important;
+  color: #F472B6 !important;
+}
+
+.adoption-modern-input-wrapper.input-error,
+.adoption-modern-input-wrapper.input-error:focus-within {
+  border-color: #EF4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25) !important;
+}
+
+.owner-view-details-card.adoption-theme-card {
+  background: rgba(25, 29, 36, 0.75);
+  border: 1px solid rgba(244, 114, 182, 0.22);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), 0 0 25px rgba(236, 72, 153, 0.08);
+}
+
+.owner-view-icon-badge.adoption-pink-badge {
+  background: rgba(236, 72, 153, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.3);
+  color: #F472B6;
+}
+
+.owner-modify-btn.adoption-modify-btn {
+  border-color: rgba(244, 114, 182, 0.5);
+  color: #F472B6;
+  background: rgba(236, 72, 153, 0.08);
+}
+
+.owner-modify-btn.adoption-modify-btn:hover {
+  background: rgba(236, 72, 153, 0.2);
+  border-color: #EC4899;
+  color: #FFFFFF;
+}
+
+.adoption-save-details-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.15);
+  border: 1px solid rgba(244, 114, 182, 0.4);
+  color: #F472B6;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.adoption-save-details-btn:hover {
+  background: rgba(236, 72, 153, 0.28);
+  border-color: #EC4899;
+  color: #FFFFFF;
+}
+
+/* Centered Detect Location Button */
+.adoption-detect-location-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.45rem;
+  background: rgba(236, 72, 153, 0.14);
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  border-radius: 999px;
+  color: #F472B6;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 12px rgba(236, 72, 153, 0.16);
+}
+
+.adoption-detect-location-btn:hover:not(:disabled) {
+  background: rgba(236, 72, 153, 0.26);
+  border-color: #EC4899;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.28);
+}
+
+.adoption-detect-location-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* PIN Pill inside Village / Locality square */
+.loc-gsq-pin-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #F472B6;
+  background: rgba(236, 72, 153, 0.14);
+  border: 1px solid rgba(244, 114, 182, 0.38);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loc-gsq-pin-pill:hover {
+  background: rgba(236, 72, 153, 0.26);
+  border-color: #EC4899;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}

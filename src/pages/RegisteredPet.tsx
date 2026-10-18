@@ -290,32 +290,7 @@ export const RegisteredPet: React.FC = () => {
                     {existingAdoptionPet.breed ? `${existingAdoptionPet.breed} • ` : ''}View or update adoption pet listing.
                   </small>
                 </span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsShareModalOpen(true);
-                    }}
-                    title="Share public adoption card"
-                    style={{
-                      background: 'rgba(236,72,153,0.22)',
-                      border: '1.5px solid rgba(244,114,182,0.45)',
-                      borderRadius: '50%',
-                      width: '34px',
-                      height: '34px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#F472B6',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Share2 size={16} />
-                  </button>
-                  <ArrowRight size={20} />
-                </div>
+                <ArrowRight size={20} />
               </button>
             ) : (
               <button

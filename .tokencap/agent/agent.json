@@ -1,7 +1,7 @@
 {
   "version": "0.8",
   "projectName": "findlostpuppy",
-  "generatedAt": "2026-10-11T13:34:02.583Z",
+  "generatedAt": "2026-10-17T18:03:00.744Z",
   "projectType": "React",
   "techStack": {
     "languages": [
@@ -36,39 +36,51 @@
     "clusters": [
       {
         "name": "Unclassified",
-        "size": 149,
+        "size": 154,
         "risk": "MEDIUM",
         "centralFile": "deploy.yml"
       },
       {
         "name": "Testing",
-        "size": 41,
-        "risk": "MEDIUM",
+        "size": 35,
+        "risk": "LOW",
         "centralFile": "test_admin.cjs"
       },
       {
         "name": "Components (AuthContext)",
-        "size": 23,
+        "size": 22,
         "risk": "HIGH",
         "centralFile": "AuthContext.tsx"
       },
       {
-        "name": "Components (index)",
-        "size": 21,
+        "name": "Pages (index)",
+        "size": 20,
         "risk": "HIGH",
         "centralFile": "index.ts"
       },
       {
-        "name": "Components (storageBucketService)",
-        "size": 20,
+        "name": "Fallbacks (ToastContext)",
+        "size": 16,
+        "risk": "HIGH",
+        "centralFile": "ToastContext.tsx"
+      },
+      {
+        "name": "Frontend",
+        "size": 12,
+        "risk": "LOW",
+        "centralFile": "check_update_mail_ui.mjs"
+      },
+      {
+        "name": "Services (storageBucketService)",
+        "size": 12,
         "risk": "HIGH",
         "centralFile": "storageBucketService.ts"
       },
       {
-        "name": "Pages (storageService)",
-        "size": 15,
+        "name": "Utils (locationService)",
+        "size": 12,
         "risk": "HIGH",
-        "centralFile": "storageService.ts"
+        "centralFile": "locationService.ts"
       },
       {
         "name": "Services",
@@ -77,16 +89,16 @@
         "centralFile": "generate_pdf.mjs"
       },
       {
-        "name": "Frontend",
-        "size": 11,
-        "risk": "LOW",
-        "centralFile": "check_update_mail_ui.mjs"
-      },
-      {
         "name": "Scripts (qa_lib)",
         "size": 11,
         "risk": "HIGH",
         "centralFile": "qa_lib.mjs"
+      },
+      {
+        "name": "Unit (test_harness)",
+        "size": 11,
+        "risk": "HIGH",
+        "centralFile": "test_harness.mjs"
       },
       {
         "name": "Unit (test-support)",
@@ -95,21 +107,15 @@
         "centralFile": "test-support.mjs"
       },
       {
-        "name": "Unit (test_harness)",
+        "name": "Pages (back-button)",
         "size": 9,
         "risk": "HIGH",
-        "centralFile": "test_harness.mjs"
-      },
-      {
-        "name": "Fallbacks (FallbackShell)",
-        "size": 9,
-        "risk": "MEDIUM",
-        "centralFile": "FallbackShell.tsx"
+        "centralFile": "back-button.tsx"
       },
       {
         "name": "Config",
-        "size": 5,
-        "risk": "MEDIUM",
+        "size": 4,
+        "risk": "LOW",
         "centralFile": "capacitor.config.ts"
       },
       {
@@ -129,12 +135,6 @@
         "size": 2,
         "risk": "LOW",
         "centralFile": "extract_session.cjs"
-      },
-      {
-        "name": "Debug",
-        "size": 1,
-        "risk": "MEDIUM",
-        "centralFile": "debug_runtime.mjs"
       },
       {
         "name": "Utilities",
@@ -158,9 +158,9 @@
     "src/utils/dogPhotoHelper.ts",
     "src/services/storageBucketService.ts",
     "scripts/qa_lib.mjs",
-    "scripts/unit/test-support.mjs",
     "scripts/unit/test_harness.mjs",
-    "src/services/locationService.ts"
+    "src/services/locationService.ts",
+    "scripts/unit/test-support.mjs"
   ],
   "riskAreas": [
     {
@@ -194,7 +194,7 @@
       "files": [
         "scripts/unit/test_harness.mjs"
       ],
-      "reason": "Unit (test_harness) contains 9 modules with elevated risk. Most-connected file: test_harness.mjs (8 importers)."
+      "reason": "Unit (test_harness) contains 11 modules with elevated risk. Most-connected file: test_harness.mjs (10 importers)."
     },
     {
       "cluster": "Components (AuthContext)",
@@ -203,107 +203,70 @@
         "src/context/AuthContext.tsx",
         "src/services/consentService.ts"
       ],
-      "reason": "Components (AuthContext) contains 23 modules with elevated risk. Most-connected file: AuthContext.tsx (21 importers)."
+      "reason": "Components (AuthContext) contains 22 modules with elevated risk. Most-connected file: AuthContext.tsx (22 importers)."
     },
     {
-      "cluster": "Components (index)",
+      "cluster": "Fallbacks (ToastContext)",
+      "level": "HIGH",
+      "files": [
+        "src/context/ToastContext.tsx",
+        "src/utils/imageCompressor.ts"
+      ],
+      "reason": "Fallbacks (ToastContext) contains 16 modules with elevated risk. Most-connected file: ToastContext.tsx (22 importers)."
+    },
+    {
+      "cluster": "Pages (index)",
       "level": "HIGH",
       "files": [
         "src/types/index.ts",
-        "src/context/ToastContext.tsx",
+        "src/services/storageService.ts",
+        "src/utils/dogPhotoHelper.ts",
+        "src/components/ui/VillageDogTransition.tsx",
+        "src/utils/shareHelper.ts"
+      ],
+      "reason": "Pages (index) contains 20 modules with elevated risk. Most-connected file: index.ts (36 importers)."
+    },
+    {
+      "cluster": "Services (storageBucketService)",
+      "level": "HIGH",
+      "files": [
+        "src/services/storageBucketService.ts",
+        "src/services/firebaseSyncService.ts",
+        "src/utils/phoneValidator.ts",
+        "src/services/firebaseConfig.ts",
+        "src/utils/privacyUtils.ts"
+      ],
+      "reason": "Services (storageBucketService) contains 12 modules with elevated risk. Most-connected file: storageBucketService.ts (12 importers)."
+    },
+    {
+      "cluster": "Utils (locationService)",
+      "level": "HIGH",
+      "files": [
         "src/services/locationService.ts",
         "src/utils/geolocationHelper.ts",
         "src/utils/indicTransliteration.ts"
       ],
-      "reason": "Components (index) contains 21 modules with elevated risk. Most-connected file: index.ts (31 importers)."
+      "reason": "Utils (locationService) contains 12 modules with elevated risk. Most-connected file: locationService.ts (10 importers)."
     },
     {
-      "cluster": "Pages (storageService)",
+      "cluster": "Pages (back-button)",
       "level": "HIGH",
       "files": [
-        "src/services/storageService.ts",
-        "src/utils/dogPhotoHelper.ts",
-        "src/components/ui/VillageDogTransition.tsx",
         "src/components/ui/back-button.tsx"
       ],
-      "reason": "Pages (storageService) contains 15 modules with elevated risk. Most-connected file: storageService.ts (25 importers)."
-    },
-    {
-      "cluster": "Components (storageBucketService)",
-      "level": "HIGH",
-      "files": [
-        "src/services/storageBucketService.ts",
-        "src/utils/phoneValidator.ts",
-        "src/utils/imageCompressor.ts",
-        "src/services/firebaseSyncService.ts",
-        "src/services/firebaseConfig.ts"
-      ],
-      "reason": "Components (storageBucketService) contains 20 modules with elevated risk. Most-connected file: storageBucketService.ts (11 importers)."
-    },
-    {
-      "cluster": "Unclassified: .tokencap/constitution",
-      "level": "MEDIUM",
-      "files": [
-        ".tokencap/constitution/api-contracts.yaml",
-        ".tokencap/constitution/constitution.yaml"
-      ],
-      "reason": "Unclassified: .tokencap/constitution contains 2 modules with elevated risk."
-    },
-    {
-      "cluster": "Config",
-      "level": "MEDIUM",
-      "files": [
-        "capacitor.config.ts",
-        "scripts/test_device_settings.mjs",
-        "scripts/validate_firebase_env.mjs",
-        "src/vite-env.d.ts",
-        "vite.config.ts"
-      ],
-      "reason": "Configuration controls runtime behavior. Misconfiguration causes outages."
-    },
-    {
-      "cluster": "Testing",
-      "level": "MEDIUM",
-      "files": [
-        "scratch/test_admin.cjs",
-        "scratch/test_admin.js",
-        "scratch/test_delete_and_sync.cjs",
-        "scratch/test_deletion_and_privacy.cjs",
-        "scratch/test_destroy.mjs"
-      ],
-      "reason": "Testing contains 41 modules with elevated risk."
+      "reason": "Pages (back-button) contains 9 modules with elevated risk. Most-connected file: back-button.tsx (6 importers)."
     },
     {
       "cluster": "Unclassified: scripts",
       "level": "MEDIUM",
       "files": [
-        "scripts/check_btn_state.mjs",
-        "scripts/check_webview_state.mjs",
         "scripts/cloudinary_delete_all_images.mjs",
-        "scripts/get_logs.mjs",
-        "scripts/inspect_onclick.mjs"
+        "scripts/notify_testers.mjs",
+        "scripts/send_tester_update_emails.mjs",
+        "scripts/verify_admin_shortcuts_tabs.mjs",
+        "scripts/verify_android_assets.mjs"
       ],
-      "reason": "Unclassified: scripts contains 18 modules with elevated risk."
-    },
-    {
-      "cluster": "Debug",
-      "level": "MEDIUM",
-      "files": [
-        "scripts/debug_runtime.mjs"
-      ],
-      "reason": "Debug contains 1 modules with elevated risk."
-    },
-    {
-      "cluster": "Fallbacks (FallbackShell)",
-      "level": "MEDIUM",
-      "files": [
-        "src/pages/GuestSightingPage.tsx",
-        "src/components/fallbacks/LoadingFallback.tsx",
-        "src/components/ErrorBoundary.tsx",
-        "src/components/fallbacks/AppErrorBoundary.tsx",
-        "src/hooks/useCrashSafeDraft.ts"
-      ],
-      "reason": "Fallbacks (FallbackShell) contains 9 modules with elevated risk. Most-connected file: FallbackShell.tsx (4 importers)."
+      "reason": "Unclassified: scripts contains 13 modules with elevated risk."
     }
   ],
   "reviewGroups": [
@@ -357,13 +320,14 @@
         "scripts/unit/drafts_and_consent.test.mjs",
         "scripts/unit/fallbacks.test.mjs",
         "scripts/unit/firebase_sync.test.mjs",
+        "scripts/unit/location_detection.test.mjs",
+        "scripts/unit/location_matching.test.mjs",
         "scripts/unit/location_regressions.test.mjs",
         "scripts/unit/media_client.test.mjs",
         "scripts/unit/media_functions.test.mjs",
-        "scripts/unit/media_worker.test.mjs",
-        "scripts/unit/storage_recovery.test.mjs"
+        "scripts/unit/media_worker.test.mjs"
       ],
-      "reason": "Shared dependency chain (9 files). Central file: test_harness.mjs with 8 importers. Changes in this group carry HIGH risk - review all listed files together.",
+      "reason": "Shared dependency chain (11 files). Central file: test_harness.mjs with 10 importers. Changes in this group carry HIGH risk - review all listed files together.",
       "risk": "HIGH"
     },
     {
@@ -372,8 +336,8 @@
         "src/context/AuthContext.tsx",
         "src/services/consentService.ts",
         "src/data/legal/legalContent.ts",
-        "src/components/ui/LoadingButton.tsx",
         "src/components/admin/AdminShortcuts.tsx",
+        "src/components/ui/LoadingButton.tsx",
         "src/App.tsx",
         "src/components/SidebarNav.tsx",
         "src/components/Footer.tsx",
@@ -384,70 +348,111 @@
         "src/pages/OwnerProfile.tsx",
         "src/pages/Location.tsx"
       ],
-      "reason": "Shared dependency chain (23 files). Central file: AuthContext.tsx with 21 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
+      "reason": "Shared dependency chain (22 files). Central file: AuthContext.tsx with 22 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
       "risk": "HIGH"
     },
     {
-      "name": "Components (index) Review Group",
+      "name": "Fallbacks (ToastContext) Review Group",
+      "files": [
+        "src/context/ToastContext.tsx",
+        "src/utils/imageCompressor.ts",
+        "src/components/fallbacks/FallbackShell.tsx",
+        "src/hooks/useCrashSafeDraft.ts",
+        "src/components/fallbacks/EmptyState.tsx",
+        "src/components/fallbacks/LoadingFallback.tsx",
+        "src/components/CameraModal.tsx",
+        "src/pages/GuestSightingPage.tsx",
+        "src/components/fallbacks/PermissionFallback.tsx",
+        "src/components/ErrorBoundary.tsx",
+        "src/App.tsx",
+        "src/components/AdoptionShareModal.tsx",
+        "src/components/LocationPicker.tsx",
+        "src/components/SidebarNav.tsx"
+      ],
+      "reason": "Shared dependency chain (16 files). Central file: ToastContext.tsx with 22 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
+      "risk": "HIGH"
+    },
+    {
+      "name": "Pages (index) Review Group",
       "files": [
         "src/types/index.ts",
-        "src/context/ToastContext.tsx",
-        "src/services/locationService.ts",
-        "src/utils/geolocationHelper.ts",
-        "src/utils/indicTransliteration.ts",
-        "src/components/PermissionRationaleModal.tsx",
-        "src/components/SuggestionWidget.tsx",
-        "src/hooks/useLocationDetection.ts",
-        "src/pages/Location.tsx",
-        "src/pages/PetStatus.tsx",
-        "src/App.tsx",
-        "src/components/CameraModal.tsx",
-        "src/components/SidebarNav.tsx",
-        "src/components/SightingModal.tsx"
-      ],
-      "reason": "Shared dependency chain (21 files). Central file: index.ts with 31 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
-      "risk": "HIGH"
-    },
-    {
-      "name": "Pages (storageService) Review Group",
-      "files": [
         "src/services/storageService.ts",
         "src/utils/dogPhotoHelper.ts",
         "src/components/ui/VillageDogTransition.tsx",
-        "src/components/ui/back-button.tsx",
         "src/utils/shareHelper.ts",
+        "src/components/AdoptionShareModal.tsx",
         "src/components/StatusBadge.tsx",
         "src/utils/confettiHelper.ts",
-        "src/components/DogCard.tsx",
-        "src/pages/PetSafety.tsx",
-        "src/pages/RegisteredPet.tsx",
+        "src/components/SuggestionWidget.tsx",
+        "src/utils/adoptionCardHelper.ts",
         "src/App.tsx",
         "src/components/Navbar.tsx",
         "src/components/NetworkResilience.tsx",
         "src/components/SettingsLegalModal.tsx"
       ],
-      "reason": "Shared dependency chain (15 files). Central file: storageService.ts with 25 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
+      "reason": "Shared dependency chain (20 files). Central file: index.ts with 36 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
       "risk": "HIGH"
     },
     {
-      "name": "Components (storageBucketService) Review Group",
+      "name": "Services (storageBucketService) Review Group",
       "files": [
         "src/services/storageBucketService.ts",
-        "src/utils/phoneValidator.ts",
-        "src/utils/imageCompressor.ts",
         "src/services/firebaseSyncService.ts",
+        "src/utils/phoneValidator.ts",
         "src/services/firebaseConfig.ts",
         "src/utils/privacyUtils.ts",
         "src/services/authService.ts",
-        "src/components/PetProfileSelector.tsx",
         "src/pages/OwnerProfile.tsx",
-        "src/components/CameraModal.tsx",
+        "src/components/NetworkResilience.tsx",
+        "src/components/ImageUploader.tsx",
+        "src/hooks/useOnlineStatus.ts",
         "src/App.tsx",
         "src/context/AuthContext.tsx",
         "src/context/ToastContext.tsx",
         "src/services/storageService.ts"
       ],
-      "reason": "Shared dependency chain (20 files). Central file: storageBucketService.ts with 11 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
+      "reason": "Shared dependency chain (12 files). Central file: storageBucketService.ts with 12 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
+      "risk": "HIGH"
+    },
+    {
+      "name": "Utils (locationService) Review Group",
+      "files": [
+        "src/services/locationService.ts",
+        "src/utils/geolocationHelper.ts",
+        "src/utils/indicTransliteration.ts",
+        "src/components/PermissionRationaleModal.tsx",
+        "src/hooks/useLocationDetection.ts",
+        "src/pages/Location.tsx",
+        "src/pages/CapturePetPage.tsx",
+        "src/components/LocationPicker.tsx",
+        "src/components/SearchableSelect.tsx",
+        "src/services/nativeSettingsService.ts",
+        "src/App.tsx",
+        "src/context/AuthContext.tsx",
+        "src/context/ToastContext.tsx",
+        "src/services/storageService.ts"
+      ],
+      "reason": "Shared dependency chain (12 files). Central file: locationService.ts with 10 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
+      "risk": "HIGH"
+    },
+    {
+      "name": "Pages (back-button) Review Group",
+      "files": [
+        "src/components/ui/back-button.tsx",
+        "src/components/PetProfileSelector.tsx",
+        "src/data/dogBreeds.ts",
+        "src/utils/breedAssetHelper.tsx",
+        "src/services/adoptionApiService.ts",
+        "src/utils/photoChangePolicy.ts",
+        "src/pages/PetDetails.tsx",
+        "src/pages/AdoptionDetailsPage.tsx",
+        "src/services/flyerExtractionService.ts",
+        "src/App.tsx",
+        "src/context/AuthContext.tsx",
+        "src/context/ToastContext.tsx",
+        "src/services/storageService.ts"
+      ],
+      "reason": "Shared dependency chain (9 files). Central file: back-button.tsx with 6 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.",
       "risk": "HIGH"
     }
   ],
@@ -466,13 +471,13 @@
   ],
   "coreFeatures": [
     "Components (AuthContext)",
-    "Components (index)",
-    "Components (storageBucketService)",
-    "Pages (storageService)",
-    "Services",
+    "Pages (index)",
+    "Fallbacks (ToastContext)",
     "Frontend",
-    "Scripts (qa_lib)",
-    "Unit (test-support)"
+    "Services (storageBucketService)",
+    "Utils (locationService)",
+    "Services",
+    "Scripts (qa_lib)"
   ],
   "agentInjectHooks": {}
 }

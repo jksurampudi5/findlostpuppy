@@ -50,7 +50,7 @@
 
 > **What breaks:** All existing users are locked out. Passwords unverifiable without a migration.
 
-*Files:* `android/app/src/main/assets/public/assets/index-CR8f12aF.js`, `scripts/unit/media-worker.test.mjs`
+*Files:* `android/app/src/main/assets/public/assets/index-Y9Cr4wpZ.js`, `android/app/src/main/assets/public/assets/index-m67dAHFL.js`, `scripts/unit/media-worker.test.mjs`
 
 ## 🔴 CONST-SEC-006 — CRITICAL
 

@@ -15,6 +15,7 @@ interface PermissionRationaleModalProps {
   onAlternative?: () => void;
   variant?: 'default' | 'location';
   permissionState?: PermissionStateLabel;
+  theme?: 'orange' | 'pink';
 }
 
 /** Explains camera or location access and offers consent, cancellation, or the supplied alternative action. */
@@ -30,6 +31,7 @@ export const PermissionRationaleModal: React.FC<PermissionRationaleModalProps> =
   onAlternative,
   variant = 'default',
   permissionState = 'unknown',
+  theme = 'orange',
 }) => {
   if (!isOpen) return null;
 
@@ -52,7 +54,7 @@ export const PermissionRationaleModal: React.FC<PermissionRationaleModalProps> =
 
   return (
     <div className="permission-rationale-backdrop" role="dialog" aria-modal="true" aria-labelledby="permission-rationale-title">
-      <section className={`permission-rationale-card ${isLocationVariant ? 'permission-location-card' : ''}`.trim()}>
+      <section className={`permission-rationale-card ${isLocationVariant ? 'permission-location-card' : ''} ${theme === 'pink' ? 'theme-pink' : ''}`.trim()}>
         <button type="button" className="permission-rationale-close" onClick={onCancel} aria-label="Cancel permission request">
           <X size={18} />
         </button>

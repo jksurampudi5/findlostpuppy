@@ -4,7 +4,7 @@
 > Paste this entire file into ChatGPT, Claude, Gemini, Cursor, Windsurf, Cline, Roo Code, or OpenHands
 > to give the AI agent full project intelligence before it touches any code.
 
-**Generated:** 2026-10-11T13:34:02.582Z
+**Generated:** 2026-10-17T18:03:00.743Z
 **Project:** findlostpuppy
 **Type:** React
 
@@ -25,7 +25,7 @@
 Component Layer -> Service Layer
 ```
 
-The import graph supports a **Component Layer -> Service Layer** flow. Observed imports: App.tsx -> storageService.ts; App.tsx -> consentService.ts; App.tsx -> geoBlockService.ts. **Testing** is the largest detected subsystem by file count. Detected subsystems: Unclassified, Testing, Components (AuthContext), Components (index), Components (storageBucketService).
+The import graph supports a **Component Layer -> Service Layer** flow. Observed imports: App.tsx -> storageService.ts; App.tsx -> consentService.ts; App.tsx -> geoBlockService.ts. **Testing** is the largest detected subsystem by file count. Detected subsystems: Unclassified, Testing, Components (AuthContext), Pages (index), Fallbacks (ToastContext).
 
 ---
 
@@ -54,9 +54,9 @@ The import graph supports a **Component Layer -> Service Layer** flow. Observed 
 - `src/utils/dogPhotoHelper.ts`
 - `src/services/storageBucketService.ts`
 - `scripts/qa_lib.mjs`
-- `scripts/unit/test-support.mjs`
 - `scripts/unit/test_harness.mjs`
 - `src/services/locationService.ts`
+- `scripts/unit/test-support.mjs`
 
 ---
 
@@ -65,9 +65,9 @@ The import graph supports a **Component Layer -> Service Layer** flow. Observed 
 - [HIGH] **Database** - HIGH: Database layer holds all persistent state. Schema changes can corrupt or lose data.
 - [HIGH] **Scripts (qa_lib)** - HIGH: Scripts (qa_lib) contains 11 modules with elevated risk. Most-connected file: qa_lib.mjs (10 importers).
 - [HIGH] **Unit (test-support)** - HIGH: Unit (test-support) contains 9 modules with elevated risk. Most-connected file: test-support.mjs (8 importers).
-- [HIGH] **Unit (test_harness)** - HIGH: Unit (test_harness) contains 9 modules with elevated risk. Most-connected file: test_harness.mjs (8 importers).
-- [HIGH] **Components (AuthContext)** - HIGH: Components (AuthContext) contains 23 modules with elevated risk. Most-connected file: AuthContext.tsx (21 importers).
-- [HIGH] **Components (index)** - HIGH: Components (index) contains 21 modules with elevated risk. Most-connected file: index.ts (31 importers).
+- [HIGH] **Unit (test_harness)** - HIGH: Unit (test_harness) contains 11 modules with elevated risk. Most-connected file: test_harness.mjs (10 importers).
+- [HIGH] **Components (AuthContext)** - HIGH: Components (AuthContext) contains 22 modules with elevated risk. Most-connected file: AuthContext.tsx (22 importers).
+- [HIGH] **Fallbacks (ToastContext)** - HIGH: Fallbacks (ToastContext) contains 16 modules with elevated risk. Most-connected file: ToastContext.tsx (22 importers).
 
 ---
 
@@ -111,81 +111,107 @@ Shared dependency chain (9 files). Central file: test-support.mjs with 8 importe
 
 ### [HIGH] Unit (test_harness) Review Group
 
-Shared dependency chain (9 files). Central file: test_harness.mjs with 8 importers. Changes in this group carry HIGH risk - review all listed files together.
+Shared dependency chain (11 files). Central file: test_harness.mjs with 10 importers. Changes in this group carry HIGH risk - review all listed files together.
 
 - `scripts/unit/test_harness.mjs`
 - `scripts/unit/drafts_and_consent.test.mjs`
 - `scripts/unit/fallbacks.test.mjs`
 - `scripts/unit/firebase_sync.test.mjs`
+- `scripts/unit/location_detection.test.mjs`
+- `scripts/unit/location_matching.test.mjs`
 - `scripts/unit/location_regressions.test.mjs`
 - `scripts/unit/media_client.test.mjs`
-- `scripts/unit/media_functions.test.mjs`
-- `scripts/unit/media_worker.test.mjs`
 
 ### [HIGH] Components (AuthContext) Review Group
 
-Shared dependency chain (23 files). Central file: AuthContext.tsx with 21 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
+Shared dependency chain (22 files). Central file: AuthContext.tsx with 22 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
 
 - `src/context/AuthContext.tsx`
 - `src/services/consentService.ts`
 - `src/data/legal/legalContent.ts`
-- `src/components/ui/LoadingButton.tsx`
 - `src/components/admin/AdminShortcuts.tsx`
+- `src/components/ui/LoadingButton.tsx`
 - `src/App.tsx`
 - `src/components/SidebarNav.tsx`
 - `src/components/Footer.tsx`
 
-### [HIGH] Components (index) Review Group
+### [HIGH] Fallbacks (ToastContext) Review Group
 
-Shared dependency chain (21 files). Central file: index.ts with 31 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
+Shared dependency chain (16 files). Central file: ToastContext.tsx with 22 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
+
+- `src/context/ToastContext.tsx`
+- `src/utils/imageCompressor.ts`
+- `src/components/fallbacks/FallbackShell.tsx`
+- `src/hooks/useCrashSafeDraft.ts`
+- `src/components/fallbacks/EmptyState.tsx`
+- `src/components/fallbacks/LoadingFallback.tsx`
+- `src/components/CameraModal.tsx`
+- `src/pages/GuestSightingPage.tsx`
+
+### [HIGH] Pages (index) Review Group
+
+Shared dependency chain (20 files). Central file: index.ts with 36 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
 
 - `src/types/index.ts`
-- `src/context/ToastContext.tsx`
+- `src/services/storageService.ts`
+- `src/utils/dogPhotoHelper.ts`
+- `src/components/ui/VillageDogTransition.tsx`
+- `src/utils/shareHelper.ts`
+- `src/components/AdoptionShareModal.tsx`
+- `src/components/StatusBadge.tsx`
+- `src/utils/confettiHelper.ts`
+
+### [HIGH] Services (storageBucketService) Review Group
+
+Shared dependency chain (12 files). Central file: storageBucketService.ts with 12 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
+
+- `src/services/storageBucketService.ts`
+- `src/services/firebaseSyncService.ts`
+- `src/utils/phoneValidator.ts`
+- `src/services/firebaseConfig.ts`
+- `src/utils/privacyUtils.ts`
+- `src/services/authService.ts`
+- `src/pages/OwnerProfile.tsx`
+- `src/components/NetworkResilience.tsx`
+
+### [HIGH] Utils (locationService) Review Group
+
+Shared dependency chain (12 files). Central file: locationService.ts with 10 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
+
 - `src/services/locationService.ts`
 - `src/utils/geolocationHelper.ts`
 - `src/utils/indicTransliteration.ts`
 - `src/components/PermissionRationaleModal.tsx`
-- `src/components/SuggestionWidget.tsx`
 - `src/hooks/useLocationDetection.ts`
+- `src/pages/Location.tsx`
+- `src/pages/CapturePetPage.tsx`
+- `src/components/LocationPicker.tsx`
 
-### [HIGH] Pages (storageService) Review Group
+### [HIGH] Pages (back-button) Review Group
 
-Shared dependency chain (15 files). Central file: storageService.ts with 25 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
+Shared dependency chain (9 files). Central file: back-button.tsx with 6 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
 
-- `src/services/storageService.ts`
-- `src/utils/dogPhotoHelper.ts`
-- `src/components/ui/VillageDogTransition.tsx`
 - `src/components/ui/back-button.tsx`
-- `src/utils/shareHelper.ts`
-- `src/components/StatusBadge.tsx`
-- `src/utils/confettiHelper.ts`
-- `src/components/DogCard.tsx`
-
-### [HIGH] Components (storageBucketService) Review Group
-
-Shared dependency chain (20 files). Central file: storageBucketService.ts with 11 importers. Changes here affect 4 neighboring module(s) outside this cluster. Changes in this group carry HIGH risk - review all listed files together.
-
-- `src/services/storageBucketService.ts`
-- `src/utils/phoneValidator.ts`
-- `src/utils/imageCompressor.ts`
-- `src/services/firebaseSyncService.ts`
-- `src/services/firebaseConfig.ts`
-- `src/utils/privacyUtils.ts`
-- `src/services/authService.ts`
 - `src/components/PetProfileSelector.tsx`
+- `src/data/dogBreeds.ts`
+- `src/utils/breedAssetHelper.tsx`
+- `src/services/adoptionApiService.ts`
+- `src/utils/photoChangePolicy.ts`
+- `src/pages/PetDetails.tsx`
+- `src/pages/AdoptionDetailsPage.tsx`
 
 ---
 
 ## 7. Core Features
 
 - Components (AuthContext)
-- Components (index)
-- Components (storageBucketService)
-- Pages (storageService)
-- Services
+- Pages (index)
+- Fallbacks (ToastContext)
 - Frontend
+- Services (storageBucketService)
+- Utils (locationService)
+- Services
 - Scripts (qa_lib)
-- Unit (test-support)
 
 ---
 
