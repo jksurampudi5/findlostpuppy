@@ -16,12 +16,49 @@ import type { User } from '../types';
 import { auth, isFirebaseConfigured } from './firebaseConfig';
 import { firebaseSyncService } from './firebaseSyncService';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
+import { evaluateUserIndianResidency, isKnownTestBotAccount } from '../utils/indianRegionValidator';
 
 const OBSOLETE_SESSION_KEY = 'findlostpuppy_session_v1';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 function checkIndianCompliance(fbUser: FirebaseAuthUser): { compliant: boolean; reason?: string } {
+  const email = (fbUser.email || '').toLowerCase().trim();
+  if (email === 'jksurampudi5@gmail.com') return { compliant: true };
+
+  // Check blacklists (deleted or blocked users)
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const rawDeleted = localStorage.getItem('findlostpuppy_deleted_users_v1');
+      const rawDeletedEmails = localStorage.getItem('findlostpuppy_deleted_user_emails_v1');
+      const rawBlocked = localStorage.getItem('findlostpuppy_blocked_users_v1');
+      const deletedIds: string[] = rawDeleted ? JSON.parse(rawDeleted) : [];
+      const deletedEmails: string[] = rawDeletedEmails ? JSON.parse(rawDeletedEmails) : [];
+      const blockedUsers: any[] = rawBlocked ? JSON.parse(rawBlocked) : [];
+
+      if (deletedIds.includes(fbUser.uid) || (email && deletedEmails.includes(email))) {
+        return {
+          compliant: false,
+          reason: 'This account has been restricted or deleted under the India-only policy.',
+        };
+      }
+      if (blockedUsers.some((b) => b.id === fbUser.uid || (email && b.email?.toLowerCase() === email))) {
+        return {
+          compliant: false,
+          reason: 'This account has been blocked.',
+        };
+      }
+    } catch {}
+  }
+
+  // Check automated bot accounts
+  if (isKnownTestBotAccount(fbUser.email, fbUser.displayName)) {
+    return {
+      compliant: false,
+      reason: 'Automated non-Indian test account detected. FindLostPuppy is exclusively for Indian pet owners.',
+    };
+  }
+
   if (fbUser.phoneNumber) {
     const check = validateIndianPhoneNumber(fbUser.phoneNumber);
     if (!check.isValid) {
@@ -40,14 +77,26 @@ function checkIndianCompliance(fbUser: FirebaseAuthUser): { compliant: boolean; 
         const match = list.find(
           (p: any) =>
             p.userId === fbUser.uid ||
-            (fbUser.email && p.email?.toLowerCase() === fbUser.email.toLowerCase())
+            (email && p.email?.toLowerCase() === email)
         );
-        if (match?.phone) {
-          const check = validateIndianPhoneNumber(match.phone);
-          if (!check.isValid) {
+        if (match) {
+          const evalResult = evaluateUserIndianResidency({
+            id: match.userId || match.id,
+            email: match.email,
+            name: match.fullName,
+            phone: match.phone,
+            location: match.approximateArea || match.district || match.city,
+            state: match.state,
+            district: match.district,
+            city: match.city,
+            approximateArea: match.approximateArea,
+            latitude: match.latitude,
+            longitude: match.longitude,
+          });
+          if (evalResult.isNonIndian) {
             return {
               compliant: false,
-              reason: 'Non-Indian contact details detected. FindLostPuppy is strictly for pet owners residing in India under the Digital Personal Data Protection Act, 2023.',
+              reason: `Non-Indian jurisdiction detected (${evalResult.reason}). FindLostPuppy is exclusively for residents in India.`,
             };
           }
         }

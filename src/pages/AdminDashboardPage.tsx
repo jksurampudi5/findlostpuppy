@@ -41,6 +41,7 @@ import { getDogPhotoUrl, getDogDisplayName, handleDogImageError, resolveGenericM
 import { generateWhatsAppSosMessage } from '../utils/shareHelper';
 import { triggerStarCelebration } from '../utils/confettiHelper';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
+import { evaluateUserIndianResidency } from '../utils/indianRegionValidator';
 
 /** Displays administrative records, synchronization controls, and confirmed cleanup actions. */
 export const AdminDashboardPage: React.FC = () => {
@@ -237,10 +238,10 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  /** Enforces Indian-only policy: Scans and purges any users/profiles that have non-Indian phone numbers or locations. */
+  /** Enforces Indian-only policy: Scans and purges any users/profiles that have non-Indian locations, coordinates, fake Indian phones, or bot profiles. */
   const handlePurgeNonIndianUsers = async () => {
     const confirmed = window.confirm(
-      '🇮🇳 ENFORCE INDIAN POLICY:\n\nScan all user records and remove any users who are not based in India (i.e. do not have a valid Indian +91 10-digit mobile number)?'
+      '🇮🇳 ENFORCE INDIAN TERRITORIAL POLICY:\n\nScan all user records and permanently remove/block all non-Indian accounts (including users with locations in USA/California, fake Indian phone numbers, or unverified test bots)?'
     );
     if (!confirmed) return;
 
@@ -249,9 +250,9 @@ export const AdminDashboardPage: React.FC = () => {
       const result = storageService.purgeNonIndianUsers();
       loadAllAdminData();
       if (result.purgedCount > 0) {
-        showToast(`🇮🇳 Successfully purged ${result.purgedCount} non-Indian user(s): ${result.purgedEmails.join(', ')}`, 'success');
+        showToast(`🇮🇳 Successfully purged and blacklisted ${result.purgedCount} non-Indian account(s).`, 'success');
       } else {
-        showToast('🇮🇳 All registered users adhere to Indian mobile & policy standards! 0 non-Indian users found.', 'success');
+        showToast('🇮🇳 All registered users adhere to Indian territorial & telecom standards! 0 non-Indian users found.', 'success');
       }
     } catch (err: any) {
       showToast('Error purging non-Indian users.', 'error');
@@ -337,6 +338,30 @@ export const AdminDashboardPage: React.FC = () => {
     const q = searchQuery.toLowerCase();
     return users.filter((u) => u.name?.toLowerCase().includes(q) || u.email?.toLowerCase().includes(q));
   }, [users, searchQuery]);
+
+  // Count non-Indian accounts
+  const nonIndianUsersCount = useMemo(() => {
+    return users.filter((u) => {
+      const profile = storageService.getOwnerProfileByUserId(u.id, u.email);
+      const phone = profile?.phone || u.phone || '';
+      const location = profile?.approximateArea || profile?.district || profile?.city || '-';
+      const residency = evaluateUserIndianResidency({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        phone,
+        location,
+        state: profile?.state,
+        district: profile?.district,
+        city: profile?.city,
+        approximateArea: profile?.approximateArea,
+        latitude: profile?.latitude,
+        longitude: profile?.longitude,
+        isAdmin: u.isAdmin || u.email?.toLowerCase() === 'jksurampudi5@gmail.com',
+      });
+      return residency.isNonIndian;
+    }).length;
+  }, [users]);
 
   const filteredPets = useMemo(() => {
     if (!searchQuery.trim()) return pets;
@@ -824,9 +849,34 @@ export const AdminDashboardPage: React.FC = () => {
                   All signed-in community members, verified contact details, addresses, and pet ownership links.
                 </p>
               </div>
-              <span className="results-count-badge">
-                Showing {filteredUsers.length} of {users.length} enrolled users
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                {nonIndianUsersCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handlePurgeNonIndianUsers}
+                    disabled={isPurgingNonIndian}
+                    className="btn btn-sm"
+                    style={{
+                      background: 'rgba(239, 68, 68, 0.16)',
+                      border: '1px solid rgba(239, 68, 68, 0.45)',
+                      color: '#F87171',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '6px 12px',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                    }}
+                    title="Permanently remove and block all non-Indian accounts"
+                  >
+                    <span>🚫 Purge All Non-Indian Accounts ({nonIndianUsersCount})</span>
+                  </button>
+                )}
+                <span className="results-count-badge">
+                  Showing {filteredUsers.length} of {users.length} enrolled users
+                </span>
+              </div>
             </div>
 
             {filteredUsers.length === 0 ? (
@@ -853,17 +903,31 @@ export const AdminDashboardPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {filteredUsers.map((u, idx) => {
-                      const profile = storageService.getOwnerProfileByUserId(u.id);
+                      const profile = storageService.getOwnerProfileByUserId(u.id, u.email);
                       const userPet = storageService.getPetProfileByUserId(u.id);
                       const userReports = storageService.getReportsByOwner(u.id);
                       const phone = profile?.phone || u.phone || '';
                       const location = profile?.approximateArea || profile?.district || profile?.city || '-';
 
-                      // Indian phone verification
+                      const residency = evaluateUserIndianResidency({
+                        id: u.id,
+                        email: u.email,
+                        name: u.name,
+                        phone,
+                        location,
+                        state: profile?.state,
+                        district: profile?.district,
+                        city: profile?.city,
+                        approximateArea: profile?.approximateArea,
+                        latitude: profile?.latitude,
+                        longitude: profile?.longitude,
+                        isAdmin: u.isAdmin || u.email?.toLowerCase() === 'jksurampudi5@gmail.com',
+                      });
+
                       const isAdmin = u.isAdmin || u.email?.toLowerCase() === 'jksurampudi5@gmail.com';
+                      const isNonIndian = residency.isNonIndian;
                       const phoneCheck = phone ? validateIndianPhoneNumber(phone) : { isValid: false };
-                      const isVerifiedIndian = phoneCheck.isValid;
-                      const hasMissingPhone = !phone;
+                      const isVerifiedIndian = !isNonIndian && phoneCheck.isValid;
 
                       return (
                         <tr key={`${u.id}-${u.email || idx}`}>
@@ -916,22 +980,33 @@ export const AdminDashboardPage: React.FC = () => {
                                 {!isAdmin && (
                                   <span
                                     className={`indian-verify-badge ${isVerifiedIndian ? 'verified' : 'unverified'}`}
-                                    title={isVerifiedIndian ? 'Valid Indian phone (+91)' : 'Non-Indian / invalid phone'}
+                                    title={isVerifiedIndian ? 'Valid Indian phone (+91)' : residency.reason}
                                   >
-                                    {isVerifiedIndian ? '🇮🇳' : '⚠️'}
+                                    {isVerifiedIndian ? '🇮🇳' : isNonIndian ? '⛔' : '⚠️'}
                                   </span>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-gray-400 non-indian-tag" title="No phone — cannot verify Indian residency">
-                                No phone ⚠️
+                              <span className="text-gray-400 non-indian-tag" title={residency.reason}>
+                                {isNonIndian ? 'Non-Indian ⛔' : 'No phone ⚠️'}
                               </span>
                             )}
                           </td>
                           <td>
                             <div className="location-cell">
-                              <MapPin size={13} className="text-terracotta" />
-                              <span>{location}</span>
+                              <MapPin size={13} className={isNonIndian ? 'text-red-400' : 'text-terracotta'} />
+                              <span style={isNonIndian ? { color: '#FCA5A5' } : undefined}>
+                                {location}
+                              </span>
+                              {isNonIndian && (
+                                <span
+                                  className="non-indian-loc-tag"
+                                  style={{ marginLeft: '4px', fontSize: '11px', color: '#F87171', fontWeight: 700 }}
+                                  title={residency.reason}
+                                >
+                                  ⛔
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td>
@@ -968,14 +1043,14 @@ export const AdminDashboardPage: React.FC = () => {
                             </div>
                           </td>
                           <td>
-                            {u.isAdmin || u.email?.toLowerCase() === 'jksurampudi5@gmail.com' ? (
+                            {isAdmin ? (
                               <span className="role-badge admin-role">Admin 🛡️</span>
+                            ) : isNonIndian ? (
+                              <span className="role-badge non-indian-role" title={residency.reason}>Non-Indian ⛔</span>
                             ) : isVerifiedIndian ? (
                               <span className="role-badge member-role">Member 🇮🇳</span>
-                            ) : hasMissingPhone ? (
-                              <span className="role-badge unverified-role" title="No phone number — Indian status unverified">Member ⚠️</span>
                             ) : (
-                              <span className="role-badge non-indian-role" title="Phone number is not a valid Indian (+91) number">Non-Indian ⛔</span>
+                              <span className="role-badge unverified-role" title="No phone number — Indian status unverified">Member ⚠️</span>
                             )}
                           </td>
                           <td>
@@ -984,8 +1059,9 @@ export const AdminDashboardPage: React.FC = () => {
                                 type="button"
                                 onClick={() => handleDeleteUser(u.id, u.name, u.email)}
                                 className="admin-delete-btn"
-                                title={`Delete user ${u.name}`}
+                                title={isNonIndian ? `Block & Delete Non-Indian ${u.name}` : `Delete user ${u.name}`}
                                 disabled={u.email?.toLowerCase() === 'jksurampudi5@gmail.com'}
+                                style={isNonIndian ? { borderColor: '#EF4444', background: 'rgba(239, 68, 68, 0.22)' } : undefined}
                               >
                                 <Trash2 size={16} />
                               </button>

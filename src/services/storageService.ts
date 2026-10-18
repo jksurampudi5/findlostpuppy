@@ -19,7 +19,12 @@ import { authService } from './authService';
 import { resolveGenericMediaUrl, isPetPhotoUrl, isValidOwnerPhoto } from '../utils/dogPhotoHelper';
 import { storageBucketService, isUploadablePhoto, isCloudinaryUrl } from './storageBucketService';
 import { normalizeToEnglishText, hasNonLatinScript } from '../utils/indicTransliteration';
-import { validateIndianPhoneNumber } from '../utils/phoneValidator';
+import {
+  evaluateUserIndianResidency,
+  isCoordinatesInsideIndia,
+  isKnownNonIndianLocation,
+  isVerifiedIndianState,
+} from '../utils/indianRegionValidator';
 
 import abulluImg from '../assets/abullu.jpg';
 import sonuImg from '../assets/sonu.jpg';
@@ -2076,6 +2081,24 @@ class StorageService {
       profile.street = resolvedStreet;
       profile.streetOrLocality = resolvedStreet;
 
+      // Enforce India-only territorial policy: strip foreign coordinates/locations
+      if (profile.latitude != null && profile.longitude != null && (profile.latitude !== 0 || profile.longitude !== 0)) {
+        if (!isCoordinatesInsideIndia(profile.latitude, profile.longitude)) {
+          console.warn('[storageService] Stripping foreign coordinates from profile:', profile.latitude, profile.longitude);
+          profile.latitude = undefined;
+          profile.longitude = undefined;
+        }
+      }
+      if (profile.state && !isVerifiedIndianState(profile.state)) {
+        profile.state = 'Andhra Pradesh';
+      }
+      if (profile.district && isKnownNonIndianLocation(profile.district)) {
+        profile.district = 'Krishna';
+      }
+      if (profile.approximateArea && isKnownNonIndianLocation(profile.approximateArea)) {
+        profile.approximateArea = undefined;
+      }
+
       if (index >= 0) {
         this.profiles[index] = {
           ...this.profiles[index],
@@ -3537,8 +3560,9 @@ class StorageService {
   }
 
   /**
-   * Scans all enrolled users and owner profiles against Indian Telecom & DPDP Act standards.
-   * Users who do not have an Indian phone number or are outside Indian territory are permanently removed.
+   * Scans all enrolled users and owner profiles against Indian Sovereign & DPDP Act standards.
+   * Users who do not reside in India (including foreign coordinates, foreign states/districts,
+   * fake Indian phones with foreign addresses, or automated test bots) are permanently purged and blacklisted.
    */
   purgeNonIndianUsers(): { purgedCount: number; purgedEmails: string[] } {
     this.loadProfiles();
@@ -3551,60 +3575,99 @@ class StorageService {
       const cleanEmail = u.email.toLowerCase().trim();
       if (cleanEmail === 'jksurampudi5@gmail.com') continue; // Invariant: preserve admin
 
-      // Start with assumption: unverified (non-Indian) until a valid Indian phone is confirmed
-      let isIndian = false;
-
-      // Check user-level phone
-      if (u.phone) {
-        const check = validateIndianPhoneNumber(u.phone);
-        if (check.isValid) isIndian = true;
-      }
-
-      // Check profile-level phone (may override or confirm)
       const prof = this.getOwnerProfileByUserId(u.id, u.email);
-      if (prof && prof.phone) {
-        const check = validateIndianPhoneNumber(prof.phone);
-        if (check.isValid) {
-          isIndian = true;
-        } else {
-          // Invalid phone found: definitely non-Indian
-          isIndian = false;
-        }
-      }
+      const phone = prof?.phone || u.phone;
+      const location = prof?.approximateArea || prof?.district || prof?.city;
 
-      if (!isIndian) {
+      const evalResult = evaluateUserIndianResidency({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        phone,
+        location,
+        state: prof?.state,
+        district: prof?.district,
+        city: prof?.city,
+        approximateArea: prof?.approximateArea,
+        latitude: prof?.latitude,
+        longitude: prof?.longitude,
+        isAdmin: u.isAdmin || cleanEmail === 'jksurampudi5@gmail.com',
+      });
+
+      if (evalResult.isNonIndian) {
         nonIndianEmails.push(cleanEmail);
         nonIndianUserIds.push(u.id);
+        if (prof?.id) nonIndianUserIds.push(prof.id);
+        if (prof?.userId) nonIndianUserIds.push(prof.userId);
       }
     }
 
-    // Check standalone profiles — profiles with no phone or invalid Indian phone are non-Indian
+    // Check standalone profiles — profiles with non-Indian locations, coordinates, or fake phones
     for (const p of this.profiles) {
       if (!p.id) continue;
       if (p.email?.toLowerCase().trim() === 'jksurampudi5@gmail.com') continue;
+      const cleanEmail = p.email?.toLowerCase().trim();
       const alreadyFlagged = nonIndianUserIds.includes(p.id) || nonIndianUserIds.includes(p.userId || '');
       if (alreadyFlagged) continue;
 
-      let profileIsIndian = false;
-      if (p.phone) {
-        const check = validateIndianPhoneNumber(p.phone);
-        if (check.isValid) profileIsIndian = true;
-      }
+      const pEval = evaluateUserIndianResidency({
+        id: p.id,
+        email: p.email,
+        name: p.fullName,
+        phone: p.phone,
+        location: p.approximateArea || p.district || p.city,
+        state: p.state,
+        district: p.district,
+        city: p.city,
+        approximateArea: p.approximateArea,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        isAdmin: cleanEmail === 'jksurampudi5@gmail.com',
+      });
 
-      if (!profileIsIndian) {
+      if (pEval.isNonIndian) {
         nonIndianUserIds.push(p.id);
-        if (p.email) nonIndianEmails.push(p.email.toLowerCase().trim());
+        if (p.userId) nonIndianUserIds.push(p.userId);
+        if (cleanEmail) nonIndianEmails.push(cleanEmail);
       }
     }
 
-    // Purge non-Indian user IDs
-    for (const id of nonIndianUserIds) {
-      this.deleteUserAsAdmin(id);
+    const uniqueIds = Array.from(new Set(nonIndianUserIds)).filter(Boolean);
+    const uniqueEmails = Array.from(new Set(nonIndianEmails)).filter(Boolean);
+
+    // Purge non-Indian user IDs and their emails
+    for (const id of uniqueIds) {
+      const associatedEmail = uniqueEmails.find((em) => em && !em.includes('@dummy'));
+      this.deleteUserAsAdmin(id, associatedEmail);
     }
+
+    for (const email of uniqueEmails) {
+      if (!this.deletedUserEmails.includes(email)) {
+        this.deletedUserEmails.push(email);
+      }
+    }
+    localStorage.setItem(DELETED_USER_EMAILS_KEY, JSON.stringify(this.deletedUserEmails));
+
+    // Also remove from USERS_KEY
+    try {
+      const storedUsersRaw = localStorage.getItem(USERS_KEY);
+      if (storedUsersRaw) {
+        const storedUsers: any[] = JSON.parse(storedUsersRaw);
+        const filtered = storedUsers.filter(
+          (u) =>
+            !uniqueIds.includes(u.id) &&
+            (!u.email || !uniqueEmails.includes(u.email.toLowerCase().trim()))
+        );
+        localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
+      }
+    } catch {}
+
+    this.commitAllStorage();
+    this.notifyUpdate();
 
     return {
-      purgedCount: nonIndianUserIds.length,
-      purgedEmails: Array.from(new Set(nonIndianEmails)),
+      purgedCount: uniqueIds.length,
+      purgedEmails: uniqueEmails,
     };
   }
 

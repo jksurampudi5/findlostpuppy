@@ -163,6 +163,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const unsubscribe = authService.onAuthStateChanged(async (mappedUser) => {
         if (!isMounted) return;
         if (mappedUser) {
+          // Check if user is deleted or blacklisted under India policy
+          if (
+            storageService.isUserDeleted(mappedUser.id) ||
+            (mappedUser.email && storageService.isUserDeleted(mappedUser.email))
+          ) {
+            console.warn('[AuthContext] Account is restricted/deleted under India policy:', mappedUser.id);
+            await authService.logout();
+            if (isMounted) {
+              setUser(null);
+              setAuthNotice('This account has been restricted under the India-only policy.');
+              setIsLoading(false);
+            }
+            return;
+          }
+
           setUser(mappedUser);
           storageService.migrateUserDataToAuthenticatedUser(mappedUser.id, mappedUser.email);
           refreshProgressForUser(mappedUser);
@@ -175,6 +190,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }).catch(() => {});
         } else {
           const cachedUser = authService.getCurrentUser();
+          if (cachedUser && (storageService.isUserDeleted(cachedUser.id) || (cachedUser.email && storageService.isUserDeleted(cachedUser.email)))) {
+            await authService.logout();
+            if (isMounted) {
+              setUser(null);
+              setIsLoading(false);
+            }
+            return;
+          }
           if (cachedUser) {
             storageService.pullFromFirebase().then(() => {
               if (isMounted) {

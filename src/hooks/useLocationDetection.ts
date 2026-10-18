@@ -13,6 +13,7 @@ import {
 import { detectResilientLocation, type LocationGeoResult, NativeLocationError } from '../utils/geolocationHelper';
 import { locationService, type LocationMatchResult } from '../services/locationService';
 import { normalizeToEnglishText } from '../utils/indicTransliteration';
+import { isCoordinatesInsideIndia, isKnownNonIndianLocation } from '../utils/indianRegionValidator';
 import { useToast } from '../context/ToastContext';
 
 export interface LocationDetectionResult {
@@ -103,6 +104,18 @@ export function useLocationDetection({
       const detectedStreet = normalizeToEnglishText(geo.street || '');
       const detectedPin = geo.pinCode || '';
 
+      // Sovereign Territory Check: FindLostPuppy is exclusively for the Republic of India
+      const isInsideIndia = isCoordinatesInsideIndia(geo.latitude, geo.longitude);
+      const isForeignRegion =
+        isKnownNonIndianLocation(detectedState) ||
+        isKnownNonIndianLocation(rawDistrict) ||
+        isKnownNonIndianLocation(detectedCity);
+
+      if (!isInsideIndia || isForeignRegion) {
+        const placeName = [detectedCity, rawDistrict, detectedState].filter(Boolean).join(', ') || 'outside India';
+        throw new Error(`OUTSIDE_INDIA:${placeName}`);
+      }
+
       let match: LocationMatchResult | null = null;
       if (detectedState || rawDistrict) {
         try {
@@ -184,6 +197,18 @@ export function useLocationDetection({
           setShowPermissionBlockedModal(true);
           return;
         }
+      }
+
+      if (err?.message?.startsWith('OUTSIDE_INDIA')) {
+        const place = err.message.replace('OUTSIDE_INDIA:', '') || 'outside India';
+        showToastRef.current(
+          `🇮🇳 Access Restricted: Location detected in ${place}. FindLostPuppy is exclusively for residents in India.`,
+          'error'
+        );
+        err.isOutsideIndia = true;
+        err.place = place;
+        onErrorRef.current?.(err);
+        return;
       }
 
       console.warn('[useLocationDetection] Detection failed:', err);
