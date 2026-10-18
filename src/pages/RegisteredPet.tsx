@@ -1,9 +1,10 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Dog, HeartHandshake, LayoutDashboard, Sparkles, X, Share2 } from 'lucide-react';
+import { ArrowRight, Dog, LayoutDashboard, Sparkles, X, Share2, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
-import { getDogPhotoUrl, resolveGenericMediaUrl, handleDogImageError } from '../utils/dogPhotoHelper';
+import { getDogPhotoUrl } from '../utils/dogPhotoHelper';
 import { BackButton } from '../components/ui/back-button';
 import { VillageDogTransition } from '../components/ui/VillageDogTransition';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
@@ -13,12 +14,11 @@ export const RegisteredPet: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, setActiveOnboardingTab } = useAuth();
+  const { showToast } = useToast();
 
   const [isTransitioningBack, setIsTransitioningBack] = React.useState(false);
   const [isTransitioningForward, setIsTransitioningForward] = React.useState(false);
-  const [isTransitioningAdoption, setIsTransitioningAdoption] = React.useState(false);
   const [isTransitioningSkip, setIsTransitioningSkip] = React.useState(false);
-  const [selectedAdoptionPetId, setSelectedAdoptionPetId] = React.useState<string | undefined>(undefined);
   const [isShareModalOpen, setIsShareModalOpen] = React.useState(false);
 
   const adoptionSuccess = Boolean((location.state as any)?.adoptionSuccess);
@@ -34,10 +34,6 @@ export const RegisteredPet: React.FC = () => {
   const existingAdoptionPet = stateAdoptionPetId
     ? storageService.getAdoptionPetById(stateAdoptionPetId) || userAdoptionPets[0]
     : userAdoptionPets[0];
-  const hasExistingAdoptionPet = Boolean(
-    existingAdoptionPet?.id && (existingAdoptionPet?.petName || existingAdoptionPet?.breed)
-  );
-  const adoptionPhotoUrl = existingAdoptionPet?.photo ? resolveGenericMediaUrl(existingAdoptionPet.photo) : '';
 
   // Redirect to Owner Profile or Location if prerequisites are not yet complete
   React.useEffect(() => {
@@ -49,7 +45,7 @@ export const RegisteredPet: React.FC = () => {
   }, [user, navigate]);
 
   const handleBack = () => {
-    if (isTransitioningBack || isTransitioningForward || isTransitioningAdoption || isTransitioningSkip) return;
+    if (isTransitioningBack || isTransitioningForward || isTransitioningSkip) return;
     setIsTransitioningBack(true);
   };
 
@@ -61,12 +57,12 @@ export const RegisteredPet: React.FC = () => {
   };
 
   const exitToDashboard = () => {
-    if (isTransitioningBack || isTransitioningForward || isTransitioningAdoption || isTransitioningSkip) return;
+    if (isTransitioningBack || isTransitioningForward || isTransitioningSkip) return;
     setIsTransitioningSkip(true);
   };
 
   const goToPetDetails = () => {
-    if (isTransitioningBack || isTransitioningForward || isTransitioningAdoption || isTransitioningSkip) return;
+    if (isTransitioningBack || isTransitioningForward || isTransitioningSkip) return;
     setIsTransitioningForward(true);
   };
 
@@ -74,20 +70,6 @@ export const RegisteredPet: React.FC = () => {
     setIsTransitioningForward(false);
     setActiveOnboardingTab('dog');
     navigate('/pet');
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-
-  const goToAdoptionDetails = (petId?: string) => {
-    if (isTransitioningBack || isTransitioningForward || isTransitioningAdoption || isTransitioningSkip) return;
-    setSelectedAdoptionPetId(petId || existingAdoptionPet?.id);
-    setIsTransitioningAdoption(true);
-  };
-
-  const handleAdoptionTransitionComplete = () => {
-    setIsTransitioningAdoption(false);
-    navigate('/adoption-details', {
-      state: selectedAdoptionPetId ? { adoptionPetId: selectedAdoptionPetId } : undefined,
-    });
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
@@ -237,77 +219,48 @@ export const RegisteredPet: React.FC = () => {
               </button>
             )}
 
-            {/* 2. ADD ADOPTION PET DETAILS / EXISTING ADOPTION PET */}
-            {hasExistingAdoptionPet && existingAdoptionPet ? (
-              <button
-                type="button"
-                className="onboarding-choice-option adoption-option existing-adoption-pet-active-option"
-                onClick={() => goToAdoptionDetails(existingAdoptionPet.id)}
-              >
-                <span
-                  className="choice-icon-wrap choice-pet-avatar-wrap"
-                  style={{
-                    borderColor: 'rgba(244, 114, 182, 0.45)',
-                    background: 'linear-gradient(135deg, rgba(236,72,153,0.25), rgba(190,24,93,0.35))',
-                  }}
-                >
-                  {adoptionPhotoUrl ? (
-                    <img
-                      src={adoptionPhotoUrl}
-                      alt={existingAdoptionPet.petName}
-                      className="choice-pet-avatar-img"
-                      onError={handleDogImageError}
-                    />
-                  ) : (
-                    <HeartHandshake size={30} style={{ color: '#F472B6' }} />
-                  )}
-                </span>
-                <span className="choice-copy">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <strong>
-                      Adoption Pet: {existingAdoptionPet.petName}
-                      {userAdoptionPets.length > 1 ? ` (+${userAdoptionPets.length - 1} more)` : ''}
-                    </strong>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        letterSpacing: '0.02em',
-                        background: 'rgba(236, 72, 153, 0.16)',
-                        border: '1px solid rgba(244, 114, 182, 0.4)',
-                        color: '#F472B6',
-                      }}
-                    >
-                      For Adoption
-                    </span>
-                  </div>
-                  <small>
-                    {existingAdoptionPet.breed ? `${existingAdoptionPet.breed} • ` : ''}View or update adoption pet listing.
-                  </small>
-                </span>
-                <ArrowRight size={20} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="onboarding-choice-option adoption-option"
-                onClick={() => goToAdoptionDetails()}
-              >
-                <span className="choice-icon-wrap" style={{ background: 'linear-gradient(135deg, rgba(236,72,153,0.3), rgba(190,24,93,0.4))', color: '#F472B6' }}>
-                  <HeartHandshake size={30} />
-                </span>
-                <span className="choice-copy">
-                  <strong>Add adoption pet details</strong>
-                  <small>Post pet details & location for users who can adopt.</small>
-                </span>
-                <ArrowRight size={20} />
-              </button>
-            )}
+            {/* 2. ADOPTION OPTION - RESTRICTED FOR SECURITY */}
+            <button
+              type="button"
+              className="onboarding-choice-option adoption-option adoption-option-restricted"
+              onClick={() => {
+                showToast('🔒 Adoption is temporarily blocked for everyone for security reasons. Working on this soon!', 'warning');
+              }}
+              style={{
+                opacity: 0.85,
+                borderColor: 'rgba(244, 114, 182, 0.4)',
+                cursor: 'pointer',
+              }}
+            >
+              <span className="choice-icon-wrap" style={{ background: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(190,24,93,0.35))', color: '#F472B6' }}>
+                <Lock size={28} />
+              </span>
+              <span className="choice-copy">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <strong>Adoption Portal</strong>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      background: 'rgba(239, 68, 68, 0.16)',
+                      border: '1px solid rgba(248, 113, 113, 0.35)',
+                      color: '#F87171',
+                    }}
+                  >
+                    <Lock size={10} /> Blocked
+                  </span>
+                </div>
+                <small>Temporarily restricted for security reasons • Working on this soon.</small>
+              </span>
+              <span style={{ fontSize: '0.76rem', color: '#F472B6', fontWeight: 700, padding: '4px 10px', borderRadius: '8px', background: 'rgba(244, 114, 182, 0.12)', border: '1px solid rgba(244, 114, 182, 0.3)', whiteSpace: 'nowrap' }}>
+                Working on this soon
+              </span>
+            </button>
 
             {/* 3. SKIP */}
             <button
@@ -345,16 +298,6 @@ export const RegisteredPet: React.FC = () => {
           toStep="Pet Details"
           durationMs={1400}
           onComplete={handleForwardTransitionComplete}
-        />
-      )}
-
-      {isTransitioningAdoption && (
-        <VillageDogTransition
-          direction="forward"
-          fromStep="Pet Choice"
-          toStep="Adoption Details"
-          durationMs={1400}
-          onComplete={handleAdoptionTransitionComplete}
         />
       )}
 

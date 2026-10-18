@@ -28184,3 +28184,210 @@ canvas {
   color: #FFFFFF;
   transform: translateY(-1px);
 }
+
+/* ==========================================================================
+   ADOPTION SECURITY RESTRICTION STYLES (TEMPORARILY BLOCKED FOR EVERYONE)
+   ========================================================================== */
+
+.dashboard-top-adoption-btn.adoption-restricted-top-btn {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.28) 0%, rgba(157, 23, 77, 0.38) 100%) !important;
+  border-color: rgba(244, 114, 182, 0.45) !important;
+  color: #FCE7F3 !important;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.18) !important;
+}
+
+.dashboard-top-adoption-btn.adoption-restricted-top-btn:hover {
+  border-color: #F472B6 !important;
+  box-shadow: 0 4px 20px rgba(236, 72, 153, 0.32) !important;
+}
+
+.dashboard-status-filter-btn.adoption-filter.adoption-blocked-card {
+  border-color: rgba(244, 114, 182, 0.42);
+  position: relative;
+}
+
+.dashboard-status-card-icon-badge.adoption-badge.blocked {
+  background: rgba(236, 72, 153, 0.22);
+  border: 1px solid rgba(244, 114, 182, 0.4);
+  color: #F472B6;
+}
+
+.adoption-card-blocked-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.38);
+  color: #FCA5A5;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.adoption-card-blocked-label {
+  display: block;
+  font-size: 0.72rem;
+  color: #F472B6;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.dashboard-card-action-btn.adoption-action-btn.adoption-blocked-action-btn {
+  background: rgba(244, 114, 182, 0.14) !important;
+  border: 1px solid rgba(244, 114, 182, 0.32) !important;
+  color: #FCE7F3 !important;
+  gap: 5px;
+}
+
+.dashboard-adoption-header-blocked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.32);
+  margin-bottom: 0.85rem;
+}
+
+.adoption-header-blocked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #FCA5A5;
+}
+
+.adoption-header-blocked-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #F472B6;
+  background: rgba(236, 72, 153, 0.15);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 114, 182, 0.3);
+}
+
+.dashboard-adoption-security-blocked-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2.2rem 1.4rem;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 18%, rgba(236, 72, 153, 0.14), transparent 55%), rgba(20, 10, 18, 0.96);
+  border: 1.5px solid rgba(244, 114, 182, 0.35);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.adoption-security-icon-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(236, 72, 153, 0.16);
+  border: 1.5px solid rgba(244, 114, 182, 0.45);
+  color: #F472B6;
+  margin-bottom: 1rem;
+  box-shadow: 0 0 24px rgba(236, 72, 153, 0.28);
+}
+
+.adoption-security-tag-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  color: #FCA5A5;
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-bottom: 0.85rem;
+  letter-spacing: 0.02em;
+}
+
+.adoption-security-heading {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0 0 0.65rem 0;
+  letter-spacing: -0.01em;
+}
+
+.adoption-security-explainer {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+  max-width: 440px;
+  margin: 0 0 1.25rem 0;
+}
+
+.adoption-security-status-card {
+  background: rgba(236, 72, 153, 0.09);
+  border: 1px solid rgba(244, 114, 182, 0.28);
+  border-radius: 14px;
+  padding: 0.95rem 1.15rem;
+  max-width: 420px;
+  width: 100%;
+  margin-bottom: 1.5rem;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.adoption-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #F472B6;
+  font-weight: 700;
+  font-size: 0.86rem;
+  margin-bottom: 0.35rem;
+}
+
+.adoption-status-pulsing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #F472B6;
+  box-shadow: 0 0 10px #F472B6;
+  display: inline-block;
+  animation: adoptionStatusPulse 1.8s infinite ease-in-out;
+}
+
+@keyframes adoptionStatusPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.adoption-status-card-text {
+  font-size: 0.8rem;
+  color: #E2E8F0;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.adoption-security-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+

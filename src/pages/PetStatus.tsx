@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, HeartHandshake, Heart, MessageCircle, Plus, Search, ArrowRight, Share2 } from 'lucide-react';
+import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, MessageCircle, ArrowRight, Share2, Lock } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -32,7 +32,7 @@ export const PetStatus: React.FC = () => {
   const [detailSighting, setDetailSighting] = useState<Sighting | null>(null);
   const [detailAdoptionPet, setDetailAdoptionPet] = useState<AdoptionPet | null>(null);
   const [shareModalAdoptionPet, setShareModalAdoptionPet] = useState<AdoptionPet | null>(null);
-  const [adoptionSearchQuery, setAdoptionSearchQuery] = useState('');
+  const adoptionSearchQuery = '';
   const [activeSightingPhotoIndex, setActiveSightingPhotoIndex] = useState(0);
   const [statusPanelOpen, setStatusPanelOpen] = useState(false);
 
@@ -649,12 +649,15 @@ export const PetStatus: React.FC = () => {
             </button>
             <button
               type="button"
-              className="dashboard-top-capture-btn dashboard-top-adoption-btn"
-              onClick={() => navigate('/adoption-details')}
-              aria-label="Add Pet For Adoption"
+              className="dashboard-top-capture-btn dashboard-top-adoption-btn adoption-restricted-top-btn"
+              onClick={() => {
+                showToast('🔒 Adoption submissions are temporarily restricted for security reasons. Working on this soon!', 'warning');
+              }}
+              aria-label="Adoption Restricted - Working on this soon"
+              title="Temporarily restricted for security reasons"
             >
-              <HeartHandshake size={22} />
-              <span>Add Adoption Pet</span>
+              <Lock size={20} />
+              <span>Adoption (Working on this soon)</span>
             </button>
           </div>
 
@@ -691,31 +694,39 @@ export const PetStatus: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. ADOPTION (Top Right) */}
+            {/* 2. ADOPTION (Top Right) - RESTRICTED FOR SECURITY */}
             <div
-              className={`dashboard-status-filter-btn adoption-filter ${statusPanelOpen && selectedStatus === 'ADOPTION' ? 'active' : ''}`}
-              onClick={() => selectStatusAndScroll('ADOPTION')}
+              className={`dashboard-status-filter-btn adoption-filter adoption-blocked-card ${statusPanelOpen && selectedStatus === 'ADOPTION' ? 'active' : ''}`}
+              onClick={() => {
+                showToast('🔒 Adoption card is temporarily blocked for security reasons. Working on this soon!', 'warning');
+                selectStatusAndScroll('ADOPTION');
+              }}
               role="tab"
               tabIndex={0}
               aria-selected={statusPanelOpen && selectedStatus === 'ADOPTION'}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
+                  showToast('🔒 Adoption card is temporarily blocked for security reasons. Working on this soon!', 'warning');
                   selectStatusAndScroll('ADOPTION');
                 }
               }}
             >
               <div className="dashboard-status-card-top">
-                <div className="dashboard-status-card-icon-badge adoption-badge">
-                  <HeartHandshake size={22} />
+                <div className="dashboard-status-card-icon-badge adoption-badge blocked">
+                  <Lock size={20} />
                 </div>
+                <span className="adoption-card-blocked-tag">
+                  <Lock size={10} /> Blocked
+                </span>
               </div>
               <div className="dashboard-status-card-copy">
                 <strong>Adoption</strong>
+                <span className="adoption-card-blocked-label">Working on this soon</span>
               </div>
               <div className="dashboard-status-card-bottom-action">
-                <span className="dashboard-card-action-btn adoption-action-btn">
-                  <span>View Adoption</span>
-                  <ArrowRight size={13} />
+                <span className="dashboard-card-action-btn adoption-action-btn adoption-blocked-action-btn">
+                  <Lock size={12} />
+                  <span>Working on this soon</span>
                 </span>
               </div>
             </div>
@@ -952,39 +963,11 @@ export const PetStatus: React.FC = () => {
                 </>
               )}
               {selectedStatus === 'ADOPTION' && (
-                <div className="dashboard-adoption-header-controls">
-                  <button
-                    type="button"
-                    className="dashboard-capture-shortcut-btn dashboard-post-adoption-btn"
-                    onClick={() => navigate('/adoption-details')}
-                    style={{
-                      background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)',
-                      borderColor: '#BE185D',
-                    }}
-                  >
-                    <Plus size={16} />
-                    <span>Post Pet for Adoption</span>
-                  </button>
-                  <div className="dashboard-adoption-search-wrap">
-                    <Search size={16} className="dashboard-adoption-search-icon" />
-                    <input
-                      type="text"
-                      className="dashboard-adoption-search-input"
-                      placeholder="Search adoption pets by name, breed, location..."
-                      value={adoptionSearchQuery}
-                      onChange={(e) => setAdoptionSearchQuery(e.target.value)}
-                    />
-                    {adoptionSearchQuery && (
-                      <button
-                        type="button"
-                        className="dashboard-adoption-search-clear"
-                        onClick={() => setAdoptionSearchQuery('')}
-                        aria-label="Clear search"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
+                <div className="dashboard-adoption-header-blocked">
+                  <span className="adoption-header-blocked-pill">
+                    <Lock size={14} /> Security Restriction Active
+                  </span>
+                  <span className="adoption-header-blocked-sub">Working on this soon</span>
                 </div>
               )}
               {selectedStatus === 'SAFE' && (
@@ -1076,120 +1059,43 @@ export const PetStatus: React.FC = () => {
                     />
                   )
                 ) : selectedStatus === 'ADOPTION' ? (
-                  filteredAdoptionPets.length > 0 ? (
-                    filteredAdoptionPets.map((pet) => {
-                      const photo = pet.photo || pet.photos?.[0] || '';
-                      return (
-                        <article
-                          key={pet.id}
-                          className="dashboard-status-pet-row dashboard-adoption-pet-row"
-                          onClick={() => setDetailAdoptionPet(pet)}
-                          style={{
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            padding: '10px 14px',
-                            gap: '14px',
-                          }}
-                        >
-                          {/* 1. Only Image */}
-                          <div className="dashboard-status-pet-photo-wrap" style={{ flexShrink: 0 }}>
-                            {photo ? (
-                              <img
-                                src={photo}
-                                alt={pet.petName}
-                                className="dashboard-status-pet-photo"
-                                onError={handleDogImageError}
-                              />
-                            ) : (
-                              <div className="dashboard-status-pet-photo-placeholder" style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(236,72,153,0.12)', borderRadius: '10px' }}>
-                                <Heart size={24} style={{ color: '#F472B6' }} />
-                              </div>
-                            )}
-                          </div>
-
-                          {/* 2. Only Name */}
-                          <div className="dashboard-status-pet-copy" style={{ flex: 1, minWidth: 0, justifyContent: 'center' }}>
-                            <strong style={{ fontSize: '1.08rem', color: '#F8FAFC', fontWeight: 700, letterSpacing: '-0.01em' }}>
-                              {pet.petName}
-                            </strong>
-                          </div>
-
-                          {/* 3. Adopt Button & Delete Button */}
-                          <div className="dashboard-status-row-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                            <button
-                              type="button"
-                              className="dashboard-status-view-details-btn dashboard-adopt-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDetailAdoptionPet(pet);
-                              }}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '0.48rem 0.95rem',
-                                borderRadius: '10px',
-                                background: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(190,24,93,0.32))',
-                                border: '1.5px solid #F472B6',
-                                color: '#FFFFFF',
-                                fontWeight: 700,
-                                fontSize: '0.88rem',
-                                cursor: 'pointer',
-                                boxShadow: '0 0 14px rgba(236, 72, 153, 0.35)',
-                              }}
-                            >
-                              <Heart size={14} fill="#F472B6" style={{ color: '#F472B6' }} />
-                              <span>Adopt</span>
-                            </button>
-                            {((user && (pet.userId === user.id || (user.email && pet.contactEmail?.toLowerCase().trim() === user.email.toLowerCase().trim()))) || isDashboardAdmin) && (
-                              <button
-                                type="button"
-                                className="dashboard-sighting-delete-btn"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteAdoptionPet(pet.id, pet.petName);
-                                }}
-                                aria-label="Delete adoption listing"
-                                title="Delete adoption listing"
-                                style={{
-                                  width: '36px',
-                                  height: '36px',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  borderRadius: '10px',
-                                  background: 'rgba(239, 68, 68, 0.14)',
-                                  border: '1px solid rgba(248, 113, 113, 0.35)',
-                                  color: '#F87171',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            )}
-                          </div>
-                        </article>
-                      );
-                    })
-                  ) : (
-                    <EmptyState
-                      icon={<HeartHandshake size={32} style={{ color: '#F472B6' }} />}
-                      title={adoptionSearchQuery ? "No adoption pets match your search" : "No adoption pets listed yet"}
-                      message={adoptionSearchQuery ? "Try clearing your search term or searching another location." : "Be the first to list a pet looking for a loving home."}
-                      action={
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => navigate('/adoption-details')}
-                          style={{ background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)', border: 'none' }}
-                        >
-                          <Plus size={16} />
-                          <span>Add Adoption Pet</span>
-                        </button>
-                      }
-                    />
-                  )
+                  <div className="dashboard-adoption-security-blocked-view">
+                    <div className="adoption-security-icon-circle">
+                      <Lock size={38} />
+                    </div>
+                    <span className="adoption-security-tag-badge">
+                      <Lock size={12} /> Restricted for Everyone
+                    </span>
+                    <h3 className="adoption-security-heading">Adoption Feature Temporarily Blocked</h3>
+                    <p className="adoption-security-explainer">
+                      For user security, rescuer privacy, and animal welfare compliance, adoption listings and requests are currently restricted for everyone while we overhaul this system.
+                    </p>
+                    <div className="adoption-security-status-card">
+                      <div className="adoption-status-chip">
+                        <span className="adoption-status-pulsing-dot" />
+                        <strong>Status: Working on this soon</strong>
+                      </div>
+                      <p className="adoption-status-card-text">
+                        All pet adoption cards and direct contact requests are shielded to protect community members. We will launch verified shelter integrations soon.
+                      </p>
+                    </div>
+                    <div className="adoption-security-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => selectStatusAndScroll('LOST')}
+                      >
+                        View Missing Pets
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => selectStatusAndScroll('SIGHTINGS')}
+                      >
+                        View Sightings
+                      </button>
+                    </div>
+                  </div>
                 ) : (selectedStatus === 'LOST' ? filteredMissingPets : visiblePets).length > 0 ? (
                   (selectedStatus === 'LOST' ? filteredMissingPets : visiblePets).map((report) => {
                     const displayName = getDogDisplayName(report.dog, report);
