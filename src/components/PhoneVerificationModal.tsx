@@ -327,7 +327,9 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
           {digits.map((digit, idx) => (
             <input
               key={idx}
-              ref={(el) => (inputRefs.current[idx] = el)}
+              ref={(el) => {
+                inputRefs.current[idx] = el;
+              }}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"

@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User as UserIcon, Check, ArrowRight, Camera, Trash2, Edit3, AlertCircle, CheckCircle2, X, Upload, Phone, Mail, Loader2 } from 'lucide-react';
+import { User as UserIcon, Check, ArrowRight, Camera, Trash2, Edit3, AlertCircle, CheckCircle2, X, Upload, Phone, Mail, Loader2, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
 import { authService } from '../services/authService';
+import { phoneAuthService } from '../services/phoneAuthService';
+import { PhoneVerificationModal } from '../components/PhoneVerificationModal';
 import type { ContactMethod, OwnerProfile as OwnerProfileType } from '../types';
 import { compressImage } from '../utils/imageCompressor';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
@@ -41,6 +43,11 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
   const [fullName, setFullName] = useState(initialCleanName);
   const [phone, setPhone] = useState(existingProfile?.phone || user?.phone || '');
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(() => {
+    return Boolean(existingProfile?.isPhoneVerified || user?.phoneVerified);
+  });
+  const [isOtpModalOpen, setIsOtpModalOpen] = useState<boolean>(false);
+  const [isSendingOtp, setIsSendingOtp] = useState<boolean>(false);
   const [photo, setPhoto] = useState<string>(initialPhoto);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [preferredContact, setPreferredContact] = useState<ContactMethod>(
@@ -458,8 +465,71 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     setPhone(savedSnapshot.phone);
     setPhoto(savedSnapshot.photo);
     setPreferredContact(savedSnapshot.contact);
+    setIsPhoneVerified(Boolean(existingProfile?.isPhoneVerified || user?.phoneVerified));
     setPhoneError(null);
     setIsEditing(false);
+  };
+
+  /** Triggers phone verification SMS OTP request */
+  const handleTriggerOtp = async () => {
+    const phoneCheck = validateIndianPhoneNumber(phone);
+    if (!phoneCheck.isValid) {
+      setPhoneError(phoneCheck.error || 'Please enter a valid 10-digit Indian phone number.');
+      showToast(phoneCheck.error || 'Please enter a valid 10-digit Indian phone number.', 'warning');
+      return;
+    }
+    setIsSendingOtp(true);
+    setPhoneError(null);
+    try {
+      const res = await phoneAuthService.sendOtp(phoneCheck.cleanDigits);
+      if (res.success) {
+        setIsOtpModalOpen(true);
+        showToast(res.message || 'OTP verification code sent via SMS!', 'info');
+      } else {
+        setPhoneError(res.error || 'Failed to send SMS OTP.');
+        showToast(res.error || 'Failed to send SMS OTP.', 'error');
+      }
+    } catch (err: any) {
+      setPhoneError(err?.message || 'Error triggering SMS verification.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  /** Handles successful phone OTP verification */
+  const handleOtpSuccess = (verifiedPhone: string) => {
+    setIsPhoneVerified(true);
+    setPhone(verifiedPhone);
+    setPhoneError(null);
+    showToast(`Mobile number +91 ${verifiedPhone} verified successfully! 🛡️`, 'success');
+
+    const effectiveUserId = user?.id || existingProfile?.userId || 'user-parent-' + Date.now();
+    const effectiveEmail = user?.email || existingProfile?.email || 'parent@findlostpuppy.com';
+
+    const updatedProfile: OwnerProfileType = {
+      ...(existingProfile || {}),
+      id: effectiveUserId,
+      userId: effectiveUserId,
+      fullName: fullName.trim() || 'Pet Parent',
+      phone: verifiedPhone,
+      email: effectiveEmail,
+      photo: photo.trim() || undefined,
+      preferredContact,
+      hasLocationConsent: existingProfile?.hasLocationConsent ?? true,
+      isPhoneVerified: true,
+      phoneVerifiedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    storageService.saveOwnerProfile(updatedProfile, false);
+    authService.updateCurrentUser({
+      phone: verifiedPhone,
+      phoneVerified: true,
+    });
+    firebaseSyncService.syncOwnerProfile(updatedProfile, effectiveUserId).catch((e) => {
+      console.warn('[Firebase Sync Owner Notice]:', e);
+    });
+    refreshProgress();
   };
 
   /** Validates contact fields and a completed photo upload, saves the owner profile, and returns whether it succeeded. */
@@ -519,6 +589,8 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
       userId: effectiveUserId,
       fullName: fullName.trim(),
       phone: cleanPhoneNumber,
+      isPhoneVerified: isPhoneVerified,
+      phoneVerifiedAt: isPhoneVerified ? (existingProfile?.phoneVerifiedAt || new Date().toISOString()) : undefined,
       email: effectiveEmail,
       photo: photo.trim() || undefined,
       preferredContact,
@@ -538,6 +610,7 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     authService.updateCurrentUser({
       name: fullName.trim(),
       phone: cleanPhoneNumber,
+      phoneVerified: isPhoneVerified,
       avatar: photo.trim() || undefined,
     });
 
@@ -710,18 +783,53 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                     </div>
                     <div className="owner-view-data">
                       <span className="owner-view-label">Phone Number</span>
-                      <div className="owner-view-phone-row">
+                      <div className="owner-view-phone-row" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                         <span className="owner-view-value">
                           {validateIndianPhoneNumber(phone).isValid
                             ? `+91 ${validateIndianPhoneNumber(phone).cleanDigits}`
                             : (phone ? `+91 ${phone}` : 'Not provided')}
                         </span>
-                        {phone && validateIndianPhoneNumber(phone).isValid && (
-                          <span className="owner-view-verified-pill">
-                            <CheckCircle2 size={13} />
-                            <span>Verified Mobile</span>
+                        {phone && isPhoneVerified ? (
+                          <span
+                            className="owner-view-verified-pill"
+                            style={{
+                              backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                              color: '#16a34a',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '3px 8px',
+                              borderRadius: '999px',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                            }}
+                          >
+                            <ShieldCheck size={13} />
+                            <span>Verified Owner 🛡️</span>
                           </span>
-                        )}
+                        ) : phone && validateIndianPhoneNumber(phone).isValid ? (
+                          <button
+                            type="button"
+                            onClick={handleTriggerOtp}
+                            disabled={isSendingOtp}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '999px',
+                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                              color: 'var(--color-primary, #ef4444)',
+                              border: '1px solid rgba(239, 68, 68, 0.25)',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                          >
+                            {isSendingOtp ? <Loader2 size={12} className="animate-spin" /> : <ShieldAlert size={12} />}
+                            <span>Verify via OTP</span>
+                          </button>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -1014,19 +1122,53 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                         const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                         setPhone(val);
                         if (phoneError) setPhoneError(null);
+                        if (val !== existingProfile?.phone || !existingProfile?.isPhoneVerified) {
+                          setIsPhoneVerified(false);
+                        }
                       }}
                     />
                   </div>
+
                   {phoneError ? (
                     <span className="form-hint input-error-text" style={{ color: 'var(--color-lost)', fontWeight: 600, fontSize: '0.82rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <AlertCircle size={14} />
                       <span>{phoneError}</span>
                     </span>
+                  ) : null}
+
+                  {isPhoneVerified ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#16a34a', fontSize: '0.82rem', fontWeight: 700, marginTop: '0.45rem' }}>
+                      <ShieldCheck size={15} />
+                      <span>Verified Mobile Number (+91 {phone}) 🛡️</span>
+                    </div>
                   ) : phone.trim() && validateIndianPhoneNumber(phone).isValid ? (
-                    <span className="phone-validation-success" style={{ color: 'var(--color-reunited)', fontSize: '0.82rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                      <CheckCircle2 size={14} />
-                      <span>Valid 10-digit Indian Mobile: {validateIndianPhoneNumber(phone).formatted}</span>
-                    </span>
+                    <div style={{ marginTop: '0.65rem', padding: '10px 14px', borderRadius: '12px', backgroundColor: 'rgba(239, 68, 68, 0.06)', border: '1px solid rgba(239, 68, 68, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-main, #0f172a)', fontSize: '0.82rem', fontWeight: 600 }}>
+                        <ShieldAlert size={15} style={{ color: 'var(--color-primary, #ef4444)' }} />
+                        <span>OTP verification required to post pet adoptions</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleTriggerOtp}
+                        disabled={isSendingOtp}
+                        style={{
+                          padding: '6px 14px',
+                          borderRadius: '8px',
+                          backgroundColor: 'var(--color-primary, #ef4444)',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isSendingOtp ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
+                        <span>Verify Mobile (OTP)</span>
+                      </button>
+                    </div>
                   ) : (
                     <span className="form-hint" style={{ marginTop: '0.35rem', display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                       Protected with owner privacy masking on public dashboards.
@@ -1190,6 +1332,17 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
           onComplete={handleTransitionComplete}
         />
       )}
+
+      {/* 📱 6-Digit SMS OTP Verification Modal */}
+      <PhoneVerificationModal
+        isOpen={isOtpModalOpen}
+        phoneNumber={validateIndianPhoneNumber(phone).cleanDigits || phone}
+        onClose={() => setIsOtpModalOpen(false)}
+        onSuccess={handleOtpSuccess}
+        onChangePhoneNumber={() => {
+          setIsEditing(true);
+        }}
+      />
     </div>
   );
 };

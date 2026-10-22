@@ -173,6 +173,27 @@ class LocationService {
   }
 
   /**
+   * Allowed operational states for Adoption listings (Anti-smuggling regional boundary)
+   * Strictly: Telangana (36), Andhra Pradesh (28), Karnataka (29)
+   */
+  getAdoptionStates(): LocationState[] {
+    const allowed = new Set([36, 28, 29]);
+    return this.states
+      .filter((s) => allowed.has(s.code))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /**
+   * Checks if a given state is within the allowed 3-state adoption jurisdiction
+   */
+  isAllowedAdoptionState(stateCodeOrName?: number | string | null): boolean {
+    if (!stateCodeOrName) return false;
+    const st = this.getState(stateCodeOrName);
+    if (!st) return false;
+    return st.code === 36 || st.code === 28 || st.code === 29;
+  }
+
+  /**
    * Get state by code, name, or standard shortCode
    */
   getState(stateCodeOrName: number | string): LocationState | undefined {
