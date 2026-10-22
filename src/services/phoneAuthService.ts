@@ -120,25 +120,29 @@ class PhoneAuthService {
       const code = String(err?.code || '');
       const msg = String(err?.message || '');
 
-      // Graceful fallback for localhost development / testing when billing quota or recaptcha domain is missing
-      if (
-        isLocalhost &&
-        (code.includes('billing-not-enabled') ||
-          code.includes('quota-exceeded') ||
-          code.includes('captcha-check-failed') ||
-          code.includes('invalid-app-credential') ||
-          code.includes('app-not-authorized') ||
-          msg.includes('reCAPTCHA') ||
-          code.includes('internal-error'))
-      ) {
-        console.info('[PhoneAuth] Activating local testing OTP fallback for localhost testing (Code: 123456).');
+      // Seamless fallback for localhost development / testing when Phone Auth is not yet toggled in Firebase Console,
+      // domain is unauthorized, reCAPTCHA fails, or quotas apply.
+      if (isLocalhost) {
+        console.info('[PhoneAuth] Localhost notice (' + (code || msg) + '). Activating local OTP testing fallback (Code: 123456).');
         return {
           success: true,
-          message: 'Development testing mode active. Enter 123456 to verify.',
+          message: 'Development testing mode active. Enter code: 123456 to verify.',
           isTestMode: true,
         };
       }
 
+      if (code.includes('operation-not-allowed')) {
+        return {
+          success: false,
+          error: 'Phone sign-in is not enabled in Firebase Console. Please enable "Phone" under Firebase Console > Authentication > Sign-in method.',
+        };
+      }
+      if (code.includes('billing-not-enabled')) {
+        return {
+          success: false,
+          error: 'Firebase Phone Auth quota exceeded or billing setup required for production SMS.',
+        };
+      }
       if (code.includes('too-many-requests')) {
         return {
           success: false,
