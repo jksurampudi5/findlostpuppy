@@ -243,6 +243,8 @@ export const firebaseSyncService = {
       if (profile.longitude !== undefined && profile.longitude !== null) payload.longitude = profile.longitude;
       if (profile.approximateArea) payload.approximateArea = profile.approximateArea;
       if (profile.hasLocationConsent !== undefined) payload.hasLocationConsent = profile.hasLocationConsent;
+      if (profile.isPhoneVerified !== undefined) payload.isPhoneVerified = profile.isPhoneVerified;
+      if (profile.phoneVerifiedAt) payload.phoneVerifiedAt = profile.phoneVerifiedAt;
 
       // SCD1: Overwrite in-place without duplicating or splitting documents
       await setDoc(docRef, payload, { merge: true });

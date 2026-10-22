@@ -11,6 +11,7 @@ export interface User {
   name: string;
   email: string;
   phone?: string;
+  phoneVerified?: boolean;
   avatar?: string;
   isAdmin?: boolean;
   createdAt: string;
@@ -69,6 +70,8 @@ export interface OwnerProfile {
   userId: string;
   fullName: string;
   phone: string;
+  isPhoneVerified?: boolean;
+  phoneVerifiedAt?: string;
   email: string;
   photo?: string; // Optional Owner profile photo
   photoChangeMonth?: string;
@@ -333,6 +336,7 @@ export interface AdoptionPet {
   flyerPhoto?: string; // Original uploaded adoption flyer/poster image (base64 or URL)
   isFlyerUpload?: boolean; // Flag if listing was created/populated via flyer scan
   extractedRawText?: string; // Audit raw text extracted from flyer
+  isPhoneVerified?: boolean; // Certified verified phone ownership
   fieldConfidence?: Record<string, number>;
   fieldSource?: Record<string, string>;
   status: AdoptionStatus;

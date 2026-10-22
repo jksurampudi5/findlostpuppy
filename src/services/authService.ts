@@ -149,6 +149,7 @@ export function mapFirebaseUser(fbUser: FirebaseAuthUser, fallbackProfile?: Part
     email,
     name: formattedName,
     phone: fbUser.phoneNumber || fallbackProfile?.phone,
+    phoneVerified: Boolean(fbUser.phoneNumber || fallbackProfile?.phoneVerified),
     avatar: verifiedAvatar,
     isAdmin: isEmailAdmin(email),
     createdAt: fbUser.metadata.creationTime || new Date().toISOString(),
