@@ -17,6 +17,7 @@ import { auth, isFirebaseConfigured } from './firebaseConfig';
 import { firebaseSyncService } from './firebaseSyncService';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
 import { evaluateUserIndianResidency, isKnownTestBotAccount } from '../utils/indianRegionValidator';
+import { activityAuditService } from './activityAuditService';
 
 const OBSOLETE_SESSION_KEY = 'findlostpuppy_session_v1';
 const googleProvider = new GoogleAuthProvider();
@@ -281,6 +282,7 @@ class AuthService {
         const mapped = mapFirebaseUser(result.user);
         this.setCurrentUser(mapped);
         await firebaseSyncService.syncUserProfile(mapped).catch(() => { });
+        activityAuditService.logActivity('AUTH_LOGIN', `User signed in: ${mapped.name}`, `Email: ${mapped.email}`, { userId: mapped.id });
         return { success: true, user: mapped };
       }
 
@@ -299,6 +301,7 @@ class AuthService {
       const mapped = mapFirebaseUser(result.user);
       this.setCurrentUser(mapped);
       await firebaseSyncService.syncUserProfile(mapped).catch(() => { });
+      activityAuditService.logActivity('AUTH_LOGIN', `User signed in: ${mapped.name}`, `Email: ${mapped.email}`, { userId: mapped.id });
       return { success: true, user: mapped };
     } catch (err: any) {
       const code = String(err?.code || '');
@@ -347,6 +350,9 @@ class AuthService {
       } catch (e) {
         console.warn('[AuthService] Firebase signOut notice:', e);
       }
+    }
+    if (this.currentUser) {
+      activityAuditService.logActivity('AUTH_LOGOUT', `User signed out: ${this.currentUser.name}`, `Email: ${this.currentUser.email}`);
     }
     this.setCurrentUser(null);
     this.cleanObsoleteSessionStorage();

@@ -343,3 +343,54 @@ export interface AdoptionPet {
   createdAt: string;
   updatedAt: string;
 }
+
+export type ActivityActionType =
+  | 'AUTH_LOGIN'
+  | 'AUTH_LOGOUT'
+  | 'OTP_REQUESTED'
+  | 'OTP_VERIFIED'
+  | 'OTP_FAILED'
+  | 'OTP_LOCKED_OUT'
+  | 'FLYER_UPLOADED'
+  | 'FLYER_SCANNED'
+  | 'LOCATION_SELECTED'
+  | 'ADOPTION_CREATED'
+  | 'LOST_REPORT_CREATED'
+  | 'SIGHTING_REPORTED'
+  | 'POLICY_VIOLATION_ATTEMPT';
+
+export interface ActivityLog {
+  id: string;
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
+  userPhone?: string;
+  action: ActivityActionType;
+  title: string;
+  details?: string;
+  metadata?: Record<string, any>;
+  timestamp: string;
+}
+
+export interface VerificationAudit {
+  id: string;
+  phoneNumber: string; // 10-digit Indian number or formatted
+  userId?: string;
+  userName?: string;
+  userEmail?: string;
+  status: 'PENDING' | 'VERIFIED' | 'FAILED' | 'LOCKED_OUT';
+  attemptsToday: number;
+  lastAttemptAt: string;
+  verifiedAt?: string;
+  isTestMode?: boolean;
+  ipOrDevice?: string;
+  notes?: string;
+}
+
+export interface DailySmsQuotaState {
+  date: string; // YYYY-MM-DD
+  usedCount: number;
+  maxLimit: number; // 10 for Spark
+  remaining: number;
+}
+

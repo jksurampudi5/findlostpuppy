@@ -43,6 +43,7 @@ import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
 import { authService } from '../services/authService';
 import { phoneAuthService } from '../services/phoneAuthService';
+import { activityAuditService } from '../services/activityAuditService';
 import { PhoneVerificationModal } from '../components/PhoneVerificationModal';
 import { storageBucketService, isUploadablePhoto, isCloudinaryUrl } from '../services/storageBucketService';
 import { locationService } from '../services/locationService';
@@ -491,6 +492,11 @@ export const AdoptionDetailsPage: React.FC = () => {
       setPhoto(compressed);
       setFlyerPhoto(compressed);
       markFieldEdited('photo');
+      activityAuditService.logActivity(
+        'FLYER_UPLOADED',
+        'Pet adoption photo uploaded',
+        `File: ${file.name || 'Image'} (${(file.size / 1024).toFixed(1)} KB)`
+      );
       showToast('🐾 Pet image uploaded successfully!', 'success');
     } catch (err) {
       console.warn('Image compression error:', err);
@@ -827,6 +833,13 @@ export const AdoptionDetailsPage: React.FC = () => {
 
       const primarySaved = savedPets[0];
       setCreatedOrUpdatedPet(primarySaved);
+
+      activityAuditService.logActivity(
+        'ADOPTION_CREATED',
+        `Adoption Pet Published: ${finalPetName}`,
+        `Location: ${approxLocation || state}. Caretaker: ${contactName.trim()} (+91 ${contactPhone.trim()})`,
+        { petId: primarySaved.id, listingGroupId, state, district }
+      );
 
       const successMsg =
         savedPets.length > 1

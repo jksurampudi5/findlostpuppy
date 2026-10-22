@@ -10,6 +10,7 @@ import {
   Edit2,
 } from 'lucide-react';
 import { phoneAuthService } from '../services/phoneAuthService';
+import { activityAuditService } from '../services/activityAuditService';
 
 interface PhoneVerificationModalProps {
   isOpen: boolean;
@@ -33,6 +34,8 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
   const [resendCooldown, setResendCooldown] = useState<number>(30);
   const [isTestMode, setIsTestMode] = useState<boolean>(false);
+  const [attemptsLeft, setAttemptsLeft] = useState<number>(2);
+  const [isLockedOut, setIsLockedOut] = useState<boolean>(false);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -49,11 +52,18 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
       setIsTestMode(isLocalhost);
 
+      const check = activityAuditService.canRequestOtp(phoneNumber);
+      setAttemptsLeft(check.attemptsLeft);
+      setIsLockedOut(!check.allowed);
+      if (!check.allowed && check.reason) {
+        setErrorMessage(check.reason);
+      }
+
       window.setTimeout(() => {
         inputRefs.current[0]?.focus();
       }, 150);
     }
-  }, [isOpen]);
+  }, [isOpen, phoneNumber]);
 
   // Resend cooldown timer
   useEffect(() => {
@@ -433,42 +443,71 @@ export const PhoneVerificationModal: React.FC<PhoneVerificationModalProps> = ({
               color: 'var(--text-muted, #64748b)',
             }}
           >
-            {resendCooldown > 0 ? (
-              <span>
-                Resend OTP in{' '}
-                <strong style={{ color: 'var(--text-main, #0f172a)' }}>
-                  00:{resendCooldown < 10 ? `0${resendCooldown}` : resendCooldown}
-                </strong>
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={isResending}
+            {isLockedOut ? (
+              <div
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--color-primary, #ef4444)',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
+                  padding: '8px 12px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                  color: '#dc2626',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  display: 'flex',
                   alignItems: 'center',
-                  gap: '5px',
-                  fontSize: '0.84rem',
+                  justifyContent: 'center',
+                  gap: '6px',
                 }}
               >
-                {isResending ? (
-                  <>
-                    <Loader2 size={13} className="animate-spin" />
-                    <span>Sending SMS...</span>
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw size={13} />
-                    <span>Resend OTP Code</span>
-                  </>
-                )}
-              </button>
+                <AlertCircle size={15} />
+                <span>Daily attempt limit (2/2) reached. Please retry tomorrow.</span>
+              </div>
+            ) : resendCooldown > 0 ? (
+              <div>
+                <span>
+                  Resend OTP in{' '}
+                  <strong style={{ color: 'var(--text-main, #0f172a)' }}>
+                    00:{resendCooldown < 10 ? `0${resendCooldown}` : resendCooldown}
+                  </strong>
+                </span>
+                <span style={{ display: 'block', fontSize: '0.74rem', marginTop: '4px', opacity: 0.8 }}>
+                  ({attemptsLeft} attempt remaining today)
+                </span>
+              </div>
+            ) : (
+              <div>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={isResending || isLockedOut}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--color-primary, #ef4444)',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    fontSize: '0.84rem',
+                  }}
+                >
+                  {isResending ? (
+                    <>
+                      <Loader2 size={13} className="animate-spin" />
+                      <span>Sending SMS...</span>
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size={13} />
+                      <span>Resend OTP Code</span>
+                    </>
+                  )}
+                </button>
+                <span style={{ display: 'block', fontSize: '0.74rem', marginTop: '4px', color: 'var(--text-muted)' }}>
+                  ({attemptsLeft} attempt remaining today)
+                </span>
+              </div>
             )}
           </div>
         )}

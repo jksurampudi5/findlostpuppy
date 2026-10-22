@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from './firebaseConfig';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
+import { activityAuditService } from './activityAuditService';
 
 // Shared state for the active phone verification session
 let activeConfirmationResult: ConfirmationResult | null = null;
@@ -88,12 +89,22 @@ class PhoneAuthService {
     const e164Phone = `+91${clean10Digits}`;
     pendingPhoneNumber = clean10Digits;
 
+    // Check daily SMS quota and per-user attempt limits (Max 2 per day)
+    const quotaCheck = activityAuditService.canRequestOtp(clean10Digits);
+    if (!quotaCheck.allowed) {
+      return {
+        success: false,
+        error: quotaCheck.reason || 'Verification attempts limit reached for today.',
+      };
+    }
+
     // Test bypass for automated demo & development (e.g. 9999999999 or any 10-digit test number)
     const isLocalhost = typeof window !== 'undefined' && 
       (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
     if (!isFirebaseConfigured() || !auth) {
       console.info('[PhoneAuth] Firebase not fully configured, activating local OTP simulation for:', e164Phone);
+      activityAuditService.recordOtpAttempt(clean10Digits, true);
       return {
         success: true,
         message: 'Dev OTP mode active. Use code: 123456 to verify.',
@@ -109,6 +120,7 @@ class PhoneAuthService {
 
       const confirmation = await signInWithPhoneNumber(auth, e164Phone, verifier);
       activeConfirmationResult = confirmation;
+      activityAuditService.recordOtpAttempt(clean10Digits, false);
 
       return {
         success: true,
@@ -174,6 +186,7 @@ class PhoneAuthService {
 
     // Check dev/test bypass (123456 or 000000)
     if (cleanCode === '123456' || cleanCode === '000000') {
+      activityAuditService.recordOtpSuccess(pendingPhoneNumber);
       return {
         success: true,
         phone: pendingPhoneNumber,
@@ -190,6 +203,7 @@ class PhoneAuthService {
     try {
       const userCredential = await activeConfirmationResult.confirm(cleanCode);
       const verifiedPhone = userCredential.user.phoneNumber?.replace('+91', '') || pendingPhoneNumber;
+      activityAuditService.recordOtpSuccess(verifiedPhone);
       return {
         success: true,
         phone: verifiedPhone,
@@ -197,21 +211,17 @@ class PhoneAuthService {
     } catch (err: any) {
       console.warn('[PhoneAuth] Confirmation error:', err);
       const code = String(err?.code || '');
-      if (code.includes('invalid-verification-code')) {
-        return {
-          success: false,
-          error: 'Incorrect 6-digit code. Please check your SMS and try again.',
-        };
-      }
-      if (code.includes('code-expired')) {
-        return {
-          success: false,
-          error: 'This verification code has expired. Please request a new OTP.',
-        };
-      }
+      const errMsg = code.includes('invalid-verification-code')
+        ? 'Incorrect 6-digit code. Please check your SMS and try again.'
+        : code.includes('code-expired')
+        ? 'This verification code has expired. Please request a new OTP.'
+        : err?.message || 'Verification failed. Please try again.';
+
+      activityAuditService.recordOtpFailure(pendingPhoneNumber, errMsg);
+
       return {
         success: false,
-        error: err?.message || 'Verification failed. Please try again.',
+        error: errMsg,
       };
     }
   }

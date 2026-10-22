@@ -28,15 +28,32 @@ import {
   Star,
   HeartHandshake,
   Zap,
+  ShieldCheck,
+  Activity,
+  Smartphone,
+  Ban,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
 import { storageBucketService } from '../services/storageBucketService';
+import { activityAuditService } from '../services/activityAuditService';
 import { StatusBadge } from '../components/StatusBadge';
 import { AdminShortcuts } from '../components/admin/AdminShortcuts';
 import { LoadingButton } from '../components/ui/LoadingButton';
-import type { User, DogProfile, LostReport, Sighting, ReportStatus, AppSuggestion, OwnerProfile, AdoptionPet } from '../types';
+import type {
+  User,
+  DogProfile,
+  LostReport,
+  Sighting,
+  ReportStatus,
+  AppSuggestion,
+  OwnerProfile,
+  AdoptionPet,
+  VerificationAudit,
+  ActivityLog,
+  DailySmsQuotaState,
+} from '../types';
 import { getDogPhotoUrl, getDogDisplayName, handleDogImageError, resolveGenericMediaUrl } from '../utils/dogPhotoHelper';
 import { generateWhatsAppSosMessage } from '../utils/shareHelper';
 import { triggerStarCelebration } from '../utils/confettiHelper';
@@ -51,7 +68,7 @@ export const AdminDashboardPage: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<
-    'members' | 'pets' | 'alerts' | 'sightings' | 'adoptions' | 'suggestions' | 'backup' | 'shortcuts'
+    'members' | 'pets' | 'alerts' | 'sightings' | 'adoptions' | 'suggestions' | 'backup' | 'shortcuts' | 'audits'
   >('members');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -63,6 +80,16 @@ export const AdminDashboardPage: React.FC = () => {
   const [sightings, setSightings] = useState<Sighting[]>([]);
   const [suggestions, setSuggestions] = useState<AppSuggestion[]>([]);
   const [adoptionPets, setAdoptionPets] = useState<AdoptionPet[]>([]);
+  const [audits, setAudits] = useState<VerificationAudit[]>([]);
+  const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [smsQuota, setSmsQuota] = useState<DailySmsQuotaState>({
+    date: '',
+    usedCount: 0,
+    maxLimit: 10,
+    remaining: 10,
+  });
+  const [auditFilter, setAuditFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING' | 'LOCKED_OUT'>('ALL');
+  const [activityFilter, setActivityFilter] = useState<string>('ALL');
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -76,6 +103,9 @@ export const AdminDashboardPage: React.FC = () => {
     setSightings(storageService.getAllSightings());
     setSuggestions(storageService.getAllSuggestions());
     setAdoptionPets(storageService.getAllAdoptionPets());
+    setAudits(activityAuditService.getAllAudits());
+    setActivities(activityAuditService.getAllActivities());
+    setSmsQuota(activityAuditService.getDailySmsQuota());
   };
 
   useEffect(() => {
@@ -88,12 +118,18 @@ export const AdminDashboardPage: React.FC = () => {
     window.addEventListener('findlostpuppy_reports_updated', handleDataUpdate);
     window.addEventListener('findlostpuppy_session_updated', handleDataUpdate);
     window.addEventListener('findlostpuppy_adoption_pets_updated', handleDataUpdate);
+    window.addEventListener('findlostpuppy_verification_audits_updated', handleDataUpdate);
+    window.addEventListener('findlostpuppy_activity_logs_updated', handleDataUpdate);
+    window.addEventListener('findlostpuppy_sms_quota_updated', handleDataUpdate);
     window.addEventListener('storage', handleDataUpdate);
 
     return () => {
       window.removeEventListener('findlostpuppy_reports_updated', handleDataUpdate);
       window.removeEventListener('findlostpuppy_session_updated', handleDataUpdate);
       window.removeEventListener('findlostpuppy_adoption_pets_updated', handleDataUpdate);
+      window.removeEventListener('findlostpuppy_verification_audits_updated', handleDataUpdate);
+      window.removeEventListener('findlostpuppy_activity_logs_updated', handleDataUpdate);
+      window.removeEventListener('findlostpuppy_sms_quota_updated', handleDataUpdate);
       window.removeEventListener('storage', handleDataUpdate);
     };
   }, []);
@@ -434,6 +470,34 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }, [adoptionPets, searchQuery]);
 
+  const filteredAudits = useMemo(() => {
+    return audits.filter((a) => {
+      if (auditFilter !== 'ALL' && a.status !== auditFilter) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        a.phoneNumber.includes(q) ||
+        (a.userName && a.userName.toLowerCase().includes(q)) ||
+        (a.userEmail && a.userEmail.toLowerCase().includes(q)) ||
+        (a.notes && a.notes.toLowerCase().includes(q))
+      );
+    });
+  }, [audits, auditFilter, searchQuery]);
+
+  const filteredActivities = useMemo(() => {
+    return activities.filter((act) => {
+      if (activityFilter !== 'ALL' && !act.action.startsWith(activityFilter)) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        act.title.toLowerCase().includes(q) ||
+        (act.details && act.details.toLowerCase().includes(q)) ||
+        (act.userName && act.userName.toLowerCase().includes(q)) ||
+        (act.userPhone && act.userPhone.includes(q))
+      );
+    });
+  }, [activities, activityFilter, searchQuery]);
+
   const handleDeleteAdoptionPet = (petId: string, petName: string) => {
     const confirmed = window.confirm(`Admin Action: Permanently delete adoption listing for "${petName}"? This will remove the listing and its images from Cloudinary and Firebase.`);
     if (!confirmed) return;
@@ -726,6 +790,21 @@ export const AdminDashboardPage: React.FC = () => {
                 <span className="admin-metric-label">Adoption Posts</span>
               </div>
             </div>
+
+            <div
+              className={`admin-metric-card ${activeTab === 'audits' ? 'active' : ''}`}
+              onClick={() => setActiveTab('audits')}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="metric-icon-wrap bg-emerald-50 text-emerald-600">
+                <ShieldCheck size={22} />
+              </div>
+              <div>
+                <span className="admin-metric-num text-emerald-600">{smsQuota.remaining} / {smsQuota.maxLimit}</span>
+                <span className="admin-metric-label">Daily SMS Left</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -802,6 +881,21 @@ export const AdminDashboardPage: React.FC = () => {
               <HeartHandshake size={17} />
               <span>🐾 Community Adoptions</span>
               <span className="admin-count-pill purple-pill">{adoptionPets.length}</span>
+            </button>
+
+            <button
+              className={`admin-tab-btn ${activeTab === 'audits' ? 'active' : ''}`}
+              onClick={() => setActiveTab('audits')}
+              role="tab"
+              style={{
+                background: activeTab === 'audits' ? 'linear-gradient(135deg, #059669, #047857)' : undefined,
+                color: activeTab === 'audits' ? '#FFFFFF' : undefined,
+                fontWeight: activeTab === 'audits' ? 700 : undefined,
+              }}
+            >
+              <ShieldCheck size={17} />
+              <span>🛡️ Security & Audits</span>
+              <span className="admin-count-pill green-pill">{audits.length}</span>
             </button>
 
             <button
@@ -1949,7 +2043,393 @@ export const AdminDashboardPage: React.FC = () => {
 
 
         {/* ========================================================================= */}
-        {/* TAB 8: ADMIN SHORTCUTS, FLOWS, SPEC PDFS, SKILLS & SECURITY */}
+        {/* TAB 8: SECURITY, SMS OTP VERIFICATIONS & USER ACTIVITY AUDIT LOG */}
+        {/* ========================================================================= */}
+        {activeTab === 'audits' && (
+          <div className="admin-tab-content" style={{ marginTop: '1.5rem' }}>
+            {/* Top Quota and Summary Banner */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: '16px',
+                marginBottom: '24px',
+              }}
+            >
+              {/* Daily SMS Pool Card */}
+              <div
+                style={{
+                  background: 'var(--bg-card, #ffffff)',
+                  border: '1px solid var(--border-color, #e2e8f0)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#059669', fontWeight: 700 }}>
+                    <Smartphone size={20} />
+                    <span>Daily SMS Quota (Spark Tier)</span>
+                  </div>
+                  <span
+                    style={{
+                      padding: '3px 8px',
+                      borderRadius: '999px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      backgroundColor: smsQuota.remaining > 2 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                      color: smsQuota.remaining > 2 ? '#059669' : '#dc2626',
+                    }}
+                  >
+                    {smsQuota.remaining} SMS Remaining
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--text-main, #0f172a)' }}>
+                    {smsQuota.usedCount}
+                  </span>
+                  <span style={{ fontSize: '1rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>
+                    / {smsQuota.maxLimit} SMS Used Today
+                  </span>
+                </div>
+                {/* Visual Progress Bar */}
+                <div
+                  style={{
+                    height: '8px',
+                    width: '100%',
+                    backgroundColor: 'rgba(148, 163, 184, 0.2)',
+                    borderRadius: '999px',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      height: '100%',
+                      width: `${(smsQuota.usedCount / smsQuota.maxLimit) * 100}%`,
+                      backgroundColor: smsQuota.usedCount >= 8 ? '#dc2626' : '#059669',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', marginTop: '8px', display: 'block' }}>
+                  Resets every 24 hours at midnight. Protects your Spark project from exceeding free limits.
+                </span>
+              </div>
+
+              {/* Verified Owners Metric Card */}
+              <div
+                style={{
+                  background: 'var(--bg-card, #ffffff)',
+                  border: '1px solid var(--border-color, #e2e8f0)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#2563eb', fontWeight: 700, marginBottom: '12px' }}>
+                  <ShieldCheck size={20} />
+                  <span>Authenticated Phone Owners</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '2rem', fontWeight: 900, color: '#2563eb' }}>
+                    {audits.filter((a) => a.status === 'VERIFIED').length}
+                  </span>
+                  <span style={{ fontSize: '0.9rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>
+                    Verified Pet Caretakers
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', display: 'block' }}>
+                  Max 2 OTP tries per user per day enforced. Failed users locked out for 24 hours.
+                </span>
+              </div>
+
+              {/* Security Lockouts Card */}
+              <div
+                style={{
+                  background: 'var(--bg-card, #ffffff)',
+                  border: '1px solid var(--border-color, #e2e8f0)',
+                  borderRadius: '16px',
+                  padding: '20px',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ea580c', fontWeight: 700, marginBottom: '12px' }}>
+                  <Ban size={20} />
+                  <span>24-Hour Attempt Lockouts</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '2rem', fontWeight: 900, color: '#ea580c' }}>
+                    {audits.filter((a) => a.status === 'LOCKED_OUT').length}
+                  </span>
+                  <span style={{ fontSize: '0.9rem', color: 'var(--text-muted, #64748b)', fontWeight: 600 }}>
+                    Numbers Temporarily Locked
+                  </span>
+                </div>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)', display: 'block' }}>
+                  Protects your 10-SMS daily pool from abusers and spam bots.
+                </span>
+              </div>
+            </div>
+
+            {/* Split Grid: Left = Phone Audits Table, Right = Live Activity Timeline */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '24px' }}>
+              {/* Left Column: Phone Verification Audits */}
+              <div
+                style={{
+                  background: 'var(--bg-card, #ffffff)',
+                  border: '1px solid var(--border-color, #e2e8f0)',
+                  borderRadius: '20px',
+                  padding: '24px',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Smartphone size={18} color="#059669" />
+                      <span>Phone Verification Records</span>
+                    </h3>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      Track who requested OTP, their tries count, and verification state
+                    </p>
+                  </div>
+                  {/* Status Filter */}
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    {(['ALL', 'VERIFIED', 'PENDING', 'LOCKED_OUT'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setAuditFilter(st)}
+                        style={{
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                          border: auditFilter === st ? '2px solid #059669' : '1px solid var(--border-color, #e2e8f0)',
+                          backgroundColor: auditFilter === st ? 'rgba(5, 150, 105, 0.12)' : 'transparent',
+                          color: auditFilter === st ? '#059669' : 'var(--text-muted)',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredAudits.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+                    <ShieldCheck size={36} style={{ margin: '0 auto 12px auto', opacity: 0.4 }} />
+                    <p style={{ margin: 0, fontWeight: 600 }}>No phone verification audits recorded yet.</p>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    {filteredAudits.map((a) => (
+                      <div
+                        key={a.id}
+                        style={{
+                          padding: '14px 16px',
+                          borderRadius: '12px',
+                          border: '1px solid var(--border-color, #e2e8f0)',
+                          backgroundColor: 'var(--bg-subtle, rgba(248, 250, 252, 0.6))',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: '12px',
+                        }}
+                      >
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <strong style={{ fontSize: '0.96rem', letterSpacing: '0.02em' }}>
+                              +91 {a.phoneNumber}
+                            </strong>
+                            <span
+                              style={{
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                fontSize: '0.72rem',
+                                fontWeight: 800,
+                                backgroundColor:
+                                  a.status === 'VERIFIED'
+                                    ? 'rgba(16, 185, 129, 0.15)'
+                                    : a.status === 'LOCKED_OUT'
+                                    ? 'rgba(239, 68, 68, 0.15)'
+                                    : 'rgba(234, 179, 8, 0.15)',
+                                color:
+                                  a.status === 'VERIFIED'
+                                    ? '#059669'
+                                    : a.status === 'LOCKED_OUT'
+                                    ? '#dc2626'
+                                    : '#b45309',
+                              }}
+                            >
+                              {a.status === 'VERIFIED' ? '🛡️ Verified' : a.status === 'LOCKED_OUT' ? '⛔ Locked Out (2/2)' : '⏳ Pending'}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                            {a.userName ? <span>{a.userName} • </span> : null}
+                            {a.userEmail ? <span>{a.userEmail} • </span> : null}
+                            <span>{new Date(a.lastAttemptAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          </div>
+                        </div>
+
+                        <div style={{ textAlign: 'right' }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              backgroundColor: 'rgba(148, 163, 184, 0.15)',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                            }}
+                          >
+                            Attempts: {a.attemptsToday}/2
+                          </span>
+                          {a.notes ? (
+                            <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                              {a.notes}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Column: Live User Activity Stream */}
+              <div
+                style={{
+                  background: 'var(--bg-card, #ffffff)',
+                  border: '1px solid var(--border-color, #e2e8f0)',
+                  borderRadius: '20px',
+                  padding: '24px',
+                  boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Activity size={18} color="#2563eb" />
+                      <span>Live User Activity Stream</span>
+                    </h3>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      Real-time audit trail: who is doing what across the platform
+                    </p>
+                  </div>
+                  {/* Category Filter */}
+                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                    {(['ALL', 'AUTH', 'OTP', 'FLYER', 'ADOPTION'] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setActivityFilter(cat)}
+                        style={{
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          border: activityFilter === cat ? '2px solid #2563eb' : '1px solid var(--border-color, #e2e8f0)',
+                          backgroundColor: activityFilter === cat ? 'rgba(37, 99, 235, 0.12)' : 'transparent',
+                          color: activityFilter === cat ? '#2563eb' : 'var(--text-muted)',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredActivities.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+                    <Activity size={36} style={{ margin: '0 auto 12px auto', opacity: 0.4 }} />
+                    <p style={{ margin: 0, fontWeight: 600 }}>No user activities logged yet.</p>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '550px', overflowY: 'auto' }}>
+                    {filteredActivities.map((act) => (
+                      <div
+                        key={act.id}
+                        style={{
+                          padding: '12px 14px',
+                          borderRadius: '12px',
+                          border: '1px solid var(--border-color, #e2e8f0)',
+                          backgroundColor: 'var(--bg-card, #ffffff)',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '12px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '8px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            backgroundColor:
+                              act.action.includes('OTP_VERIFIED') || act.action.includes('ADOPTION')
+                                ? 'rgba(16, 185, 129, 0.15)'
+                                : act.action.includes('LOCKED_OUT') || act.action.includes('VIOLATION')
+                                ? 'rgba(239, 68, 68, 0.15)'
+                                : 'rgba(37, 99, 235, 0.12)',
+                            color:
+                              act.action.includes('OTP_VERIFIED') || act.action.includes('ADOPTION')
+                                ? '#059669'
+                                : act.action.includes('LOCKED_OUT') || act.action.includes('VIOLATION')
+                                ? '#dc2626'
+                                : '#2563eb',
+                          }}
+                        >
+                          {act.action.includes('AUTH') ? (
+                            <Users size={16} />
+                          ) : act.action.includes('OTP') ? (
+                            <Smartphone size={16} />
+                          ) : act.action.includes('FLYER') ? (
+                            <Upload size={16} />
+                          ) : act.action.includes('ADOPTION') ? (
+                            <HeartHandshake size={16} />
+                          ) : (
+                            <Activity size={16} />
+                          )}
+                        </div>
+
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                            <strong style={{ fontSize: '0.88rem', color: 'var(--text-main, #0f172a)' }}>
+                              {act.title}
+                            </strong>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                              {new Date(act.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                          {act.details ? (
+                            <p style={{ margin: '3px 0 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                              {act.details}
+                            </p>
+                          ) : null}
+                          {act.userName || act.userEmail ? (
+                            <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'block', marginTop: '2px' }}>
+                              By: {act.userName || act.userEmail}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 9: ADMIN SHORTCUTS, FLOWS, SPEC PDFS, SKILLS & SECURITY */}
         {/* ========================================================================= */}
         {activeTab === 'shortcuts' && (
           <AdminShortcuts embedded />
