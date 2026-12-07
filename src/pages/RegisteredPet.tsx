@@ -2,7 +2,6 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowRight, Dog, LayoutDashboard, Sparkles, X, Share2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
 import { getDogPhotoUrl } from '../utils/dogPhotoHelper';
 import { BackButton } from '../components/ui/back-button';
@@ -14,7 +13,6 @@ export const RegisteredPet: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, setActiveOnboardingTab } = useAuth();
-  const { showToast } = useToast();
 
   const [isTransitioningBack, setIsTransitioningBack] = React.useState(false);
   const [isTransitioningForward, setIsTransitioningForward] = React.useState(false);
