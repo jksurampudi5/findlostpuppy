@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Dog, LayoutDashboard, Sparkles, X, Share2, Lock } from 'lucide-react';
+import { ArrowRight, Dog, LayoutDashboard, Sparkles, X, Share2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
