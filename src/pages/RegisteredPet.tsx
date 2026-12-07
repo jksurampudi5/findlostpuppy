@@ -219,50 +219,7 @@ export const RegisteredPet: React.FC = () => {
               </button>
             )}
 
-            {/* 2. ADOPTION OPTION - RESTRICTED FOR SECURITY */}
-            <button
-              type="button"
-              className="onboarding-choice-option adoption-option adoption-option-restricted"
-              onClick={() => {
-                showToast('🔒 Adoption is temporarily blocked for everyone for security reasons. Working on this soon!', 'warning');
-              }}
-              style={{
-                opacity: 0.85,
-                borderColor: 'rgba(244, 114, 182, 0.4)',
-                cursor: 'pointer',
-              }}
-            >
-              <span className="choice-icon-wrap" style={{ background: 'linear-gradient(135deg, rgba(236,72,153,0.22), rgba(190,24,93,0.35))', color: '#F472B6' }}>
-                <Lock size={28} />
-              </span>
-              <span className="choice-copy">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <strong>Adoption Portal</strong>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      background: 'rgba(239, 68, 68, 0.16)',
-                      border: '1px solid rgba(248, 113, 113, 0.35)',
-                      color: '#F87171',
-                    }}
-                  >
-                    <Lock size={10} /> Blocked
-                  </span>
-                </div>
-                <small>Temporarily restricted for security reasons • Working on this soon.</small>
-              </span>
-              <span style={{ fontSize: '0.76rem', color: '#F472B6', fontWeight: 700, padding: '4px 10px', borderRadius: '8px', background: 'rgba(244, 114, 182, 0.12)', border: '1px solid rgba(244, 114, 182, 0.3)', whiteSpace: 'nowrap' }}>
-                Working on this soon
-              </span>
-            </button>
-
-            {/* 3. SKIP */}
+            {/* 2. SKIP */}
             <button
               type="button"
               className="onboarding-choice-option skip-option"

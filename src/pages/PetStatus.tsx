@@ -651,21 +651,9 @@ export const PetStatus: React.FC = () => {
               <Camera size={22} />
               <span>Capture Pet</span>
             </button>
-            <button
-              type="button"
-              className="dashboard-top-capture-btn dashboard-top-adoption-btn adoption-restricted-top-btn"
-              onClick={() => {
-                showToast('🔒 Adoption submissions are temporarily restricted for security reasons. Working on this soon!', 'warning');
-              }}
-              aria-label="Adoption Restricted - Working on this soon"
-              title="Temporarily restricted for security reasons"
-            >
-              <Lock size={20} />
-              <span>Adoption (Working on this soon)</span>
-            </button>
           </div>
 
-          <p className="dashboard-status-choice-hint">Pick one status below to view sightings, adoption, safe pets, or missing pets.</p>
+          <p className="dashboard-status-choice-hint">Pick one status below to view sightings, safe pets, or missing pets.</p>
 
           <div className="dashboard-status-filter-buttons dashboard-2x2-status-grid loc-grid-2x2" role="tablist" aria-label="Pet safety and adoption status filter">
             {/* 1. SIGHTINGS (Top Left) */}
@@ -698,44 +686,7 @@ export const PetStatus: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. ADOPTION (Top Right) - RESTRICTED FOR SECURITY */}
-            <div
-              className={`dashboard-status-filter-btn adoption-filter adoption-blocked-card ${statusPanelOpen && selectedStatus === 'ADOPTION' ? 'active' : ''}`}
-              onClick={() => {
-                showToast('🔒 Adoption card is temporarily blocked for security reasons. Working on this soon!', 'warning');
-                selectStatusAndScroll('ADOPTION');
-              }}
-              role="tab"
-              tabIndex={0}
-              aria-selected={statusPanelOpen && selectedStatus === 'ADOPTION'}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  showToast('🔒 Adoption card is temporarily blocked for security reasons. Working on this soon!', 'warning');
-                  selectStatusAndScroll('ADOPTION');
-                }
-              }}
-            >
-              <div className="dashboard-status-card-top">
-                <div className="dashboard-status-card-icon-badge adoption-badge blocked">
-                  <Lock size={20} />
-                </div>
-                <span className="adoption-card-blocked-tag">
-                  <Lock size={10} /> Blocked
-                </span>
-              </div>
-              <div className="dashboard-status-card-copy">
-                <strong>Adoption</strong>
-                <span className="adoption-card-blocked-label">Working on this soon</span>
-              </div>
-              <div className="dashboard-status-card-bottom-action">
-                <span className="dashboard-card-action-btn adoption-action-btn adoption-blocked-action-btn">
-                  <Lock size={12} />
-                  <span>Working on this soon</span>
-                </span>
-              </div>
-            </div>
-
-            {/* 3. SAFE PETS (Bottom Left) */}
+            {/* 2. SAFE PETS (Bottom Left) */}
             <div
               className={`dashboard-status-filter-btn safe-filter ${statusPanelOpen && selectedStatus === 'SAFE' ? 'active' : ''}`}
               onClick={() => selectStatusAndScroll('SAFE')}
@@ -1216,7 +1167,11 @@ export const PetStatus: React.FC = () => {
         </section>
 
         {/* Play Store Rating (First) + Feedback Action (Second) */}
-        <section className="dashboard-bottom-feedback-section" aria-label="App rating and feedback">
+        <section
+          className="dashboard-bottom-feedback-section"
+          aria-label="App rating and feedback"
+          style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}
+        >
           <PlayStoreEarlyAccessButton className="dashboard-playstore-rating-btn" />
           <button
             type="button"
