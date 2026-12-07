@@ -21,6 +21,7 @@
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.5.2",
     "@capacitor/geolocation": "^8.2.2",
+    "@capacitor/ios": "^8.6.3",
     "@capgo/capacitor-nativegeocoder": "^8.0.48",
     "@radix-ui/react-slot": "^1.3.3",
     "@turf/boolean-point-in-polygon": "^7.4.0",
