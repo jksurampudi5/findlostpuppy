@@ -11,7 +11,6 @@ import {
   Building2,
   Home,
   ShieldCheck,
-  Phone,
   Globe,
   ExternalLink,
 } from 'lucide-react';
@@ -23,7 +22,6 @@ import {
   downloadAdoptionFlyerImage,
   shareAdoptionFlyerViaMedia,
   getAdoptionShareUrl,
-  getRevealedAdoptionPhone,
 } from '../utils/adoptionCardHelper';
 import { useToast } from '../context/ToastContext';
 
@@ -469,18 +467,16 @@ export const AdoptionShareModal: React.FC<AdoptionShareModalProps> = ({
             }}
           >
             <div>
-              <small style={{ display: 'block', fontSize: '0.68rem', color: '#F472B6', fontWeight: 700 }}>
-                CARETAKER CONTACT
+              <small style={{ display: 'block', fontSize: '0.68rem', color: '#34D399', fontWeight: 700 }}>
+                AUTHORIZED ADOPTION LOCATION & SAFE REHOMING
               </small>
               <span style={{ fontSize: '0.84rem', color: '#FFFFFF', fontWeight: 600 }}>
-                {pet.contactName || 'Pet Caretaker'}
+                {pet.village ? `${pet.village}, ` : ''}{pet.district}, {pet.state}
               </span>
             </div>
-            {pet.contactPhone && (
-              <span style={{ fontSize: '0.86rem', color: '#34D399', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Phone size={13} /> {getRevealedAdoptionPhone(pet) || pet.contactPhone}
-              </span>
-            )}
+            <span style={{ fontSize: '0.74rem', color: '#A7F3D0', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <ShieldCheck size={14} /> In-Person Visit Only
+            </span>
           </div>
 
           {/* App Access Call-To-Action (Enables public to reach app) */}

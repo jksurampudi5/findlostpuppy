@@ -426,16 +426,7 @@ export const SidebarNav: React.FC = () => {
                 </button>
               </>
             </div>
-          ) : (
-            <div className="mobile-guest-actions">
-              <Link to="/homepage" className="btn btn-outline btn-xs">
-                Dashboard
-              </Link>
-              <Link to="/" className="btn btn-primary btn-xs">
-                Sign In
-              </Link>
-            </div>
-          )}
+          ) : null}
         </div>
       </header>
 

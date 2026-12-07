@@ -24,6 +24,7 @@ import { VillageDogTransition } from '../components/ui/VillageDogTransition';
 import { PermissionRationaleModal } from '../components/PermissionRationaleModal';
 import { normalizeToEnglishText, hasNonLatinScript } from '../utils/indicTransliteration';
 import { useLocationDetection, type LocationDetectionResult } from '../hooks/useLocationDetection';
+import { isCoordinatesInsideIndia, isKnownNonIndianLocation, isVerifiedIndianState } from '../utils/indianRegionValidator';
 
 interface LocationProps {
   onSuccess?: () => void;
@@ -35,7 +36,7 @@ export const Location: React.FC<LocationProps> = ({
   onSuccess,
   onBack,
 }) => {
-  const { user, refreshProgress, setActiveOnboardingTab } = useAuth();
+  const { user, refreshProgress, setActiveOnboardingTab, logout } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -85,6 +86,8 @@ export const Location: React.FC<LocationProps> = ({
   const [longitude, setLongitude] = useState<number | undefined>(existingProfile?.longitude);
 
   const [showOutsideDeliveryModal, setShowOutsideDeliveryModal] = useState(false);
+  const [isForeignBlocked, setIsForeignBlocked] = useState(false);
+  const [foreignBlockedPlace, setForeignBlockedPlace] = useState('');
   const hasManuallyResetRef = useRef(false);
 
   // Redirect to Owner Profile if owner profile components (Photo, Name, Phone) are not yet complete
@@ -173,16 +176,27 @@ export const Location: React.FC<LocationProps> = ({
     }));
   }, [state]);
 
-  // 3. Mandal Options (Cascades under District)
+  // Dynamic administrative term for subdistricts based on state (Mandal, Taluk, Tehsil, Sub-Division)
+  const subDistrictTerm = useMemo(() => {
+    if (!state) return 'Mandal / Tehsil';
+    const st = locationService.getState(state);
+    if (!st) return 'Mandal / Tehsil';
+    if (st.code === 28 || st.code === 36) return 'Mandal';
+    if ([29, 27, 33, 32, 24, 30, 26, 34].includes(st.code)) return 'Taluk';
+    if ([18, 19, 14, 17, 15, 16, 11, 31, 35].includes(st.code)) return 'Sub-Division';
+    return 'Tehsil';
+  }, [state]);
+
+  // 3. Mandal / Tehsil / Taluk Options (Cascades under District)
   const mandalOptions: SelectorOption[] = useMemo(() => {
     if (!district) return [];
     return locationService.getSubDistricts(district, state).map((m) => ({
       id: m.subDistrictName,
       label: m.subDistrictName,
-      secondaryLabel: m.subDistrictType || 'Mandal',
+      secondaryLabel: m.subDistrictType || subDistrictTerm,
       icon: <Landmark size={18} />,
     }));
-  }, [state, district]);
+  }, [state, district, subDistrictTerm]);
 
   // Load localities whenever state, district, or mandal changes
   useEffect(() => {
@@ -351,6 +365,23 @@ export const Location: React.FC<LocationProps> = ({
   const handleLocationDetected = useCallback(async (result: LocationDetectionResult) => {
     const { geo, match, detectedState, detectedDistrict, detectedMandal, detectedCity, detectedPin } = result;
 
+    // Sovereign Territory Check: FindLostPuppy is exclusively for the Republic of India
+    const inIndia = isCoordinatesInsideIndia(geo.latitude, geo.longitude);
+    const foreign =
+      isKnownNonIndianLocation(detectedState) ||
+      isKnownNonIndianLocation(detectedDistrict) ||
+      isKnownNonIndianLocation(detectedCity) ||
+      (detectedState && !isVerifiedIndianState(detectedState));
+
+    if (!inIndia || foreign) {
+      const place = [detectedCity, detectedDistrict, detectedState].filter(Boolean).join(', ') || 'outside India';
+      setIsForeignBlocked(true);
+      setForeignBlockedPlace(place);
+      showToast('🇮🇳 Access Restricted: FindLostPuppy is exclusively available in India.', 'error');
+      return;
+    }
+    setIsForeignBlocked(false);
+
     setLatitude(geo.latitude);
     setLongitude(geo.longitude);
 
@@ -507,6 +538,12 @@ export const Location: React.FC<LocationProps> = ({
     cancelDetection,
   } = useLocationDetection({
     onSuccess: handleLocationDetected,
+    onError: (err: any) => {
+      if (err?.isOutsideIndia || String(err?.message || '').includes('OUTSIDE_INDIA')) {
+        setIsForeignBlocked(true);
+        setForeignBlockedPlace(err?.place || 'outside India');
+      }
+    },
     onClearFieldsForNewDetection: () => {
       setPinConflictNote('');
     },
@@ -704,8 +741,11 @@ export const Location: React.FC<LocationProps> = ({
   }, [user, hasUnsavedChanges, state, district, mandalOrMunicipality, city, pinCode, handleSyncLocation]);
 
   const isLocationValid = Boolean(
+    !isForeignBlocked &&
     state.trim() &&
+    isVerifiedIndianState(state) &&
     district.trim() &&
+    !isKnownNonIndianLocation(district) &&
     mandalOrMunicipality.trim() &&
     city.trim() &&
     city.trim().toLowerCase() !== mandalOrMunicipality.trim().toLowerCase()
@@ -847,6 +887,57 @@ export const Location: React.FC<LocationProps> = ({
             </div>
           </div>
 
+          {/* INDIA-ONLY POLICY BLOCK NOTIFICATION */}
+          {isForeignBlocked && (
+            <div
+              className="card india-policy-block-banner"
+              style={{
+                margin: '1rem 0 1.5rem',
+                padding: '1.25rem',
+                borderRadius: '16px',
+                background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.16) 0%, rgba(185, 28, 28, 0.08) 100%)',
+                border: '2px solid rgba(239, 68, 68, 0.45)',
+                textAlign: 'center',
+                boxShadow: '0 8px 24px rgba(239, 68, 68, 0.15)',
+              }}
+            >
+              <div style={{ fontSize: '2.5rem', marginBottom: '0.4rem' }}>🇮🇳 ⛔</div>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#EF4444', marginBottom: '0.4rem' }}>
+                FindLostPuppy is Available Exclusively in India
+              </h3>
+              <p
+                style={{
+                  fontSize: '0.88rem',
+                  color: 'var(--text-secondary, #D1D5DB)',
+                  lineHeight: '1.5',
+                  maxWidth: '520px',
+                  margin: '0 auto 1rem',
+                }}
+              >
+                Access detected from outside the sovereign territory of India ({foreignBlockedPlace}).
+                FindLostPuppy is engineered strictly for pet parents, rescuers, and animal welfare communities within the Republic of India under local municipal protocols and the Digital Personal Data Protection Act, 2023. Registration and location services are restricted to Indian states and territories.
+              </p>
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setIsForeignBlocked(false)}
+                  style={{ borderColor: 'rgba(255, 255, 255, 0.25)', color: '#E5E7EB' }}
+                >
+                  Dismiss Warning
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => logout()}
+                  style={{ background: '#EF4444', borderColor: '#EF4444', color: '#FFFFFF', fontWeight: 700 }}
+                >
+                  Sign Out
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* MAIN VIEW: 2×2 LOCATION GRID */}
           <div className="loc-grid-showcase" ref={locationCardsRef}>
             <div className="loc-grid-2x2">
@@ -888,22 +979,22 @@ export const Location: React.FC<LocationProps> = ({
                 </div>
               </button>
 
-              {/* 3. MANDAL SQUARE */}
+              {/* 3. SUB-DISTRICT (MANDAL / TEHSIL / TALUK) SQUARE */}
               <button
                 type="button"
                 className="loc-grid-square loc-gsq-mandal"
                 onClick={() => setActiveLocationModal('mandal')}
-                title="Click to select Mandal"
+                title={`Click to select ${subDistrictTerm}`}
               >
                 <div className="loc-gsq-top">
                   <div className="loc-gsq-icon">
                     <MapPin size={20} />
                   </div>
-                  <span className="loc-gsq-label">Mandal</span>
+                  <span className="loc-gsq-label">{subDistrictTerm}</span>
                 </div>
                 <div className="loc-gsq-value-wrap">
                   <strong className="loc-gsq-value">
-                    {mandalOrMunicipality || <span className="loc-gsq-placeholder">Select Mandal</span>}
+                    {mandalOrMunicipality || <span className="loc-gsq-placeholder">Select {subDistrictTerm}</span>}
                   </strong>
                 </div>
               </button>
@@ -1031,12 +1122,12 @@ export const Location: React.FC<LocationProps> = ({
       <PetProfileSelector
         isOpen={activeLocationModal === 'mandal'}
         onClose={() => setActiveLocationModal(null)}
-        title="Select Mandal"
+        title={`Select ${subDistrictTerm}`}
         options={mandalOptions}
         selectedValue={mandalOrMunicipality}
         onSelect={handleMandalSelect}
         searchable
-        searchPlaceholder={district ? 'Search mandal...' : 'Select district first'}
+        searchPlaceholder={district ? `Search ${subDistrictTerm.toLowerCase()}...` : 'Select district first'}
         closeOnSelect={false}
       />
 
@@ -1048,7 +1139,7 @@ export const Location: React.FC<LocationProps> = ({
         selectedValue={city}
         onSelect={handleCitySelect}
         searchable
-        searchPlaceholder={mandalOrMunicipality ? 'Search village...' : 'Select mandal first'}
+        searchPlaceholder={mandalOrMunicipality ? 'Search village or type custom...' : `Select ${subDistrictTerm.toLowerCase()} first`}
       />
 
       {/* 1. Turn On Location Modal (when device location is turned off) */}

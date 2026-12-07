@@ -30,7 +30,7 @@ import {
   handleDogImageError,
 } from '../utils/dogPhotoHelper';
 import { generateWhatsAppSosMessage } from '../utils/shareHelper';
-import { maskPhoneNumber, maskEmail, validateIndianPhoneNumber, isOwnerOfReport } from '../utils/privacyUtils';
+import { maskPhoneNumber, maskEmail, validateIndianPhoneNumber, isOwnerOfReport, maskAddress, maskOwnerName, maskSensitiveText } from '../utils/privacyUtils';
 import { detectResilientLocation } from '../utils/geolocationHelper';
 import { useAuth } from '../context/AuthContext';
 import { storageBucketService } from '../services/storageBucketService';
@@ -403,8 +403,7 @@ export const GuestSightingPage: React.FC = () => {
               Help Bring <span className="dog-name-highlight">"{dog.name}"</span> Home!
             </h1>
             <p className="guest-main-sub">
-              {dog.breed} • Missing from{' '}
-              <strong>{lastKnownLocation || ownerApproximateLocation}</strong>
+              {dog.breed} • {report.status === 'SAFE' || (report.status as any) === 'REUNITED' ? 'Safe at Home (Location Protected)' : `Missing from ${maskAddress(lastKnownLocation || ownerApproximateLocation)}`}
             </p>
           </div>
         </div>
@@ -630,7 +629,9 @@ export const GuestSightingPage: React.FC = () => {
                       <div>
                         <span className="incident-label">Last Known Location:</span>
                         <p className="incident-value">
-                          {lastKnownLocation || ownerApproximateLocation || 'Area not specified'}
+                          {report.status === 'SAFE' || (report.status as any) === 'REUNITED'
+                            ? 'Safe at Home (Location Protected)'
+                            : maskAddress(lastKnownLocation || ownerApproximateLocation || 'Area not specified')}
                         </p>
                       </div>
                     </div>
@@ -721,7 +722,7 @@ export const GuestSightingPage: React.FC = () => {
                     <div className="trait-highlight-block" style={{ marginTop: '0.5rem' }}>
                       <Info size={16} className="text-blue-500 flex-shrink-0" />
                       <div>
-                        <strong>Circumstances / Owner Notes:</strong> {report.additionalNotes}
+                        <strong>Circumstances / Owner Notes:</strong> {maskSensitiveText(report.additionalNotes)}
                       </div>
                     </div>
                   )}
@@ -1120,18 +1121,18 @@ export const GuestSightingPage: React.FC = () => {
                           <span>{sighting.date} at {sighting.time}</span>
                         </div>
                         <span className="sighting-reporter-tag">
-                          Spotted by {sighting.reporterName || 'Community Neighbor'}
+                          Spotted by {maskOwnerName(sighting.reporterName) || 'Community Neighbor'}
                         </span>
                       </div>
 
                       <div className="sighting-item-body">
                         <div className="sighting-location-line">
                           <MapPin size={16} className="text-terracotta flex-shrink-0" />
-                          <strong>{sighting.location}</strong>
+                          <strong>{maskAddress(sighting.location)}</strong>
                         </div>
 
                         {sighting.description && (
-                          <p className="sighting-notes-line">{sighting.description}</p>
+                          <p className="sighting-notes-line">{maskSensitiveText(sighting.description)}</p>
                         )}
 
                         {/* Sighting Photos */}

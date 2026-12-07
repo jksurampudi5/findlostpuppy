@@ -26,7 +26,7 @@ import { triggerStarCelebration } from '../utils/confettiHelper';
 import { getDogPhotoUrl, getDogDisplayName, handleDogImageError } from '../utils/dogPhotoHelper';
 import { generateWhatsAppSosMessage } from '../utils/shareHelper';
 import { useAuth } from '../context/AuthContext';
-import { maskPhoneNumber, maskEmail, maskOwnerName, isOwnerOfReport } from '../utils/privacyUtils';
+import { maskPhoneNumber, maskEmail, maskOwnerName, isOwnerOfReport, maskAddress, maskSensitiveText } from '../utils/privacyUtils';
 
 /** Displays a routed pet report with owner actions and related sightings. */
 export const DogDetailPage: React.FC = () => {
@@ -103,9 +103,12 @@ export const DogDetailPage: React.FC = () => {
   const handleShare = () => {
     if (navigator.share && report) {
       const name = getDogDisplayName(report.dog, report);
+      const shareLocation = (report.status === 'SAFE' || (report.status as any) === 'REUNITED')
+        ? 'Safe at Home (Location Protected)'
+        : maskAddress(report.ownerApproximateLocation || report.lastKnownLocation);
       navigator.share({
         title: `Find ${name} - Lost Dog Report`,
-        text: `Please help find ${name}, a ${report.dog?.breed || 'Companion Pet'} lost in ${report.ownerApproximateLocation || report.lastKnownLocation}.`,
+        text: `Please help find ${name}, a ${report.dog?.breed || 'Companion Pet'} lost in ${shareLocation}.`,
         url: window.location.href,
       }).catch(() => {});
     } else {
@@ -157,10 +160,12 @@ export const DogDetailPage: React.FC = () => {
   }
 
   const { dog, status, ownerApproximateLocation, lastKnownLocation, dateLost, timeLost, contactMechanism } = report;
+  const isOwner = isOwnerOfReport(report, user);
   const displayName = getDogDisplayName(dog, report);
   const primaryPhoto = getDogPhotoUrl(dog, report);
   const allPhotos = [primaryPhoto, ...(dog?.photos || [])].filter(Boolean);
   const currentPhoto = allPhotos[selectedPhotoIndex] || primaryPhoto;
+
 
   return (
     <div className="dog-detail-page">
@@ -375,10 +380,16 @@ export const DogDetailPage: React.FC = () => {
                   <MapPin size={18} className="map-pin-icon" />
                   <strong>Approximate Last Seen Area</strong>
                 </div>
-                <p className="last-seen-location-text">{ownerApproximateLocation}</p>
+                <p className="last-seen-location-text">
+                  {isOwner
+                    ? ownerApproximateLocation
+                    : (status === 'SAFE' || status === 'REUNITED'
+                        ? 'Safe at Home (Location Protected)'
+                        : maskAddress(ownerApproximateLocation))}
+                </p>
                 {lastKnownLocation && (
                   <p className="last-known-subtext">
-                    <strong>Specific Landmark:</strong> {lastKnownLocation}
+                    <strong>Specific Landmark:</strong> {isOwner ? lastKnownLocation : maskAddress(lastKnownLocation)}
                   </p>
                 )}
                 {timeLost && (
@@ -452,7 +463,7 @@ export const DogDetailPage: React.FC = () => {
 
               {report.additionalNotes && (
                 <div className="story-sub-block">
-                  <strong>Circumstances:</strong> {report.additionalNotes}
+                  <strong>Circumstances:</strong> {isOwner ? report.additionalNotes : maskSensitiveText(report.additionalNotes)}
                 </div>
               )}
             </div>
@@ -483,7 +494,7 @@ export const DogDetailPage: React.FC = () => {
                       {ownerProfile.approximateArea && (
                         <div className="owner-detail-meta">
                           <MapPin size={14} className="text-terracotta" />
-                          <span>{ownerProfile.approximateArea}</span>
+                          <span>{isOwner ? ownerProfile.approximateArea : maskAddress(ownerProfile.approximateArea)}</span>
                         </div>
                       )}
                       <div className="owner-detail-privacy-note">
@@ -639,16 +650,16 @@ export const DogDetailPage: React.FC = () => {
                       <span>{sighting.date} at {sighting.time}</span>
                     </div>
                     <span className="sighting-reporter-pill">
-                      Spotted by {sighting.reporterName || 'Kind Neighbor'}
+                      Spotted by {isOwner ? (sighting.reporterName || 'Kind Neighbor') : (maskOwnerName(sighting.reporterName) || 'Kind Neighbor')}
                     </span>
                   </div>
 
                   <div className="sighting-location-row">
                     <MapPin size={16} className="map-pin-icon" />
-                    <strong>{sighting.location}</strong>
+                    <strong>{isOwner ? sighting.location : maskAddress(sighting.location)}</strong>
                   </div>
 
-                  <p className="sighting-description">{sighting.description}</p>
+                  <p className="sighting-description">{isOwner ? sighting.description : maskSensitiveText(sighting.description)}</p>
 
                   {sighting.photo && (
                     <div className="sighting-photo-wrapper">

@@ -114,6 +114,142 @@ export function maskOwnerName(name?: string | null): string {
 }
 
 /**
+ * Masks detailed residential address information (house numbers, flat numbers,
+ * plot numbers, private street landmarks) to protect user and pet family privacy
+ * while keeping safe broad area information (locality, mandal, district, state).
+ * 
+ * Examples:
+ * - "Flat 402, Sai Residency, Road 3, Banjara Hills, Hyderabad" -> "•••••, Banjara Hills, Hyderabad"
+ * - "H.No 12-4-50/1, Green Valley Colony, Miyapur, Hyderabad" -> "•••••, Miyapur, Hyderabad"
+ * - "Beside Apollo Pharmacy, Madhapur, Hyderabad" -> "•••••, Madhapur, Hyderabad"
+ * - "Safe at home" -> "Safe at Home (Location Protected)"
+ * - "Miyapur, Hyderabad, Telangana" -> "•••••, Miyapur, Hyderabad, Telangana"
+ */
+export function maskAddress(address?: string | null): string {
+  if (!address || typeof address !== 'string') {
+    return 'Protected Area';
+  }
+
+  const trimmed = address.trim();
+  if (!trimmed) {
+    return 'Protected Area';
+  }
+
+  // Idempotency: Return immediately if string already contains mask characters
+  if (trimmed.includes('•') || trimmed.includes('*')) {
+    return trimmed;
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.includes('safe at home') ||
+    lower === 'safe' ||
+    lower === 'home' ||
+    lower.includes('safe at')
+  ) {
+    return 'Safe at Home (Location Protected)';
+  }
+
+  // If the address contains commas (e.g. "House 12, Street 3, Area, City, State")
+  if (trimmed.includes(',')) {
+    const segments = trimmed.split(',').map((s) => s.trim()).filter(Boolean);
+    if (segments.length >= 3) {
+      // Keep only the last 2 broad geographical segments (e.g. Locality, City/State)
+      const broadArea = segments.slice(-2).join(', ');
+      return `•••••, ${broadArea}`;
+    } else if (segments.length === 2) {
+      // e.g. "Road 5, Miyapur" -> "•••••, Miyapur"
+      return `•••••, ${segments[1]}`;
+    }
+  }
+
+  // If there are no commas or a single segment, mask specific house/door/plot/street numbers
+  const maskedNumbers = trimmed.replace(
+    /\b(?:h\.?no\.?|flat\.?|plot\.?|door\.?|d\.?no\.?|house\.?|road|lane|street|beside|near|opp\.?|behind)\b[^\s,]*|\b\d+[-/]\d+[-/\d]*|\b#\S+/gi,
+    '•••••'
+  );
+
+  if (maskedNumbers !== trimmed) {
+    return maskedNumbers.replace(/(?:•••••\s*)+/g, '•••••, ').trim();
+  }
+
+  // If the string is a single short area name, append protected prefix
+  return `•••••, ${trimmed}`;
+}
+
+/**
+ * Scans free-form user text (such as additional notes, descriptions, or comments)
+ * and masks any embedded phone numbers, email addresses, or house numbers to prevent
+ * accidental leakage of personal contact details.
+ */
+export function maskSensitiveText(text?: string | null): string {
+  if (!text || typeof text !== 'string') return '';
+  let sanitized = text;
+
+  // Mask email addresses: john.doe@example.com -> j•••e@example.com
+  sanitized = sanitized.replace(
+    /\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*([A-Za-z0-9])@([A-Za-z0-9.-]+\.[A-Z|a-z]{2,})\b/g,
+    '$1•••$2@$3'
+  );
+
+  // Mask 10-digit Indian phone numbers (standalone or with +91 / 0 prefix)
+  sanitized = sanitized.replace(
+    /(?:\+91[\s-]?)?[6-9]\d{2}[\s-]?\d{3}[\s-]?\d{4}/g,
+    '+91 ••••• ••••'
+  );
+
+  // Mask specific door / house numbers in notes
+  sanitized = sanitized.replace(
+    /\b(?:h\.?no\.?|flat\.?|plot\.?|d\.?no\.?|house\.?)\s*[:#-]?\s*[\w\d\-\/]+/gi,
+    '•••••'
+  );
+
+  return sanitized;
+}
+
+/**
+ * Masks an adoption agent or caretaker's name for public listings to protect privacy
+ * and prevent unauthorized direct solicitation / harassment.
+ */
+export function maskAdoptionAgentName(name?: string | null): string {
+  if (!name || typeof name !== 'string') {
+    return 'Authorized Adoption Coordinator';
+  }
+
+  const trimmed = name.trim();
+  if (
+    !trimmed ||
+    trimmed.toLowerCase() === 'pet caretaker' ||
+    trimmed.toLowerCase() === 'anonymous' ||
+    trimmed.toLowerCase() === 'caretaker'
+  ) {
+    return 'Authorized Adoption Coordinator';
+  }
+
+  return maskOwnerName(trimmed);
+}
+
+/**
+ * Completely masks a phone number for high-privacy adoption views where no digits should be publicly dialable.
+ * Example: "9618037514" -> "+91 ••••• ••514" or "••••• ••••• (Protected)"
+ */
+export function maskAdoptionPublicPhone(phone?: string | null): string {
+  if (!phone || typeof phone !== 'string') {
+    return 'Protected Adoption Location';
+  }
+  const trimmed = phone.trim();
+  if (trimmed.includes('•') || trimmed.includes('*')) {
+    return trimmed;
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length >= 4) {
+    const last3 = digits.slice(-3);
+    return `+91 ••••• ••${last3} (In-Person Visit Only)`;
+  }
+  return 'Protected / In-Person Adoption Only';
+}
+
+/**
  * Checks if the currently logged-in user is the verified owner of a given lost report.
  * When true, the user is permitted to view their own unmasked contact information and edit permissions.
  */

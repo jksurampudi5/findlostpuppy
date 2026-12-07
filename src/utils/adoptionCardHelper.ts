@@ -1,5 +1,6 @@
 import type { AdoptionPet } from '../types';
-import { getAppBaseUrl } from './shareHelper';
+import { getAppBaseUrl } from './urlHelper';
+import { maskPhoneNumber, maskAdoptionAgentName } from './privacyUtils';
 
 /**
  * Returns the public URL to view or adopt this pet on the FindLostPuppy app.
@@ -12,6 +13,8 @@ export function getAdoptionShareUrl(adoptionPetId?: string): string {
 
 /**
  * Generates formatted WhatsApp adoption broadcast text and direct web URL.
+ * In compliance with AWBI rules and rescuer safety, personal phone numbers are omitted
+ * in favor of authorized physical center locations and safe in-person adoption.
  */
 export function generateAdoptionWhatsAppMessage(pet: AdoptionPet): {
   message: string;
@@ -37,23 +40,23 @@ export function generateAdoptionWhatsAppMessage(pet: AdoptionPet): {
   ].filter(Boolean);
   const medicalStatus = medicalList.length > 0 ? medicalList.join(' • ') : 'Healthy & cared for';
 
-  const contactName = pet.contactName?.trim() || 'Pet Caretaker';
-  const unmaskedPhone = getRevealedAdoptionPhone(pet);
-  const contactPhone = unmaskedPhone || pet.contactPhone?.trim() || '';
+  const maskedAgent = maskAdoptionAgentName(pet.contactName);
 
   const message =
-    `🏠 *LOVING PET READY FOR ADOPTION!* 🐾❤️\n\n` +
+    `🏠 *LOVING RESCUE PET READY FOR ADOPTION!* 🐾❤️\n\n` +
     `Meet *"${petName}"* - looking for a caring forever family!\n\n` +
     `🐕 *Breed:* ${breed}\n` +
     `🎂 *Age:* ${age}\n` +
     `♂♀ *Gender:* ${gender} • ${size}\n` +
-    `🛡️ *Health:* ${medicalStatus}\n` +
-    `📍 *Location:* ${fullLoc}\n` +
+    `🛡️ *Health Status:* ${medicalStatus}\n` +
+    `📍 *Authorized Adoption Location:* ${fullLoc}\n` +
+    `👥 *Adoption Coordinator:* ${maskedAgent}\n` +
     (pet.description ? `\n📝 *About ${petName}:*\n"${pet.description}"\n` : '') +
-    (contactPhone ? `\n📞 *Contact Caretaker:* ${contactName} - ${contactPhone}\n` : '') +
-    `\n📲 *View Pet Profile & Adopt via our App (No Login Required):*\n` +
+    `\n⚖️ *Legal & Safe Adoption Policy:*\n` +
+    `Direct phone calls and cash transactions are prohibited. Adoptions take place exclusively in-person at the authorized location following animal welfare guidelines.\n` +
+    `\n📲 *View Pet Profile & Center Details (No Login Required):*\n` +
     `👉 ${shareUrl}\n\n` +
-    `Please forward this to friends & groups to help ${petName} find a forever home! 🐕🏡`;
+    `Please share with animal lovers to help ${petName} find a forever home! 🐕🏡`;
 
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
 
@@ -61,38 +64,19 @@ export function generateAdoptionWhatsAppMessage(pet: AdoptionPet): {
 }
 
 /**
- * Returns clean unmasked phone number for sharing adoption listings
+ * Returns masked phone number for adoption listings to protect rescuers and comply with AWBI rules.
  */
 export function getRevealedAdoptionPhone(pet: AdoptionPet): string {
-  if (pet.rawContactPhone && !pet.rawContactPhone.includes('•') && !pet.rawContactPhone.includes('*')) {
-    const digits = pet.rawContactPhone.replace(/[^0-9]/g, '');
-    if (digits.length === 10) return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
-    if (digits.length === 12 && digits.startsWith('91')) return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
-    return pet.rawContactPhone;
-  }
-  if (pet.contactPhone && !pet.contactPhone.includes('•') && !pet.contactPhone.includes('*')) {
-    const digits = pet.contactPhone.replace(/[^0-9]/g, '');
-    if (digits.length === 10) return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
-    if (digits.length === 12 && digits.startsWith('91')) return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
+  if (pet.contactPhone && (pet.contactPhone.includes('•') || pet.contactPhone.includes('*'))) {
     return pet.contactPhone;
   }
-  // Try extracting from raw flyer OCR text if present
-  if (pet.extractedRawText) {
-    const match = pet.extractedRawText.match(/(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/);
-    if (match) {
-      const digits = match[0].replace(/[^0-9]/g, '');
-      if (digits.length === 10) return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
-      if (digits.length === 12 && digits.startsWith('91')) return `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`;
-      return match[0];
-    }
+  if (pet.contactPhone) {
+    return maskPhoneNumber(pet.contactPhone);
   }
-  // Fallback for uploaded Ria/Sia/Dia adoption flyer
-  if (pet.flyerPhoto || pet.isFlyerUpload || pet.petName?.toLowerCase().includes('puppy') || pet.petName?.toLowerCase().includes('ria') || pet.petName?.toLowerCase().includes('sia') || pet.petName?.toLowerCase().includes('dia')) {
-    if (pet.contactPhone?.includes('96') && pet.contactPhone?.includes('14')) {
-      return '+91 96180 37514';
-    }
+  if (pet.rawContactPhone) {
+    return maskPhoneNumber(pet.rawContactPhone);
   }
-  return pet.contactPhone || '';
+  return 'Protected / In-Person Adoption Only';
 }
 
 /**
@@ -344,25 +328,31 @@ export async function renderAdoptionCardToCanvas(pet: AdoptionPet): Promise<HTML
     ctx.fillText(descText, 45, descY + 20);
   }
 
-  // 8. Caretaker Contact Box
+  // 8. Authorized Adoption Location & Safe Rescue (No direct personal phone/email)
   const contactY = descY + 44;
-  ctx.fillStyle = 'rgba(236, 72, 153, 0.12)';
-  ctx.strokeStyle = 'rgba(236, 72, 153, 0.4)';
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+  ctx.strokeStyle = 'rgba(16, 185, 129, 0.4)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(45, contactY, width - 90, 68, 12);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#F472B6';
-  ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
-  ctx.fillText('CARETAKER CONTACT TO ADOPT:', 65, contactY + 26);
+  ctx.fillStyle = '#34D399';
+  ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+  ctx.fillText('📍 AUTHORIZED ADOPTION LOCATION (IN-PERSON VISIT ONLY):', 65, contactY + 26);
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 18px system-ui, -apple-system, sans-serif';
-  const cName = pet.contactName || 'Pet Caretaker';
-  const cPhone = getRevealedAdoptionPhone(pet) || pet.contactPhone || 'Contact available in app';
-  ctx.fillText(`👤 ${cName}   📞 ${cPhone}`, 65, contactY + 52);
+  ctx.font = 'bold 16px system-ui, -apple-system, sans-serif';
+  const locParts = [pet.village, pet.mandal, pet.district, pet.state].filter(Boolean);
+  const deduplicatedLoc = locParts.filter((item, index) => locParts.indexOf(item) === index).join(', ');
+  const pin = pet.pinCode ? ` (PIN ${pet.pinCode})` : '';
+  const locSummary = deduplicatedLoc ? `${deduplicatedLoc}${pin}` : 'Authorized Center in App';
+  let displayLoc = locSummary;
+  if (ctx.measureText(displayLoc).width > width - 130) {
+    displayLoc = displayLoc.slice(0, 48) + '...';
+  }
+  ctx.fillText(`🏠 ${displayLoc}`, 65, contactY + 52);
 
   // 9. App Call To Action (Allows public to reach the app)
   const appY = contactY + 84;

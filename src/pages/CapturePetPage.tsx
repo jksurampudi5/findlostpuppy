@@ -28,6 +28,7 @@ import { getDogDisplayName, getDogPhotoUrl, handleDogImageError } from '../utils
 import { PermissionRationaleModal } from '../components/PermissionRationaleModal';
 import { PetProfileSelector, type SelectorOption } from '../components/PetProfileSelector';
 import { compressImage } from '../utils/imageCompressor';
+import { maskAddress, maskSensitiveText } from '../utils/privacyUtils';
 
 interface ReportGeoLocation {
   state: string;
@@ -1489,7 +1490,7 @@ export const CapturePetPage: React.FC = () => {
                     <span className="capture-pet-detail-field-label">Last Known Location</span>
                     <span className="capture-pet-detail-field-value" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <MapPin size={14} color="#FF7900" />
-                      {location}
+                      {maskAddress(location)}
                     </span>
                   </div>
 
@@ -1506,14 +1507,14 @@ export const CapturePetPage: React.FC = () => {
                   {detailReport.dog?.distinguishingMarks && (
                     <div className="capture-pet-detail-field">
                       <span className="capture-pet-detail-field-label">Distinguishing Marks</span>
-                      <p className="capture-pet-detail-notes">{detailReport.dog.distinguishingMarks}</p>
+                      <p className="capture-pet-detail-notes">{maskSensitiveText(detailReport.dog.distinguishingMarks)}</p>
                     </div>
                   )}
 
                   {detailReport.additionalNotes && (
                     <div className="capture-pet-detail-field">
                       <span className="capture-pet-detail-field-label">Additional Notes</span>
-                      <p className="capture-pet-detail-notes">{detailReport.additionalNotes}</p>
+                      <p className="capture-pet-detail-notes">{maskSensitiveText(detailReport.additionalNotes)}</p>
                     </div>
                   )}
                 </div>

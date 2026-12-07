@@ -174,23 +174,28 @@ export const AdoptionPosterCard: React.FC<AdoptionPosterCardProps> = ({ pet, id 
         </p>
       )}
 
-      {/* Caretaker Contact Box */}
+      {/* Authorized Location & Verification Box (No direct phone/email sharing) */}
       <div
         style={{
           display: 'flex',
-          alignItems: 'center',
-          padding: '0.6rem 0.85rem',
-          background: 'rgba(236, 72, 153, 0.12)',
+          alignItems: 'flex-start',
+          gap: '10px',
+          padding: '0.65rem 0.85rem',
+          background: 'rgba(16, 185, 129, 0.12)',
           borderRadius: '10px',
-          border: '1px solid rgba(244, 114, 182, 0.25)',
+          border: '1px solid rgba(52, 211, 153, 0.28)',
         }}
       >
-        <div>
-          <small style={{ display: 'block', fontSize: '0.68rem', color: '#F472B6', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-            CARETAKER CONTACT
+        <ShieldCheck size={18} style={{ color: '#34D399', flexShrink: 0, marginTop: '2px' }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <small style={{ display: 'block', fontSize: '0.68rem', color: '#34D399', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
+            AUTHORIZED ADOPTION LOCATION & SAFE REHOMING
           </small>
-          <span style={{ fontSize: '0.92rem', color: '#FFFFFF', fontWeight: 700 }}>
-            {pet.contactName || 'Pet Caretaker'}
+          <strong style={{ display: 'block', fontSize: '0.86rem', color: '#FFFFFF', marginTop: '2px', lineHeight: 1.3 }}>
+            {pet.village ? `${pet.village}, ` : ''}{pet.mandal ? `${pet.mandal}, ` : ''}{pet.district}, {pet.state}{pet.pinCode ? ` - ${pet.pinCode}` : ''}
+          </strong>
+          <span style={{ display: 'block', fontSize: '0.72rem', color: '#9CA3AF', marginTop: '3px' }}>
+            In-Person Verification Required • Rescuer Direct Contact Masked for AWBI Compliance
           </span>
         </div>
       </div>

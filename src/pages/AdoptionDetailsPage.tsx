@@ -35,6 +35,7 @@ import {
   ArrowLeft,
   Edit3,
   CheckCircle2,
+  Lock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -45,6 +46,7 @@ import { compressImage } from '../utils/imageCompressor';
 import { DOG_AGE_OPTIONS, DOG_SIZE_OPTIONS } from '../data/dogBreeds';
 import { getAllBreedItems } from '../utils/breedAssetHelper';
 import { validateIndianPhoneNumber } from '../utils/phoneValidator';
+import { maskPhoneNumber, maskEmail } from '../utils/privacyUtils';
 import { BackButton } from '../components/ui/back-button';
 import { PetProfileSelector, type SelectorOption } from '../components/PetProfileSelector';
 import { AdoptionShareModal } from '../components/AdoptionShareModal';
@@ -655,8 +657,8 @@ export const AdoptionDetailsPage: React.FC = () => {
           approximateLocation: approxLocation,
           locationHint: locationHint || undefined,
           contactName: contactName.trim(),
-          contactPhone: contactPhone.trim(),
-          contactEmail: contactEmail.trim(),
+          contactPhone: maskPhoneNumber(contactPhone.trim()),
+          contactEmail: contactEmail.trim() ? maskEmail(contactEmail.trim()) : '',
           rawContactPhone: contactPhone.trim(),
           rawContactEmail: contactEmail.trim(),
           fieldConfidence: fieldConfidences,
@@ -781,6 +783,57 @@ export const AdoptionDetailsPage: React.FC = () => {
     dewormed ? 'Dewormed' : dewormed === false ? 'Not Dewormed' : null,
     spayedOrNeutered ? 'Neutered / Spayed' : null,
   ].filter(Boolean).join(' • ') || 'Select medical status';
+
+  // SECURITY RESTRICTION: Block adoption portal for everyone
+  const ADOPTION_TEMPORARILY_BLOCKED = true;
+
+  if (ADOPTION_TEMPORARILY_BLOCKED) {
+    return (
+      <div className="onboarding-page onboarding-adoption-page">
+        <div className="app-container onboarding-container" style={{ maxWidth: '640px', margin: '0 auto', paddingBottom: '3rem' }}>
+          <section className="onboarding-card card owner-theme-card adoption-portal-blocked-card" style={{ border: '1.5px solid rgba(244, 114, 182, 0.4)', background: 'linear-gradient(180deg, #1C101A 0%, #100812 100%)', textAlign: 'center', padding: '2.5rem 1.5rem' }}>
+            <div className="adoption-portal-blocked-icon-wrap" style={{ width: '72px', height: '72px', borderRadius: '50%', background: 'rgba(236, 72, 153, 0.15)', border: '1.5px solid rgba(244, 114, 182, 0.4)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1.25rem', color: '#F472B6', boxShadow: '0 0 24px rgba(236, 72, 153, 0.25)' }}>
+              <Lock size={38} />
+            </div>
+
+            <div style={{ marginBottom: '1rem' }}>
+              <span className="adoption-security-tag-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(239, 68, 68, 0.16)', border: '1px solid rgba(248, 113, 113, 0.35)', color: '#FCA5A5', fontSize: '0.78rem', fontWeight: 700 }}>
+                <Lock size={12} /> Restricted for Everyone
+              </span>
+            </div>
+
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#FFFFFF', marginBottom: '0.75rem', letterSpacing: '-0.02em' }}>
+              Adoption Portal Temporarily Restricted
+            </h2>
+
+            <p style={{ fontSize: '0.92rem', color: '#CBD5E1', lineHeight: '1.6', maxWidth: '480px', margin: '0 auto 1.5rem' }}>
+              For security reasons, data privacy, and animal welfare compliance, community adoption submissions are currently blocked for everyone.
+            </p>
+
+            <div style={{ background: 'rgba(236, 72, 153, 0.1)', border: '1px solid rgba(244, 114, 182, 0.25)', borderRadius: '14px', padding: '1rem', maxWidth: '440px', margin: '0 auto 1.85rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', color: '#F472B6', fontWeight: 700, fontSize: '0.9rem', marginBottom: '4px' }}>
+                <span className="adoption-status-pulsing-dot" />
+                <span>Working on this soon</span>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.8rem', color: '#E2E8F0', lineHeight: '1.5' }}>
+                We are actively developing verified rescue shelter partnerships with official compliance standards.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => navigate('/homepage')}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.75rem 1.6rem', borderRadius: '12px', background: 'linear-gradient(135deg, #EC4899 0%, #BE185D 100%)', border: 'none', color: '#FFFFFF', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', boxShadow: '0 4px 18px rgba(236, 72, 153, 0.35)' }}
+            >
+              <ArrowLeft size={16} />
+              <span>Back to Dashboard</span>
+            </button>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="onboarding-page onboarding-adoption-page">
@@ -1258,6 +1311,33 @@ export const AdoptionDetailsPage: React.FC = () => {
                       <span style={{ fontSize: '0.72rem', color: '#10B981', background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 8px', borderRadius: '999px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                         <Shield size={11} /> Masked for Privacy
                       </span>
+                    </div>
+
+                    {/* Rescuer Legal & Privacy Protection Notice */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: '8px',
+                        padding: '0.65rem 0.85rem',
+                        background: 'rgba(16, 185, 129, 0.1)',
+                        border: '1px solid rgba(52, 211, 153, 0.28)',
+                        borderRadius: '10px',
+                        fontSize: '0.74rem',
+                        color: '#6EE7B7',
+                        lineHeight: 1.4,
+                        marginBottom: '1rem',
+                      }}
+                    >
+                      <ShieldCheck size={16} style={{ color: '#34D399', flexShrink: 0, marginTop: '2px' }} />
+                      <div>
+                        <strong style={{ display: 'block', color: '#34D399', marginBottom: '2px' }}>
+                          AWBI Safe Adoption & Rescuer Privacy Protection
+                        </strong>
+                        <span>
+                          To prevent unauthorized commercial breeding and protect rescuer privacy, your personal phone and email will be permanently masked (+91 ••••• ••14). Adopters can only see your authorized locality for in-person adoption verification.
+                        </span>
+                      </div>
                     </div>
 
                     {!isEditingCaretaker && contactName && contactPhone ? (

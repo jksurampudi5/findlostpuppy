@@ -1,8 +1,158 @@
 [
   {
+    "code": 35,
+    "name": "Andaman and Nicobar Islands",
+    "shortCode": "AN"
+  },
+  {
     "code": 28,
     "name": "Andhra Pradesh",
     "shortCode": "AP"
+  },
+  {
+    "code": 12,
+    "name": "Arunachal Pradesh",
+    "shortCode": "AR"
+  },
+  {
+    "code": 18,
+    "name": "Assam",
+    "shortCode": "AS"
+  },
+  {
+    "code": 10,
+    "name": "Bihar",
+    "shortCode": "BR"
+  },
+  {
+    "code": 4,
+    "name": "Chandigarh",
+    "shortCode": "CH"
+  },
+  {
+    "code": 22,
+    "name": "Chhattisgarh",
+    "shortCode": "CG"
+  },
+  {
+    "code": 26,
+    "name": "Dadra and Nagar Haveli and Daman and Diu",
+    "shortCode": "DD"
+  },
+  {
+    "code": 7,
+    "name": "Delhi",
+    "shortCode": "DL"
+  },
+  {
+    "code": 30,
+    "name": "Goa",
+    "shortCode": "GA"
+  },
+  {
+    "code": 24,
+    "name": "Gujarat",
+    "shortCode": "GJ"
+  },
+  {
+    "code": 6,
+    "name": "Haryana",
+    "shortCode": "HR"
+  },
+  {
+    "code": 2,
+    "name": "Himachal Pradesh",
+    "shortCode": "HP"
+  },
+  {
+    "code": 1,
+    "name": "Jammu and Kashmir",
+    "shortCode": "JK"
+  },
+  {
+    "code": 20,
+    "name": "Jharkhand",
+    "shortCode": "JH"
+  },
+  {
+    "code": 29,
+    "name": "Karnataka",
+    "shortCode": "KA"
+  },
+  {
+    "code": 32,
+    "name": "Kerala",
+    "shortCode": "KL"
+  },
+  {
+    "code": 37,
+    "name": "Ladakh",
+    "shortCode": "LA"
+  },
+  {
+    "code": 31,
+    "name": "Lakshadweep",
+    "shortCode": "LD"
+  },
+  {
+    "code": 23,
+    "name": "Madhya Pradesh",
+    "shortCode": "MP"
+  },
+  {
+    "code": 27,
+    "name": "Maharashtra",
+    "shortCode": "MH"
+  },
+  {
+    "code": 14,
+    "name": "Manipur",
+    "shortCode": "MN"
+  },
+  {
+    "code": 17,
+    "name": "Meghalaya",
+    "shortCode": "ML"
+  },
+  {
+    "code": 15,
+    "name": "Mizoram",
+    "shortCode": "MZ"
+  },
+  {
+    "code": 13,
+    "name": "Nagaland",
+    "shortCode": "NL"
+  },
+  {
+    "code": 21,
+    "name": "Odisha",
+    "shortCode": "OD"
+  },
+  {
+    "code": 34,
+    "name": "Puducherry",
+    "shortCode": "PY"
+  },
+  {
+    "code": 3,
+    "name": "Punjab",
+    "shortCode": "PB"
+  },
+  {
+    "code": 8,
+    "name": "Rajasthan",
+    "shortCode": "RJ"
+  },
+  {
+    "code": 11,
+    "name": "Sikkim",
+    "shortCode": "SK"
+  },
+  {
+    "code": 33,
+    "name": "Tamil Nadu",
+    "shortCode": "TN"
   },
   {
     "code": 36,
@@ -10,8 +160,23 @@
     "shortCode": "TG"
   },
   {
-    "code": 29,
-    "name": "Karnataka",
-    "shortCode": "KA"
+    "code": 16,
+    "name": "Tripura",
+    "shortCode": "TR"
+  },
+  {
+    "code": 9,
+    "name": "Uttar Pradesh",
+    "shortCode": "UP"
+  },
+  {
+    "code": 5,
+    "name": "Uttarakhand",
+    "shortCode": "UK"
+  },
+  {
+    "code": 19,
+    "name": "West Bengal",
+    "shortCode": "WB"
   }
 ]
