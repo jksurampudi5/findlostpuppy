@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, MessageCircle, ArrowRight, Share2, Lock } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { admobService } from '../services/admobService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
@@ -35,6 +36,13 @@ export const PetStatus: React.FC = () => {
   const [shareModalAdoptionPet, setShareModalAdoptionPet] = useState<AdoptionPet | null>(null);
   const adoptionSearchQuery = '';
   const [activeSightingPhotoIndex, setActiveSightingPhotoIndex] = useState(0);
+  useEffect(() => {
+    void admobService.showDashboardBanner();
+    return () => {
+      void admobService.hideBanner();
+    };
+  }, []);
+
   const [statusPanelOpen, setStatusPanelOpen] = useState(false);
 
   // Cascading location filter states for Pets Missing
