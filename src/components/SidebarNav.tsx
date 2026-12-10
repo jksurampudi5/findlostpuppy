@@ -508,9 +508,9 @@ export const SidebarNav: React.FC = () => {
 
         {isAuthenticated && (
           <div className="drawer-footer">
-            <button type="button" className="btn btn-ghost btn-sm btn-block logout-btn" onClick={logout}>
+            <button type="button" className="btn btn-ghost btn-sm btn-block logout-btn" style={{ color: "#f8fafc", opacity: 1 }} onClick={logout}>
               <LogOut size={16} />
-              <span>Sign Out ({user?.name || user?.email?.split('@')[0]})</span>
+              <span>Logout ({user?.name || user?.email?.split('@')[0]})</span>
             </button>
           </div>
         )}
@@ -654,7 +654,7 @@ export const SidebarNav: React.FC = () => {
       {/* ========================================================================= */}
       {isAuthenticated && (
         <nav className="mobile-dog-dock-nav" aria-label="Mobile Navigation">
-          <div className="mobile-dock-inner" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+          <div className="mobile-dock-inner" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
             {/* 1. Owner Profile */}
             <button
               type="button"
@@ -740,6 +740,20 @@ export const SidebarNav: React.FC = () => {
                 <Radio size={19} />
               </div>
               <span className="dock-label">Pet Status</span>
+            </button>
+
+            {/* 6. Logout */}
+            <button
+              type="button"
+              className="dock-tab-btn"
+              onClick={logout}
+              title="Logout"
+              aria-label="Logout"
+            >
+              <div className="dock-icon-wrap">
+                <LogOut size={19} />
+              </div>
+              <span className="dock-label">Logout</span>
             </button>
           </div>
         </nav>

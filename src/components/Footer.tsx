@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { PawPrint, Shield, MapPin, Compass, FileText, Sparkles, Lightbulb } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { PawPrint, Shield, FileText, Sparkles } from 'lucide-react';
 import { SettingsLegalModal } from './SettingsLegalModal';
 
 export const Footer: React.FC = () => {
@@ -47,41 +47,6 @@ export const Footer: React.FC = () => {
               <Shield size={16} className="trust-icon" />
               <span>Private addresses & GPS coordinates are never exposed publicly.</span>
             </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="footer-col">
-            <h4 className="footer-heading">Quick Links</h4>
-            <ul className="footer-links">
-              <li>
-                <Link to="/find">
-                  <Compass size={15} />
-                  <span>Browse Lost Dogs</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/report">
-                  <PawPrint size={15} />
-                  <span>Report a Lost Dog</span>
-                </Link>
-              </li>
-              <li>
-                <Link to="/find?status=SIGHTED">
-                  <MapPin size={15} />
-                  <span>Recent Sightings</span>
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="footer-link-btn"
-                  onClick={() => window.dispatchEvent(new CustomEvent('open-suggestion-modal'))}
-                >
-                  <Lightbulb size={15} />
-                  <span>Feedback & Suggestions</span>
-                </button>
-              </li>
-            </ul>
           </div>
 
           {/* Legal & Safety Policies */}
