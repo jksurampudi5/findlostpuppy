@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, MessageCircle, ArrowRight, Share2, Lock } from 'lucide-react';
+import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, ArrowRight, Share2, Lock } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { admobService } from '../services/admobService';
 import { useAuth } from '../context/AuthContext';
@@ -1117,7 +1117,7 @@ export const PetStatus: React.FC = () => {
                           </span>
                         </div>
                         {canViewDetails ? (
-                          <div className="dashboard-status-row-actions">
+                          <div className="dashboard-status-row-actions" style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                             <button
                               type="button"
                               className="dashboard-status-view-details-btn"
@@ -1129,6 +1129,26 @@ export const PetStatus: React.FC = () => {
                               <Eye size={14} />
                               <span>Details</span>
                             </button>
+                            {(isCurrentUserPetOwner(report) || isDashboardAdmin) && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-sm"
+                                style={{ color: "#ef4444", border: "1px solid rgba(239,68,68,0.35)", padding: "6px 8px", borderRadius: "8px" }}
+                                title="Delete pet"
+                                aria-label="Delete pet"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  storageService.deleteReport(report.id);
+                                  if (report.dogId) {
+                                    storageService.deletePetProfile(report.dogId);
+                                  }
+                                  window.dispatchEvent(new CustomEvent("findlostpuppy_reports_updated"));
+                                  showToast("Pet removed from all lists.", "success");
+                                }}
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                           </div>
                         ) : (
                           <span className="dashboard-owner-only-label">Owner-only details</span>
@@ -1181,19 +1201,7 @@ export const PetStatus: React.FC = () => {
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}
         >
           <PlayStoreEarlyAccessButton className="dashboard-playstore-rating-btn" />
-          <button
-            type="button"
-            id="dashboard-feedback-btn"
-            className="dashboard-rate-app-btn"
-            onClick={() => {
-              navigate('/feedback');
-              window.dispatchEvent(new CustomEvent('open-suggestion-modal'));
-            }}
-            aria-label="Submit App Feedback"
-          >
-            <MessageCircle size={18} />
-            <span>Submit Feedback</span>
-          </button>
+
         </section>
       </div>
 
