@@ -87,7 +87,6 @@ export const PetStatus: React.FC = () => {
     const stateTab = (location.state as any)?.activeTab || (location.state as any)?.tab;
     if (stateTab === 'SAFE' || stateTab === 'LOST' || stateTab === 'SIGHTINGS' || stateTab === 'ADOPTION') {
       setSelectedStatus(stateTab);
-      setStatusPanelOpen(true);
     }
   }, [location.state]);
 
@@ -659,6 +658,17 @@ export const PetStatus: React.FC = () => {
               <Camera size={22} />
               <span>Capture Pet</span>
             </button>
+            {user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => navigate('/travel-tracker')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <MapPin size={16} />
+                <span>Travel Tracker</span>
+              </button>
+            )}
           </div>
 
           <p className="dashboard-status-choice-hint">Pick one status below to view sightings, safe pets, or missing pets.</p>
@@ -1099,8 +1109,8 @@ export const PetStatus: React.FC = () => {
                             {isUnknownRoaming && (
                               <span className="dashboard-roaming-tag">🐾 Roaming Pet</span>
                             )}
-                            {isSafe && ownerName && (
-                              <span className="dashboard-owner-name-tag dashboard-owner-name-tag--public">Owner: {ownerName}</span>
+                            {isSafe && (
+                              <span className="dashboard-owner-name-tag dashboard-owner-name-tag--public">Owner: {ownerName || 'Pet Parent'}</span>
                             )}
                           </div>
                           <span className="dashboard-pet-location-snippet">
