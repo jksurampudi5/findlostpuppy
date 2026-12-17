@@ -13,6 +13,7 @@ import {
   Lightbulb,
   ShieldCheck,
   Camera,
+  Navigation,
 } from 'lucide-react';
 import { AlignJustifyIcon } from './ui/align-justify-icon';
 import { useAuth, type OnboardingTab } from '../context/AuthContext';
@@ -281,6 +282,20 @@ export const SidebarNav: React.FC = () => {
       drawerIcon: <Radio size={18} />,
       onClick: () => handleTabClick('dashboard', '/homepage'),
     },
+    ...(user?.email?.toLowerCase() === 'jksurampudi5@gmail.com'
+      ? [
+          {
+            id: 'travel-tracker',
+            title: 'Travel Tracker',
+            subtitle: 'Live GPS Log',
+            isActive: location.pathname === '/travel-tracker',
+            circleClass: 'circle-dashboard',
+            icon: <Navigation size={20} color="#f97316" />,
+            drawerIcon: <Navigation size={18} />,
+            onClick: () => navigate('/travel-tracker'),
+          },
+        ]
+      : []),
     // 6. Capture Pet
     {
       id: 'capture',
@@ -741,6 +756,20 @@ export const SidebarNav: React.FC = () => {
               </div>
               <span className="dock-label">Pet Status</span>
             </button>
+
+            {user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' && (
+              <button
+                type="button"
+                className={`dock-tab-btn ${location.pathname === '/travel-tracker' ? 'active' : ''}`}
+                onClick={() => navigate('/travel-tracker')}
+                title="Admin Travel & Location Tracker"
+              >
+                <div className="dock-icon-wrap">
+                  <Navigation size={19} />
+                </div>
+                <span className="dock-label">Travel Tracker</span>
+              </button>
+            )}
 
             {/* 6. Logout */}
             <button
