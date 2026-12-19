@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { SidebarNav } from './components/SidebarNav';
@@ -29,6 +29,7 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { CapturePetPage } from './pages/CapturePetPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
+import { DogNavigationPage } from './pages/DogNavigationPage';
 
 import { LaunchTributeOverlay } from './components/LaunchTributeOverlay';
 import { SuggestionWidget } from './components/SuggestionWidget';
@@ -88,6 +89,9 @@ function MainAppFlow() {
       <Route path="/find" element={<DiscoveryPage />} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="/navigate" element={<DogNavigationPage />} />
+      <Route path="/navigate/:id" element={<DogNavigationPage />} />
+      <Route path="/travel-tracker" element={<DogNavigationPage />} />
 
       {/* 2. COMMUNITY RECOVERY DASHBOARD & ADMIN PORTAL */}
       <Route
@@ -368,21 +372,39 @@ export function App() {
           <NetworkResilience />
           <ServerFailureNotice />
           <LaunchTributeOverlay />
-          <div className="app-layout-sidebar">
-            <SidebarNav />
-            <div className="app-main-viewport">
-              <main className="main-content">
-                <PageTransition>
-                  <MainAppFlow />
-                </PageTransition>
-              </main>
-              <Footer />
-            </div>
-          </div>
-          <SuggestionWidget />
+          <AppShell />
         </AuthProvider>
       </ToastProvider>
     </Router>
+  );
+}
+
+/** Switches between standard sidebar layout and full-screen GPS navigation view. */
+function AppShell() {
+  const location = useLocation();
+  const isFullScreenNav =
+    location.pathname.startsWith('/navigate') ||
+    location.pathname.startsWith('/travel-tracker');
+
+  if (isFullScreenNav) {
+    return <MainAppFlow />;
+  }
+
+  return (
+    <>
+      <div className="app-layout-sidebar">
+        <SidebarNav />
+        <div className="app-main-viewport">
+          <main className="main-content">
+            <PageTransition>
+              <MainAppFlow />
+            </PageTransition>
+          </main>
+          <Footer />
+        </div>
+      </div>
+      <SuggestionWidget />
+    </>
   );
 }
 

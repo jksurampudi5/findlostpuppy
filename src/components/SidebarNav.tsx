@@ -13,6 +13,7 @@ import {
   Lightbulb,
   ShieldCheck,
   Camera,
+  Navigation,
 } from 'lucide-react';
 import { AlignJustifyIcon } from './ui/align-justify-icon';
 import { useAuth, type OnboardingTab } from '../context/AuthContext';
@@ -162,6 +163,9 @@ export const SidebarNav: React.FC = () => {
 
   const isAdminActive = location.pathname === '/admin';
   const isCaptureActive = location.pathname === '/capture';
+  const isLiveMapActive =
+    location.pathname.startsWith('/navigate') ||
+    location.pathname.startsWith('/travel-tracker');
 
   // =========================================================================
   // SINGLE SOURCE OF TRUTH: NAVIGATION ITEMS CONFIGURATION
@@ -292,6 +296,17 @@ export const SidebarNav: React.FC = () => {
       drawerIcon: <Camera size={18} className="text-amber-500" />,
       onClick: () => handleTabClick('dashboard', '/capture'),
     },
+    // 6b. Live Navigation Map
+    {
+      id: 'live-map',
+      title: 'Live Map',
+      subtitle: 'GPS Trail & Radar',
+      isActive: isLiveMapActive,
+      circleClass: 'circle-location',
+      icon: <Navigation size={20} className="text-orange-500" />,
+      drawerIcon: <Navigation size={18} className="text-orange-500" />,
+      onClick: () => handleTabClick('dashboard', '/navigate'),
+    },
     // 7. Admin Portal (rendered if user is Admin)
     ...(isUserAdmin ? [{
       id: 'admin',
@@ -325,6 +340,7 @@ export const SidebarNav: React.FC = () => {
     isAlertActive,
     isAdminActive,
     isCaptureActive,
+    isLiveMapActive,
     hasCompletedOwner,
     hasCompletedLocation,
     hasCompletedDog,
@@ -426,16 +442,7 @@ export const SidebarNav: React.FC = () => {
                 </button>
               </>
             </div>
-          ) : (
-            <div className="mobile-guest-actions">
-              <Link to="/homepage" className="btn btn-outline btn-xs">
-                Dashboard
-              </Link>
-              <Link to="/" className="btn btn-primary btn-xs">
-                Sign In
-              </Link>
-            </div>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -492,7 +499,7 @@ export const SidebarNav: React.FC = () => {
         {/* Shared navigation array rendering in mobile drawer */}
         <div className="drawer-nav-links">
           {navigationItems
-            .filter(item => ['owner', 'location', 'pet-form', 'alert', 'dashboard', 'capture', 'suggest', 'admin'].includes(item.id))
+            .filter(item => ['owner', 'location', 'pet-form', 'alert', 'dashboard', 'capture', 'live-map', 'suggest', 'admin'].includes(item.id))
             .map(item => (
             <button
               key={item.id}
@@ -663,7 +670,7 @@ export const SidebarNav: React.FC = () => {
       {/* ========================================================================= */}
       {isAuthenticated && (
         <nav className="mobile-dog-dock-nav" aria-label="Mobile Navigation">
-          <div className="mobile-dock-inner" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+          <div className="mobile-dock-inner" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
             {/* 1. Owner Profile */}
             <button
               type="button"
@@ -749,6 +756,20 @@ export const SidebarNav: React.FC = () => {
                 <Radio size={19} />
               </div>
               <span className="dock-label">Pet Status</span>
+            </button>
+
+            {/* 6. Travel Tracker */}
+            <button
+              type="button"
+              className={`dock-tab-btn ${isLiveMapActive ? 'active' : ''}`}
+              style={isAuthenticated && !hasCompletedOwner ? { opacity: 0.45 } : undefined}
+              onClick={() => handleTabClick('dashboard', '/travel-tracker')}
+              title="Travel Tracker"
+            >
+              <div className="dock-icon-wrap">
+                <Navigation size={19} />
+              </div>
+              <span className="dock-label">Travel</span>
             </button>
           </div>
         </nav>
