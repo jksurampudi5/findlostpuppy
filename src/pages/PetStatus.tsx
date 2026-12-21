@@ -658,20 +658,9 @@ export const PetStatus: React.FC = () => {
               <Camera size={22} />
               <span>Capture Pet</span>
             </button>
-            {user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => navigate('/travel-tracker')}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <MapPin size={16} />
-                <span>Travel Tracker</span>
-              </button>
-            )}
           </div>
 
-          <p className="dashboard-status-choice-hint">Pick one status below to view sightings, safe pets, or missing pets.</p>
+          <p className="dashboard-status-choice-hint">Pick one status below to view sightings, safe pets, missing pets, or open travel tracker.</p>
 
           <div className="dashboard-status-filter-buttons dashboard-2x2-status-grid loc-grid-2x2" role="tablist" aria-label="Pet safety and adoption status filter">
             {/* 1. SIGHTINGS (Top Left) */}
@@ -758,6 +747,52 @@ export const PetStatus: React.FC = () => {
               <div className="dashboard-status-card-bottom-action">
                 <span className="dashboard-card-action-btn missing-action-btn">
                   <span>View Missing Pets</span>
+                  <ArrowRight size={13} />
+                </span>
+              </div>
+            </div>
+
+            {/* 5. TRAVEL TRACKER (Bottom Right) */}
+            <div
+              className="dashboard-status-filter-btn"
+              onClick={() => navigate('/tracko-v2')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  navigate('/tracko-v2');
+                }
+              }}
+              style={{
+                borderColor: 'rgba(56, 189, 248, 0.35)',
+                background: 'radial-gradient(circle at top center, rgba(14, 165, 233, 0.16), rgba(15, 23, 42, 0.72))',
+              }}
+            >
+              <div className="dashboard-status-card-top">
+                <div
+                  className="dashboard-status-card-icon-badge"
+                  style={{
+                    backgroundColor: 'rgba(14, 165, 233, 0.16)',
+                    color: '#38BDF8',
+                    borderColor: 'rgba(56, 189, 248, 0.35)',
+                  }}
+                >
+                  <MapPin size={22} />
+                </div>
+              </div>
+              <div className="dashboard-status-card-copy">
+                <strong>Travel Tracker</strong>
+              </div>
+              <div className="dashboard-status-card-bottom-action">
+                <span
+                  className="dashboard-card-action-btn"
+                  style={{
+                    backgroundColor: 'rgba(14, 165, 233, 0.16)',
+                    color: '#7DD3FC',
+                    borderColor: 'rgba(56, 189, 248, 0.3)',
+                  }}
+                >
+                  <span>Open Travel Tracker</span>
                   <ArrowRight size={13} />
                 </span>
               </div>
