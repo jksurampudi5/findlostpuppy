@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Application** | FindLostPuppy (`om.findlostpuppy.app`) |
-| **Version** | `v1.0.16` (`versionCode 55`) |
+| **Version** | `v1.0.17` (`versionCode 57`) |
 | **Updated** | 2026-12-21 |
 | **Production URL** | `https://jksurampudi5.github.io/findlostpuppy/` |
 

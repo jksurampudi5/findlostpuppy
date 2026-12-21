@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Product** | FindLostPuppy (`om.findlostpuppy.app`) |
-| **Release Version** | `v1.0.16` (`versionCode 55`) |
+| **Release Version** | `v1.0.17` (`versionCode 57`) |
 | **Updated** | 2026-12-21 |
 | **Platforms** | Android Native (Capacitor 8.5), Web / PWA (GitHub Pages) |
 | **Market** | India (Nationwide LGD State / District / Mandal / Village hierarchy) |

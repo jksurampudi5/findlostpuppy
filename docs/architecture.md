@@ -2,7 +2,7 @@
 
 | Metadata | Value |
 | :--- | :--- |
-| **Version** | `v1.0.16` (`versionCode 55`) |
+| **Version** | `v1.0.17` (`versionCode 57`) |
 | **Updated** | 2026-12-21 |
 | **Web Deployment** | GitHub Actions -> `https://jksurampudi5.github.io/findlostpuppy/` |
 | **Android Package** | `om.findlostpuppy.app` (Capacitor 8.5.2) |

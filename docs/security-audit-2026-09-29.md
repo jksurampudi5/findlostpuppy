@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Audit Status** | Remediated & Production Hardened |
-| **Release** | `v1.0.16` (`versionCode 55`, `om.findlostpuppy.app`) |
+| **Release** | `v1.0.17` (`versionCode 57`, `om.findlostpuppy.app`) |
 | **Updated** | 2026-12-21 |
 
 ---

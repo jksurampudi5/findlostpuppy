@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Theme** | Obsidian Titanium (Dark Surfaces + High-Contrast Signal Accents) |
-| **Version** | `v1.0.16` |
+| **Version** | `v1.0.17` |
 | **Updated** | 2026-12-21 |
 | **Viewports** | `320px` (Compact Mobile) to `1440px+` (Desktop), Android Cutout Safe |
 
