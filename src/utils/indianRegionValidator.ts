@@ -116,7 +116,12 @@ export function isVerifiedIndianState(stateName?: string | null): boolean {
 /**
  * Evaluates whether an email/name pattern corresponds to automated test bot accounts.
  */
-export function isKnownTestBotAccount(email?: string | null, name?: string | null): boolean {
+export function isKnownTestBotAccount(
+  email?: string | null,
+  name?: string | null,
+  isReviewer = false
+): boolean {
+  if (isReviewer) return false;
   if (email && KNOWN_TEST_BOT_EMAIL_REGEX.test(email.trim().toLowerCase())) return true;
   if (name && /(?:Kurt Wilkerson|Claire Ortiz|Caleb Ray|Joe Barnes|Teresa Carroll)/i.test(name.trim())) return true;
   return false;
@@ -152,10 +157,15 @@ export function evaluateUserIndianResidency(params: {
   latitude?: number;
   longitude?: number;
   isAdmin?: boolean;
+  isReviewer?: boolean;
 }): UserResidencyEvaluation {
   const email = (params.email || '').trim().toLowerCase();
   if (params.isAdmin || email === 'jksurampudi5@gmail.com') {
     return { isNonIndian: false, reason: 'System Administrator' };
+  }
+
+  if (params.isReviewer) {
+    return { isNonIndian: false, reason: 'Verified App Reviewer' };
   }
 
   // 1. Explicit Coordinate Check
@@ -198,7 +208,7 @@ export function evaluateUserIndianResidency(params: {
   }
 
   // 4. Known Automated Bot / Non-Indian Test Accounts
-  if (isKnownTestBotAccount(params.email, params.name)) {
+  if (isKnownTestBotAccount(params.email, params.name, params.isReviewer)) {
     return {
       isNonIndian: true,
       reason: 'Automated non-Indian test account detected',

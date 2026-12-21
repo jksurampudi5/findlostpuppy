@@ -728,6 +728,7 @@ export const firebaseSyncService = {
     pets: any[];
     reports: any[];
     sightings: any[];
+    suggestions?: any[];
   } | null> {
     if (!db || !isFirebaseConfigured()) return null;
     try {
@@ -741,18 +742,21 @@ export const firebaseSyncService = {
       let pets: any[];
       let reports: any[];
       let sightings: any[];
+      let suggestions: any[] = [];
 
       if (isAdmin) {
-        const [profilesSnap, petsSnap, reportsSnap, sightingsSnap] = await Promise.all([
+        const [profilesSnap, petsSnap, reportsSnap, sightingsSnap, suggestionsSnap] = await Promise.all([
           getDocs(collection(db, 'profiles')),
           getDocs(collection(db, 'pets')),
           getDocs(collection(db, 'missing_reports')),
           getDocs(collection(db, 'sightings')),
+          getDocs(collection(db, 'app_suggestions')).catch(() => ({ docs: [] } as any)),
         ]);
         profiles = profilesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         pets = petsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         reports = reportsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         sightings = sightingsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        suggestions = (suggestionsSnap.docs || []).map((d: any) => ({ id: d.id, ...d.data() }));
       } else {
         // Normal users receive only their private profile/pet/SAFE report plus
         // public records that satisfy the same privacy predicates as the rules.
@@ -802,7 +806,7 @@ export const firebaseSyncService = {
       };
       lastSyncError = null;
 
-      return { profiles, pets, reports, sightings };
+      return { profiles, pets, reports, sightings, suggestions };
     } catch (err: any) {
       console.warn('[Firebase] fetchAllCloudData error:', err);
       lastSyncError = err?.message || 'Error fetching cloud data from Firebase';
@@ -830,12 +834,8 @@ export const firebaseSyncService = {
 
       const deletePromises: Promise<any>[] = [];
       profilesSnap.docs.forEach((d: any) => deletePromises.push(deleteDoc(d.ref)));
-      petsSnap.docs.forEach((d: any) => {
-        if (d.id !== 'pet-1788871495754') deletePromises.push(deleteDoc(d.ref));
-      });
-      reportsSnap.docs.forEach((d: any) => {
-        if (d.id !== 'LOST-1788885000505') deletePromises.push(deleteDoc(d.ref));
-      });
+      petsSnap.docs.forEach((d: any) => deletePromises.push(deleteDoc(d.ref)));
+      reportsSnap.docs.forEach((d: any) => deletePromises.push(deleteDoc(d.ref)));
       sightingsSnap.docs.forEach((d: any) => deletePromises.push(deleteDoc(d.ref)));
       suggestionsSnap.docs.forEach((d: any) => deletePromises.push(deleteDoc(d.ref)));
       adoptionSnap.docs.forEach((d: any) => {
@@ -883,12 +883,8 @@ export const firebaseSyncService = {
 
         const deletePromises: Promise<any>[] = [];
         profilesSnap.docs.forEach((d) => deletePromises.push(deleteDoc(d.ref)));
-        petsSnap.docs.forEach((d) => {
-          if (d.id !== 'pet-1788871495754') deletePromises.push(deleteDoc(d.ref));
-        });
-        reportsSnap.docs.forEach((d) => {
-          if (d.id !== 'LOST-1788885000505') deletePromises.push(deleteDoc(d.ref));
-        });
+        petsSnap.docs.forEach((d) => deletePromises.push(deleteDoc(d.ref)));
+        reportsSnap.docs.forEach((d) => deletePromises.push(deleteDoc(d.ref)));
         sightingsSnap.docs.forEach((d) => deletePromises.push(deleteDoc(d.ref)));
         suggestionsSnap.docs.forEach((d) => deletePromises.push(deleteDoc(d.ref)));
 
@@ -914,15 +910,13 @@ export const firebaseSyncService = {
           data.ownerId === ownerId
         );
         if (matchesPetId || matchesOwner) {
-          if (d.id !== 'pet-1788871495754') {
-            if (data.primaryPhoto) storageBucketService.deleteMedia(data.primaryPhoto).catch(() => { });
-            if (Array.isArray(data.photos)) {
-              data.photos.forEach((p: string) => {
-                if (p) storageBucketService.deleteMedia(p).catch(() => { });
-              });
-            }
-            petDeletes.push(deleteDoc(d.ref));
+          if (data.primaryPhoto) storageBucketService.deleteMedia(data.primaryPhoto).catch(() => { });
+          if (Array.isArray(data.photos)) {
+            data.photos.forEach((p: string) => {
+              if (p) storageBucketService.deleteMedia(p).catch(() => { });
+            });
           }
+          petDeletes.push(deleteDoc(d.ref));
         }
       });
 
@@ -934,7 +928,7 @@ export const firebaseSyncService = {
         const data: any = d.data();
         const matchesPet = data.dogId === petId || data.dogId === cleanPetId || data.petId === petId;
         const matchesOwner = cleanOwnerId && (data.ownerId === cleanOwnerId || data.ownerId === `owner-${cleanOwnerId}` || data.ownerId === ownerId);
-        if ((matchesPet || matchesOwner) && d.id !== 'LOST-1788885000505') {
+        if (matchesPet || matchesOwner) {
           reportIdsToDelete.push(d.id);
           if (data.photo) storageBucketService.deleteMedia(data.photo).catch(() => { });
           reportDeletes.push(deleteDoc(d.ref));
@@ -1000,9 +994,7 @@ export const firebaseSyncService = {
           data.ownerId === `owner-${cleanUserId}` ||
           (cleanEmail && (data.ownerEmail?.toLowerCase?.().trim() === cleanEmail || data.email?.toLowerCase?.().trim() === cleanEmail))
         ) {
-          if (d.id !== 'pet-1788871495754') {
-            petDeletes.push(deleteDoc(d.ref));
-          }
+          petDeletes.push(deleteDoc(d.ref));
         }
       });
 
@@ -1019,9 +1011,7 @@ export const firebaseSyncService = {
           data.ownerId === `owner-${cleanUserId}` ||
           (cleanEmail && data.contactMechanism?.safeContactEmail?.toLowerCase?.().trim() === cleanEmail)
         ) {
-          if (d.id !== 'LOST-1788885000505') {
-            reportDeletes.push(deleteDoc(d.ref));
-          }
+          reportDeletes.push(deleteDoc(d.ref));
         }
       });
 

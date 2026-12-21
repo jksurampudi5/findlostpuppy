@@ -12,13 +12,9 @@ import {
   Eye,
   CheckCircle2,
   Lock,
-  Smartphone,
   Cpu,
-  Zap,
   Search,
   X,
-  Terminal,
-  Maximize2,
   Sparkles,
 } from 'lucide-react';
 import { LoadingButton } from '../ui/LoadingButton';
@@ -35,7 +31,6 @@ interface FlowStep {
   name: string;
   route: string;
   desc: string;
-  screenshotSrc: string;
   badge: string;
   color: string;
 }
@@ -67,12 +62,29 @@ interface ExtensionItem {
   icon: string;
 }
 
+interface LegalSection {
+  heading: string;
+  content: string | string[];
+}
+
+interface LegalDocPayload {
+  title?: string;
+  version?: string;
+  lastUpdated?: string;
+  sections?: LegalSection[];
+}
+
+interface ActiveModalDoc {
+  title: string;
+  doc?: LegalDocPayload;
+  content?: string;
+}
+
 export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false }) => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('flow');
   const [searchQuery, setSearchQuery] = useState('');
-  const [previewScreenshot, setPreviewScreenshot] = useState<{ name: string; src: string; step: string } | null>(null);
-  const [activeModalDoc, setActiveModalDoc] = useState<{ title: string; content: string; type: 'legal' | 'markdown' } | null>(null);
+  const [activeModalDoc, setActiveModalDoc] = useState<ActiveModalDoc | null>(null);
 
   // 1. NAVIGATION FLOW STEPS
   const flowSteps: FlowStep[] = [
@@ -80,8 +92,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       step: '01',
       name: 'User Consent & Legal Onboarding',
       route: '/consent',
-      desc: 'Mandatory 4-form legal onboarding agreement with smooth auto-scroll to signature.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step1_consent.png',
+      desc: 'Mandatory 4-form legal onboarding agreement with adult age confirmation and DPDP compliance.',
       badge: 'Step 1',
       color: '#FF9800',
     },
@@ -89,8 +100,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       step: '02',
       name: 'Owner Profile Setup',
       route: '/owner',
-      desc: 'Pet parent name, verified Indian phone (+91), email, and optional avatar upload.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step2_owner.png',
+      desc: 'Pet parent name, verified Indian phone (+91) OTP, email, and authenticated profile photo upload.',
       badge: 'Step 2',
       color: '#3B82F6',
     },
@@ -98,8 +108,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       step: '03',
       name: 'Location Hierarchy Onboarding',
       route: '/location',
-      desc: 'Reverse geocoding: State ➔ District ➔ Mandal ➔ Distinct Village/Locality.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step3_location.png',
+      desc: 'Indian LGD reverse geocoding: State ➔ District ➔ Mandal ➔ Distinct Village/Locality.',
       badge: 'Step 3',
       color: '#10B981',
     },
@@ -107,8 +116,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       step: '04',
       name: 'Pet Choice Bifurcation',
       route: '/choice',
-      desc: 'Bifurcation screen: "You already had a pet" vs single "Skip" to dashboard.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step4_pet_choice.png',
+      desc: 'Onboarding choice: Register My Pet, Browse/Post Adoption, or Skip to Community Homepage.',
       badge: 'Step 4',
       color: '#EC4899',
     },
@@ -116,53 +124,63 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       step: '05',
       name: 'Pet Registration & Details',
       route: '/pet',
-      desc: 'Pet registration form: Name, breed, sex, color, microchip, with single "Remove Pet" control.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step5_pet_details.png',
+      desc: 'Pet profile registration: Name, breed, sex, color, collar/marks, and authenticated photos.',
       badge: 'Step 5',
       color: '#8B5CF6',
     },
     {
       step: '06',
-      name: 'Main Pet Dashboard',
-      route: '/dashboard',
-      desc: '3 core category cards (Sighted Missing, At Home, Pets Missing), feedback trigger, safety toggle.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step6_dashboard.png',
+      name: 'Community Homepage & Dashboard',
+      route: '/homepage',
+      desc: 'Unified community feed (Missing Pets, Safe at Home, Sightings, Adoptions) and safety toggle.',
       badge: 'Step 6',
       color: '#F59E0B',
     },
     {
       step: '07',
-      name: 'In-App Rating Modal',
-      route: '/dashboard?rate=open',
-      desc: 'Dedicated 5-star rating dialog with Play Store redirect & review submission.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step7_rate_modal.png',
+      name: 'Report Lost Pet Alert',
+      route: '/alert',
+      desc: 'Emergency lost dog broadcast with masked owner contact, privacy-safe zone, and SOS flyer.',
       badge: 'Step 7',
-      color: '#EAB308',
+      color: '#EF4444',
     },
     {
       step: '08',
-      name: 'Rider Fast Capture',
-      route: '/capture',
-      desc: 'Rapid 1-tap missing pet sighting reporter with GPS auto-detection & quick camera snap.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step8_capture_pet.png',
+      name: 'Live Travel Tracker & 3D Map',
+      route: '/navigate',
+      desc: 'MapLibre GL 3D navigation & travel tracker with turn cues and live sighting proximity.',
       badge: 'Step 8',
-      color: '#06B6D4',
+      color: '#14B8A6',
     },
     {
       step: '09',
-      name: 'Privacy Policy In-App Reader',
-      route: '/privacy',
-      desc: 'Complete privacy policy document readable in-app and mirrored on GitHub Pages.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/nav_step9_privacy_policy.png',
+      name: 'Rider Fast Capture',
+      route: '/capture',
+      desc: 'Rapid 1-tap missing pet sighting reporter with GPS auto-detection & quick camera snap.',
       badge: 'Step 9',
-      color: '#6366F1',
+      color: '#06B6D4',
     },
     {
       step: '10',
+      name: 'Community Adoption Listing',
+      route: '/adoption-details',
+      desc: '3-state regional adoption listing with caretaker +91 phone OTP verification gate.',
+      badge: 'Step 10',
+      color: '#EC4899',
+    },
+    {
+      step: '11',
+      name: 'Privacy Policy In-App Reader',
+      route: '/privacy',
+      desc: 'Complete privacy policy document readable in-app and mirrored on GitHub Pages.',
+      badge: 'Step 11',
+      color: '#6366F1',
+    },
+    {
+      step: '12',
       name: 'Admin Dashboard & Operations',
       route: '/admin',
-      desc: 'Administrative records, Firebase sync counts, moderation queue, and user management.',
-      screenshotSrc: '/brain/14a5c867-efb6-4e2c-b19b-304469980ec9/admin_master_shortcuts.png',
+      desc: 'Live Firestore sync (profiles, pets, alerts, sightings, suggestions) and Indian policy audits.',
       badge: 'Admin',
       color: '#EF4444',
     },
@@ -173,102 +191,102 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
     {
       id: 'prd',
       title: 'Product Requirements Document (PRD)',
-      category: 'Product Specification',
-      desc: 'Full product vision, user journey specifications, safety requirements, and onboarding order.',
+      category: 'Product',
+      desc: 'Product scope, user flows, and release requirements.',
       pdfUrl: '/docs/PRD.pdf',
       mdFile: 'docs/PRD.md',
-      fileSize: '11.2 KB (18 Pages)',
-      date: '2026-09-30',
+      fileSize: '',
+      date: '2026-10-05',
     },
     {
       id: 'trd',
       title: 'Technical Requirements Document (TRD)',
-      category: 'Technical Architecture',
-      desc: 'End-to-end technical stack, offline-first sync engine, Cloudinary image pipeline, and Firestore rules.',
+      category: 'Engineering',
+      desc: 'Stack, offline sync, media worker, and Firestore rules.',
       pdfUrl: '/docs/TRD.pdf',
       mdFile: 'docs/TRD.md',
-      fileSize: '9.9 KB (16 Pages)',
-      date: '2026-09-30',
+      fileSize: '',
+      date: '2026-10-02',
     },
     {
       id: 'design-doc',
-      title: 'Design System & UX Document',
-      category: 'Design & Visual Systems',
-      desc: 'Emil Kowalski physics, responsive breakpoints, color palette tokens, and canine walk cycles.',
+      title: 'Design System & UX Specification',
+      category: 'Design',
+      desc: 'Theme tokens, responsive layout, and animations.',
       pdfUrl: '/docs/DESIGN_DOCUMENT.pdf',
       mdFile: 'docs/DESIGN_DOCUMENT.md',
-      fileSize: '9.0 KB (14 Pages)',
-      date: '2026-09-30',
+      fileSize: '',
+      date: '2026-10-05',
     },
     {
       id: 'arch',
       title: 'System Architecture Blueprint',
-      category: 'Engineering Blueprint',
-      desc: 'Data flow between React SPA, Capacitor native bridge, Cloudflare Worker proxy, and Firebase.',
+      category: 'Architecture',
+      desc: 'React SPA, Capacitor Android, Cloudflare Worker, and Firebase.',
       pdfUrl: '/docs/architecture.pdf',
       mdFile: 'docs/architecture.md',
-      fileSize: '1.7 KB (6 Pages)',
-      date: '2026-09-29',
-    },
-    {
-      id: 'security-audit',
-      title: 'Security Audit & Invariants Report',
-      category: 'Security & Privacy',
-      desc: 'Zero-trust verification, Firestore deny-by-default rules, PII masking standards, and no GPS leakage.',
-      pdfUrl: '/docs/security-audit-2026-09-29.pdf',
-      mdFile: 'docs/security-audit-2026-09-29.md',
-      fileSize: '12.2 KB (15 Pages)',
-      date: '2026-09-29',
-    },
-    {
-      id: 'app-context',
-      title: 'FindLostPuppy App Context Dossier',
-      category: 'System Dossier',
-      desc: 'Comprehensive multi-page context dossier with complete technical workflows and launch criteria.',
-      pdfUrl: '/docs/app-context.pdf',
-      mdFile: 'docs/app-context.md',
-      fileSize: '12.5 KB (22 Pages)',
-      date: '2026-09-29',
-    },
-    {
-      id: 'android-testing',
-      title: 'Android Testing & Release Procedures',
-      category: 'Quality Assurance',
-      desc: 'Testing guidelines for package om.findlostpuppy.app, AAB bundle generation, and Play Store closed testing.',
-      pdfUrl: '/docs/android-testing.pdf',
-      mdFile: 'docs/android-testing.md',
-      fileSize: '3.0 KB (8 Pages)',
-      date: '2026-09-28',
+      fileSize: '',
+      date: '2026-10-05',
     },
     {
       id: 'database',
       title: 'Firestore Collections & Schema',
-      category: 'Data Architecture',
-      desc: 'Detailed schema specification for profiles, pets, missing_reports, and sightings collections.',
+      category: 'Database',
+      desc: 'profiles, pets, missing_reports, sightings, adoption_pets, app_suggestions.',
       pdfUrl: '/docs/database.pdf',
       mdFile: 'docs/database.md',
-      fileSize: '2.3 KB (7 Pages)',
+      fileSize: '',
       date: '2026-09-28',
     },
     {
       id: 'firebase-setup',
-      title: 'Firebase & Cloud Storage Setup',
-      category: 'Cloud Infrastructure',
-      desc: 'Firebase project setup, authorized domains, Google Sign-In credentials, and Storage bucket rules.',
+      title: 'Firebase & Cloud Configuration',
+      category: 'Infrastructure',
+      desc: 'Firebase project, Google Sign-In, and storage setup.',
       pdfUrl: '/docs/firebase-setup.pdf',
       mdFile: 'docs/firebase-setup.md',
-      fileSize: '2.0 KB (6 Pages)',
+      fileSize: '',
       date: '2026-09-28',
+    },
+    {
+      id: 'security-audit',
+      title: 'Security & Privacy Audit Report',
+      category: 'Security',
+      desc: 'Deny-by-default rules, PII masking, and media gateway audit.',
+      pdfUrl: '/docs/security-audit-2026-09-29.pdf',
+      mdFile: 'docs/security-audit-2026-09-29.md',
+      fileSize: '',
+      date: '2026-09-30',
     },
     {
       id: 'legal-compliance',
       title: 'Legal & Play Store Compliance',
-      category: 'Legal & Compliance',
-      desc: 'Google Play Store user safety policies, child safety compliance, privacy policy accessibility.',
+      category: 'Compliance',
+      desc: 'DPDP Act, user safety, and Google Play policy checklist.',
       pdfUrl: '/docs/legal-compliance-checklist.pdf',
       mdFile: 'docs/legal-compliance-checklist.md',
-      fileSize: '3.0 KB (7 Pages)',
-      date: '2026-09-28',
+      fileSize: '',
+      date: '2026-09-30',
+    },
+    {
+      id: 'android-testing',
+      title: 'Android Release & Build Guide',
+      category: 'Release',
+      desc: 'om.findlostpuppy.app v1.0.13 (code 52) signed AAB release.',
+      pdfUrl: '/docs/android-testing.pdf',
+      mdFile: 'docs/android-testing.md',
+      fileSize: '',
+      date: '2026-10-01',
+    },
+    {
+      id: 'app-context',
+      title: 'FindLostPuppy App Context Dossier',
+      category: 'Reference',
+      desc: 'Complete end-to-end product and technical reference.',
+      pdfUrl: '/docs/findlostpuppy-app-context.pdf',
+      mdFile: 'docs/app-context.md',
+      fileSize: '',
+      date: '2026-10-05',
     },
   ];
 
@@ -310,11 +328,11 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       keyInvariants: 'Performant hardware-accelerated transforms without CPU throttling.',
     },
     {
-      name: 'remotion-video-synthesis',
-      category: 'Animation & Physics',
-      desc: 'Programmatic video creation in React. Frame-accurate SVG animation rendering, dynamic subtitle text overlays, and video clip exports.',
-      tags: ['Remotion', 'Frame Accurate', 'Video Synthesis', 'Subtitles'],
-      keyInvariants: 'Render frame-by-frame missing puppy alerts for social media broadcast.',
+      name: 'workers-best-practices & wrangler',
+      category: 'Cloud & Systems',
+      desc: 'Cloudflare Workers edge security gateway for signed Cloudinary media uploads, authenticated delivery, and origin-restricted deletion.',
+      tags: ['Cloudflare Workers', 'Signed Media', 'CORS & Origin Guard', 'JWT Verify'],
+      keyInvariants: 'Destructive Cloudinary deletion is restricted strictly to GitHub Pages and Capacitor Android.',
     },
     {
       name: 'chrome-devtools & a11y-debugging',
@@ -349,58 +367,65 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
   // 4. EXTENSIONS & LIBRARIES USED
   const extensionsList: ExtensionItem[] = [
     {
+      name: 'React & TypeScript & Vite',
+      version: 'v19.2.8 / v6.0.2 / v8.2.2',
+      purpose: 'Core SPA framework, strict static type checking, and fast Capacitor/web production bundling.',
+      runtime: 'Browser',
+      icon: '⚛️',
+    },
+    {
+      name: '@capacitor/core & @capacitor/android',
+      version: 'v8.5.2',
+      purpose: 'Native Android runtime bridge for package om.findlostpuppy.app (v1.0.13 / code 52).',
+      runtime: 'Android Native',
+      icon: '📱',
+    },
+    {
       name: '@capacitor-firebase/authentication',
       version: 'v8.5.2',
-      purpose: 'Native Google Sign-In integration for Android devices without redirect URL errors.',
+      purpose: 'Native Google Sign-In & Phone OTP integration for Android devices.',
       runtime: 'Android Native',
       icon: '🔐',
     },
     {
       name: '@capacitor/geolocation & nativegeocoder',
-      version: 'v8.2.2',
+      version: 'v8.2.2 / v8.0.48',
       purpose: 'Fast GPS coordinate acquisition and reverse geocoding for Indian states and mandals.',
       runtime: 'Android Native',
       icon: '📍',
     },
     {
-      name: '@turf/boolean-point-in-polygon',
-      version: 'v7.4.0',
-      purpose: 'High-speed geo-spatial polygon calculations for community alert radii.',
+      name: 'MapLibre GL & @turf/boolean-point-in-polygon',
+      version: 'v6.23.0 / v7.4.0',
+      purpose: '3D travel-tracker maps and high-speed geo-spatial boundary polygon matching.',
       runtime: 'Browser',
-      icon: '📐',
+      icon: '🗺️',
+    },
+    {
+      name: 'Firebase SDK',
+      version: 'v12.19.0',
+      purpose: 'Firestore real-time database, Firebase Auth, and strict owner-only security rules.',
+      runtime: 'Edge / Cloud',
+      icon: '🔥',
     },
     {
       name: 'Cloudflare Wrangler & Workers',
-      version: 'v4.143',
-      purpose: 'Edge compute gateway for image moderation and secure SOS WhatsApp notifications.',
+      version: 'v4.143.1',
+      purpose: 'Edge media gateway for signed Cloudinary uploads and origin-restricted asset management.',
       runtime: 'Edge / Cloud',
       icon: '☁️',
     },
     {
-      name: 'Puppeteer-Core',
-      version: 'v25.11',
-      purpose: 'Headless Chrome document synthesis to generate official A4 specification PDFs.',
-      runtime: 'Dev Tool',
-      icon: '🖨️',
-    },
-    {
-      name: 'Lucide React Icons',
-      version: 'v1.42',
-      purpose: 'Optimized SVG iconography with consistent visual language across all viewports.',
+      name: 'GSAP, Lucide React & Canvas Confetti',
+      version: 'v3.15 / v1.42 / v1.9.4',
+      purpose: 'Hardware-accelerated canine animations, consistent SVG icons, and reunion celebrations.',
       runtime: 'Browser',
       icon: '✨',
     },
     {
-      name: 'Canvas Confetti',
-      version: 'v1.9.4',
-      purpose: 'Physics-based celebration particle bursts on pet safe and rating submissions.',
-      runtime: 'Browser',
-      icon: '🎉',
-    },
-    {
-      name: 'Oxlint',
-      version: 'v1.79',
-      purpose: 'Rust-powered ultra-fast static analysis ensuring 0 code defects before Android release.',
+      name: 'Oxlint & Puppeteer-Core',
+      version: 'v1.79.0 / v25.11.0',
+      purpose: 'Rust-powered static analysis and automated PDF/QA verification.',
       runtime: 'Dev Tool',
       icon: '⚡',
     },
@@ -428,12 +453,12 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       s.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const handleOpenLegalModal = (title: string, content: any) => {
-    setActiveModalDoc({
-      title,
-      content: typeof content === 'string' ? content : JSON.stringify(content, null, 2),
-      type: 'legal',
-    });
+  const handleOpenLegalModal = (title: string, content: LegalDocPayload | string) => {
+    if (typeof content === 'string') {
+      setActiveModalDoc({ title, content });
+    } else {
+      setActiveModalDoc({ title, doc: content });
+    }
   };
 
   const { user, isAdmin } = useAuth();
@@ -549,117 +574,43 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
         color: '#F8FAFC',
       }}
     >
-      {/* HEADER SECTION */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98))',
-          border: '1px solid rgba(255, 121, 0, 0.3)',
-          borderRadius: '16px',
-          padding: '24px 28px',
-          marginBottom: '24px',
-          boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 121, 0, 0.1)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '4px 12px', background: 'rgba(255, 121, 0, 0.15)', borderRadius: '9999px', border: '1px solid rgba(255, 121, 0, 0.4)', marginBottom: '10px' }}>
-              <Zap size={14} color="#FF7900" />
-              <span style={{ fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#FF9800' }}>
-                Admin Shortcuts & Mission Control
-              </span>
-            </div>
-            <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px 0', color: '#FFFFFF', letterSpacing: '-0.02em' }}>
-              FindLostPuppy Admin Shortcuts
-            </h1>
-            <p style={{ margin: 0, color: '#94A3B8', fontSize: '13px', lineHeight: '1.5' }}>
-              Instant navigation flow, official specification PDFs, agent skills & extensions, and security audit matrix.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/admin')}
-              style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                color: '#E2E8F0',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <ArrowRight size={14} style={{ transform: 'rotate(180deg)' }} />
-              <span>Admin Dashboard</span>
-            </button>
-            <a
-              href="https://play.google.com/apps/testing/om.findlostpuppy.app"
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                background: 'linear-gradient(135deg, #FF7900, #E65100)',
-                color: '#FFFFFF',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: 700,
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 4px 12px rgba(255, 121, 0, 0.3)',
-              }}
-            >
-              <Smartphone size={14} />
-              <span>Play Store Closed Testing</span>
-              <ExternalLink size={12} />
-            </a>
-          </div>
-        </div>
-
-        {/* SEARCH FILTER */}
-        <div style={{ marginTop: '20px', position: 'relative' }}>
-          <Search size={16} style={{ position: 'absolute', left: '14px', top: '12px', color: '#64748B' }} />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search flow steps, PDF documents, skills, extensions, or security rules..."
+      {/* COMPACT SEARCH BAR */}
+      <div style={{ marginBottom: '18px', position: 'relative' }}>
+        <Search size={16} style={{ position: 'absolute', left: '14px', top: '12px', color: '#64748B' }} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search navigation steps, PDF documents, skills, extensions, or security rules..."
+          style={{
+            width: '100%',
+            background: 'rgba(15, 23, 42, 0.8)',
+            border: '1px solid rgba(255, 255, 255, 0.15)',
+            borderRadius: '10px',
+            padding: '10px 38px 10px 40px',
+            color: '#F8FAFC',
+            fontSize: '13px',
+            outline: 'none',
+            boxSizing: 'border-box',
+          }}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
             style={{
-              width: '100%',
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              borderRadius: '10px',
-              padding: '10px 14px 10px 40px',
-              color: '#F8FAFC',
-              fontSize: '13px',
-              outline: 'none',
-              boxSizing: 'border-box',
+              position: 'absolute',
+              right: '12px',
+              top: '10px',
+              background: 'transparent',
+              border: 'none',
+              color: '#94A3B8',
+              cursor: 'pointer',
             }}
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              style={{
-                position: 'absolute',
-                right: '12px',
-                top: '10px',
-                background: 'transparent',
-                border: 'none',
-                color: '#94A3B8',
-                cursor: 'pointer',
-              }}
-            >
-              <X size={16} />
-            </button>
-          )}
-        </div>
+          >
+            <X size={16} />
+          </button>
+        )}
       </div>
 
       {/* NAVIGATION TABS */}
@@ -790,7 +741,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                 <Sparkles size={16} color="#FF9800" />
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 800, color: '#FFFFFF' }}>
-                  21st.dev Component Transition Engine (10 Core Flow Steps)
+                  21st.dev Component Transition Engine ({flowSteps.length} Core Flow Steps)
                 </h4>
               </div>
               <p style={{ margin: 0, fontSize: '12px', color: '#94A3B8', lineHeight: 1.4 }}>
@@ -840,7 +791,6 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
                     <th style={{ padding: '14px 16px', fontWeight: 700, color: '#E2E8F0' }}>SCREEN NAME</th>
                     <th style={{ padding: '14px 16px', fontWeight: 700, color: '#E2E8F0' }}>ROUTE / TRIGGER</th>
                     <th style={{ padding: '14px 16px', fontWeight: 700, color: '#E2E8F0' }}>DESCRIPTION</th>
-                    <th style={{ padding: '14px 16px', fontWeight: 700, color: '#E2E8F0', width: '130px' }}>SCREENSHOT</th>
                     <th style={{ padding: '14px 16px', fontWeight: 700, color: '#E2E8F0', width: '160px', textAlign: 'right' }}>ACTIONS</th>
                   </tr>
                 </thead>
@@ -892,28 +842,6 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
                       <td style={{ padding: '14px 16px', color: '#94A3B8', lineHeight: '1.4' }}>
                         {flow.desc}
                       </td>
-                      <td style={{ padding: '14px 16px' }}>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewScreenshot({ name: flow.name, src: flow.screenshotSrc, step: flow.step })}
-                          style={{
-                            background: 'rgba(255, 121, 0, 0.12)',
-                            color: '#FF9800',
-                            border: '1px solid rgba(255, 121, 0, 0.3)',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '5px',
-                          }}
-                        >
-                          <Eye size={13} />
-                          <span>Preview</span>
-                        </button>
-                      </td>
                       <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                           <LoadingButton
@@ -961,129 +889,105 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       {/* ========================================================= */}
       {activeTab === 'documents' && (
         <div style={{ animation: 'emilPageEnterVertical 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-            <p style={{ margin: 0, color: '#94A3B8', fontSize: '13px' }}>
-              All 10 project specifications and blueprints are pre-rendered into print-ready A4 PDF format with custom typographic styling.
-            </p>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: 'rgba(16, 185, 129, 0.15)', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
-              <CheckCircle2 size={14} color="#10B981" />
-              <span style={{ fontSize: '11px', fontWeight: 700, color: '#34D399' }}>10/10 PDFs Pre-Generated in public/docs/</span>
-            </div>
-          </div>
-
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
-              gap: '16px',
+              maxWidth: '780px',
+              background: 'rgba(30, 41, 59, 0.6)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: '14px',
+              overflow: 'hidden',
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.3)',
             }}
           >
-            {filteredDocs.map((doc) => (
-              <div
-                key={doc.id}
-                style={{
-                  background: 'rgba(30, 41, 59, 0.7)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: '14px',
-                  padding: '18px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
-                  transition: 'transform 0.2s, border-color 0.2s',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <span
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
+                <thead>
+                  <tr style={{ background: 'rgba(15, 23, 42, 0.92)', borderBottom: '2px solid rgba(255, 121, 0, 0.35)' }}>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: '#FF9800', width: '140px', borderRight: '1px solid rgba(255, 255, 255, 0.06)' }}>CATEGORY</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: '#E2E8F0', borderRight: '1px solid rgba(255, 255, 255, 0.06)' }}>DOCUMENT</th>
+                    <th style={{ padding: '12px 16px', fontWeight: 700, color: '#E2E8F0', width: '150px', textAlign: 'right' }}>ACTIONS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredDocs.map((doc, idx) => (
+                    <tr
+                      key={doc.id}
                       style={{
-                        background: 'rgba(255, 121, 0, 0.15)',
-                        color: '#FF9800',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        padding: '3px 8px',
-                        borderRadius: '6px',
-                        border: '1px solid rgba(255, 121, 0, 0.3)',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
+                        borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+                        background: idx % 2 === 0 ? 'rgba(30, 41, 59, 0.35)' : 'rgba(15, 23, 42, 0.35)',
                       }}
                     >
-                      {doc.category}
-                    </span>
-                    <span style={{ fontSize: '11px', color: '#64748B', fontFamily: 'monospace' }}>
-                      {doc.fileSize}
-                    </span>
-                  </div>
-
-                  <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#FFFFFF', margin: '0 0 8px 0' }}>
-                    {doc.title}
-                  </h3>
-
-                  <p style={{ fontSize: '12px', color: '#94A3B8', margin: '0 0 16px 0', lineHeight: '1.5' }}>
-                    {doc.desc}
-                  </p>
-                </div>
-
-                <div
-                  style={{
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                    paddingTop: '14px',
-                    display: 'flex',
-                    gap: '8px',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <a
-                    href={doc.pdfUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{
-                      flex: 1,
-                      background: 'linear-gradient(135deg, #FF7900, #E65100)',
-                      color: '#FFFFFF',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: 700,
-                      textDecoration: 'none',
-                      textAlign: 'center',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      boxShadow: '0 2px 8px rgba(255, 121, 0, 0.3)',
-                    }}
-                  >
-                    <FileText size={14} />
-                    <span>View PDF</span>
-                    <ExternalLink size={12} />
-                  </a>
-
-                  <a
-                    href={doc.pdfUrl}
-                    download
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.08)',
-                      color: '#CBD5E1',
-                      border: '1px solid rgba(255, 255, 255, 0.2)',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                    title="Download PDF directly"
-                  >
-                    <Download size={14} />
-                    <span>Download</span>
-                  </a>
-                </div>
-              </div>
-            ))}
+                      <td style={{ padding: '11px 16px', borderRight: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                        <span
+                          style={{
+                            background: 'rgba(255, 121, 0, 0.15)',
+                            color: '#FF9800',
+                            fontSize: '10px',
+                            fontWeight: 800,
+                            padding: '3px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid rgba(255, 121, 0, 0.3)',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.04em',
+                            display: 'inline-block',
+                          }}
+                        >
+                          {doc.category}
+                        </span>
+                      </td>
+                      <td style={{ padding: '11px 16px', fontWeight: 700, color: '#FFFFFF', borderRight: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                        {doc.title}
+                      </td>
+                      <td style={{ padding: '11px 16px', textAlign: 'right' }}>
+                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                          <a
+                            href={doc.pdfUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              background: 'linear-gradient(135deg, #FF7900, #E65100)',
+                              color: '#FFFFFF',
+                              padding: '6px 12px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                            }}
+                          >
+                            <FileText size={13} />
+                            <span>Open</span>
+                            <ExternalLink size={11} />
+                          </a>
+                          <a
+                            href={doc.pdfUrl}
+                            download
+                            style={{
+                              background: 'rgba(255, 255, 255, 0.08)',
+                              color: '#CBD5E1',
+                              border: '1px solid rgba(255, 255, 255, 0.15)',
+                              padding: '6px 10px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                            }}
+                            title="Download PDF"
+                          >
+                            <Download size={13} />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -1105,7 +1009,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))',
                 gap: '16px',
               }}
             >
@@ -1113,61 +1017,80 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
                 <div
                   key={skill.name}
                   style={{
-                    background: 'rgba(30, 41, 59, 0.7)',
+                    background: 'linear-gradient(145deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.88))',
                     border: '1px solid rgba(255, 255, 255, 0.1)',
-                    borderRadius: '12px',
-                    padding: '16px',
-                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
+                    borderTop: '2px solid rgba(255, 121, 0, 0.55)',
+                    borderRadius: '14px',
+                    padding: '18px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    boxShadow: '0 6px 20px rgba(0, 0, 0, 0.25)',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <code
-                      style={{
-                        background: 'rgba(255, 121, 0, 0.15)',
-                        color: '#FF9800',
-                        padding: '3px 8px',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        fontFamily: 'monospace',
-                        border: '1px solid rgba(255, 121, 0, 0.3)',
-                      }}
-                    >
-                      {skill.name}
-                    </code>
-                    <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 600 }}>{skill.category}</span>
-                  </div>
-
-                  <p style={{ fontSize: '12px', color: '#CBD5E1', margin: '0 0 12px 0', lineHeight: '1.45' }}>
-                    {skill.desc}
-                  </p>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
-                    {skill.tags.map((tag) => (
-                      <span
-                        key={tag}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+                      <code
                         style={{
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          color: '#94A3B8',
-                          fontSize: '10px',
-                          padding: '2px 7px',
-                          borderRadius: '4px',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
+                          background: 'rgba(255, 121, 0, 0.14)',
+                          color: '#FF9800',
+                          padding: '4px 10px',
+                          borderRadius: '8px',
+                          fontSize: '12px',
+                          fontWeight: 700,
+                          fontFamily: 'monospace',
+                          border: '1px solid rgba(255, 121, 0, 0.35)',
                         }}
                       >
-                        {tag}
+                        {skill.name}
+                      </code>
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          color: '#94A3B8',
+                          fontWeight: 600,
+                          background: 'rgba(255, 255, 255, 0.05)',
+                          padding: '3px 8px',
+                          borderRadius: '9999px',
+                        }}
+                      >
+                        {skill.category}
                       </span>
-                    ))}
+                    </div>
+
+                    <p style={{ fontSize: '12.5px', color: '#CBD5E1', margin: '0 0 12px 0', lineHeight: '1.5' }}>
+                      {skill.desc}
+                    </p>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {skill.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.05)',
+                            color: '#94A3B8',
+                            fontSize: '10.5px',
+                            padding: '3px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid rgba(255, 255, 255, 0.08)',
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
 
                   <div
                     style={{
-                      background: 'rgba(15, 23, 42, 0.6)',
+                      background: 'rgba(15, 23, 42, 0.7)',
                       borderLeft: '3px solid #FF7900',
-                      padding: '8px 10px',
-                      borderRadius: '0 6px 6px 0',
-                      fontSize: '11px',
+                      padding: '8px 12px',
+                      borderRadius: '0 8px 8px 0',
+                      fontSize: '11.5px',
                       color: '#FDBA74',
+                      lineHeight: '1.4',
                     }}
                   >
                     <strong>Invariant:</strong> {skill.keyInvariants}
@@ -1189,7 +1112,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
                 gap: '14px',
               }}
             >
@@ -1197,10 +1120,15 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
                 <div
                   key={ext.name}
                   style={{
-                    background: 'rgba(30, 41, 59, 0.6)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '10px',
-                    padding: '14px',
+                    background: 'linear-gradient(145deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.85))',
+                    border: '1px solid rgba(255, 255, 255, 0.09)',
+                    borderTop: '2px solid rgba(59, 130, 246, 0.5)',
+                    borderRadius: '12px',
+                    padding: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: '10px',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -1299,11 +1227,11 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                 <CheckCircle2 size={16} color="#10B981" />
                 <h3 style={{ fontSize: '14px', fontWeight: 800, margin: 0, color: '#FFFFFF' }}>
-                  Cloudinary Folder Sandbox
+                  Authenticated Cloudinary Gateway
                 </h3>
               </div>
               <p style={{ fontSize: '12px', color: '#94A3B8', margin: 0, lineHeight: '1.45' }}>
-                Unsigned client uploads are sandboxed strictly under <code>findlostpuppy/public-alerts/</code>. All API secrets reside on backend.
+                Signed uploads via Cloudflare Worker under <code>findlostpuppy/private/*</code> and <code>findlostpuppy/recovery/*</code>. Asset deletion is restricted to GitHub Pages and Android.
               </p>
             </div>
           </div>
@@ -1442,194 +1370,6 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
             </div>
           </div>
 
-          {/* FIRESTORE RULES INSPECTOR */}
-          <div
-            style={{
-              background: 'rgba(15, 23, 42, 0.9)',
-              border: '1px solid rgba(255, 121, 0, 0.3)',
-              borderRadius: '14px',
-              padding: '20px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Terminal size={16} color="#FF7900" />
-                <h3 style={{ fontSize: '14px', fontWeight: 800, color: '#FFFFFF', margin: 0 }}>
-                  Firestore Security Rules (firebase.firestore.rules)
-                </h3>
-              </div>
-              <span style={{ fontSize: '11px', color: '#10B981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <CheckCircle2 size={12} /> Active Invariants
-              </span>
-            </div>
-
-            <pre
-              style={{
-                background: 'rgba(0, 0, 0, 0.5)',
-                color: '#E2E8F0',
-                padding: '14px',
-                borderRadius: '8px',
-                fontSize: '11px',
-                fontFamily: 'monospace',
-                overflowX: 'auto',
-                lineHeight: '1.5',
-                maxHeight: '260px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-              }}
-            >
-              {`rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // DENY BY DEFAULT
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Profiles: Owner or Admin read/write only
-    match /profiles/{userId} {
-      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'jksurampudi5@gmail.com');
-      allow write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Pets: Owner or Admin read/write only
-    match /pets/{petId} {
-      allow read: if request.auth != null && (resource.data.ownerId == request.auth.uid || request.auth.token.email == 'jksurampudi5@gmail.com');
-      allow write: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-    }
-
-    // Missing Reports: Signed-in community can read LOST; SAFE reports owner-only
-    match /missing_reports/{reportId} {
-      allow read: if request.auth != null && (resource.data.status == 'LOST' || resource.data.ownerId == request.auth.uid || request.auth.token.email == 'jksurampudi5@gmail.com');
-      allow write: if request.auth != null;
-    }
-  }
-}`}
-            </pre>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* SCREENSHOT PREVIEW MODAL */}
-      {/* ========================================================= */}
-      {previewScreenshot && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0, 0, 0, 0.85)',
-            backdropFilter: 'blur(8px)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-          }}
-          onClick={() => setPreviewScreenshot(null)}
-        >
-          <div
-            style={{
-              background: '#0F172A',
-              border: '1px solid rgba(255, 121, 0, 0.4)',
-              borderRadius: '16px',
-              maxWidth: '900px',
-              width: '100%',
-              maxHeight: '90vh',
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.8)',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
-              style={{
-                padding: '14px 20px',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                background: 'rgba(30, 41, 59, 0.8)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span
-                  style={{
-                    background: '#FF7900',
-                    color: '#FFFFFF',
-                    fontSize: '11px',
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: '4px',
-                  }}
-                >
-                  Step {previewScreenshot.step}
-                </span>
-                <strong style={{ fontSize: '15px', color: '#FFFFFF' }}>{previewScreenshot.name}</strong>
-              </div>
-
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <a
-                  href={previewScreenshot.src}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.1)',
-                    color: '#E2E8F0',
-                    border: 'none',
-                    padding: '6px 10px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    textDecoration: 'none',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                  }}
-                >
-                  <Maximize2 size={13} />
-                  <span>Full Res</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPreviewScreenshot(null)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#94A3B8',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            <div
-              style={{
-                padding: '16px',
-                overflowY: 'auto',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: '#0B0F19',
-              }}
-            >
-              <img
-                src={previewScreenshot.src}
-                alt={previewScreenshot.name}
-                style={{
-                  maxWidth: '100%',
-                  maxHeight: '75vh',
-                  borderRadius: '8px',
-                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.5)',
-                  objectFit: 'contain',
-                }}
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-            </div>
-          </div>
         </div>
       )}
 
@@ -1656,7 +1396,7 @@ service cloud.firestore {
               background: '#0F172A',
               border: '1px solid rgba(255, 121, 0, 0.4)',
               borderRadius: '16px',
-              maxWidth: '850px',
+              maxWidth: '780px',
               width: '100%',
               maxHeight: '85vh',
               overflow: 'hidden',
@@ -1668,21 +1408,31 @@ service cloud.firestore {
           >
             <div
               style={{
-                padding: '16px 20px',
+                padding: '16px 22px',
                 borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: 'rgba(30, 41, 59, 0.8)',
+                background: 'rgba(30, 41, 59, 0.85)',
               }}
             >
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800, color: '#FFFFFF' }}>
-                {activeModalDoc.title}
-              </h3>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#FFFFFF' }}>
+                  {activeModalDoc.doc?.title || activeModalDoc.title}
+                </h3>
+                {(activeModalDoc.doc?.version || activeModalDoc.doc?.lastUpdated) && (
+                  <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
+                    {activeModalDoc.doc.version ? `Version ${activeModalDoc.doc.version}` : ''}
+                    {activeModalDoc.doc.version && activeModalDoc.doc.lastUpdated ? ' • ' : ''}
+                    {activeModalDoc.doc.lastUpdated ? `Updated ${activeModalDoc.doc.lastUpdated}` : ''}
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setActiveModalDoc(null)}
                 style={{ background: 'transparent', border: 'none', color: '#94A3B8', cursor: 'pointer' }}
+                aria-label="Close document"
               >
                 <X size={20} />
               </button>
@@ -1690,16 +1440,46 @@ service cloud.firestore {
 
             <div
               style={{
-                padding: '24px',
+                padding: '22px 24px',
                 overflowY: 'auto',
                 color: '#CBD5E1',
-                fontSize: '13px',
-                lineHeight: '1.6',
-                whiteSpace: 'pre-wrap',
+                fontSize: '13.5px',
+                lineHeight: '1.65',
                 fontFamily: 'system-ui, -apple-system, sans-serif',
               }}
             >
-              {activeModalDoc.content}
+              {activeModalDoc.doc?.sections ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                  {activeModalDoc.doc.sections.map((section, sIdx) => (
+                    <section
+                      key={sIdx}
+                      style={{
+                        background: 'rgba(30, 41, 59, 0.45)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                        borderRadius: '10px',
+                        padding: '14px 16px',
+                      }}
+                    >
+                      <h4 style={{ margin: '0 0 8px 0', fontSize: '14px', fontWeight: 700, color: '#FF9800' }}>
+                        {section.heading}
+                      </h4>
+                      {Array.isArray(section.content) ? (
+                        <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          {section.content.map((point, pIdx) => (
+                            <li key={pIdx} style={{ color: '#E2E8F0' }}>
+                              {point}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p style={{ margin: 0, color: '#E2E8F0' }}>{section.content}</p>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ whiteSpace: 'pre-wrap' }}>{activeModalDoc.content}</div>
+              )}
             </div>
           </div>
         </div>

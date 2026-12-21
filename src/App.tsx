@@ -30,6 +30,7 @@ import { CapturePetPage } from './pages/CapturePetPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { ShortcutsPage } from './pages/ShortcutsPage';
 import { DogNavigationPage } from './pages/DogNavigationPage';
+import { BetterDashV2Page } from './pages/BetterDashV2Page';
 
 import { LaunchTributeOverlay } from './components/LaunchTributeOverlay';
 import { SuggestionWidget } from './components/SuggestionWidget';
@@ -92,6 +93,9 @@ function MainAppFlow() {
       <Route path="/navigate" element={<DogNavigationPage />} />
       <Route path="/navigate/:id" element={<DogNavigationPage />} />
       <Route path="/travel-tracker" element={<DogNavigationPage />} />
+      <Route path="/better-dash" element={<BetterDashV2Page />} />
+      <Route path="/better-dash-v2" element={<BetterDashV2Page />} />
+      <Route path="/tracko-v2" element={<BetterDashV2Page />} />
 
       {/* 2. COMMUNITY RECOVERY DASHBOARD & ADMIN PORTAL */}
       <Route
@@ -384,7 +388,9 @@ function AppShell() {
   const location = useLocation();
   const isFullScreenNav =
     location.pathname.startsWith('/navigate') ||
-    location.pathname.startsWith('/travel-tracker');
+    location.pathname.startsWith('/travel-tracker') ||
+    location.pathname.startsWith('/better-dash') ||
+    location.pathname.startsWith('/tracko-v2');
 
   if (isFullScreenNav) {
     return <MainAppFlow />;

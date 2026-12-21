@@ -13,8 +13,8 @@ const docFiles = [
   { src: 'DESIGN_DOCUMENT.md', title: 'Design System & UX Document', category: 'Design & Visual Systems' },
   { src: 'architecture.md', title: 'System Architecture & Data Flows', category: 'Engineering Blueprint' },
   { src: 'security-audit-2026-09-29.md', title: 'Security Audit & Invariants Report', category: 'Security & Privacy' },
-  { src: 'findlostpuppy-app-context.md', title: 'Complete App Context & Dossier', category: 'System Dossier' },
-  { src: 'android-testing.md', title: 'Android Testing & Release Procedures', category: 'Quality Assurance' },
+  { src: 'app-context.md', out: 'findlostpuppy-app-context.pdf', title: 'FindLostPuppy App Context Dossier', category: 'Reference' },
+  { src: 'android-testing.md', title: 'Android Release & Build Guide', category: 'Release' },
   { src: 'database.md', title: 'Firestore Collections & Schema', category: 'Data Architecture' },
   { src: 'firebase-setup.md', title: 'Firebase & Cloud Storage Setup', category: 'Cloud Infrastructure' },
   { src: 'legal-compliance-checklist.md', title: 'Legal & Play Store Compliance', category: 'Legal & Compliance' }
@@ -206,7 +206,7 @@ async function run() {
 
     const mdContent = readFileSync(srcPath, 'utf8');
     const html = markdownToHtml(mdContent, doc.title, doc.category);
-    const outPdfName = doc.src.replace(/\.md$/, '.pdf');
+    const outPdfName = doc.out || doc.src.replace(/\.md$/, '.pdf');
     const outPdfPath = resolve(OUTPUT_DIR, outPdfName);
 
     const page = await browser.newPage();

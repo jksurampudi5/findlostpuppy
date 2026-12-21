@@ -14,6 +14,7 @@ export interface User {
   phoneVerified?: boolean;
   avatar?: string;
   isAdmin?: boolean;
+  isReviewer?: boolean;
   createdAt: string;
   lastLoginAt?: string;
 }

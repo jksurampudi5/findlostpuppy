@@ -14,6 +14,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  isReviewer: boolean;
   hasValidConsent: boolean;
   isFirstTimeUser: boolean;
   isLoading: boolean;
@@ -98,8 +99,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
    */
   const refreshProgressForUser = useCallback((currentUser: User | null) => {
     if (currentUser) {
-      const hasOwner = storageService.hasCompletedOwnerProfile(currentUser.id, currentUser.email);
-      const hasLoc = storageService.hasCompletedLocation(currentUser.id, currentUser.email);
+      const reviewerAccess = Boolean(
+        !isEmailAdmin(currentUser.email) &&
+        !currentUser.isAdmin &&
+        authService.isReviewer()
+      );
+      const hasOwner = storageService.hasCompletedOwnerProfile(currentUser.id, currentUser.email, reviewerAccess);
+      const hasLoc = storageService.hasCompletedLocation(currentUser.id, currentUser.email, reviewerAccess);
       const hasDog = storageService.hasCompletedDogProfile(currentUser.id, currentUser.email);
       const hasReport = storageService.hasCompletedReport(currentUser.id, currentUser.email);
 
@@ -339,12 +345,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return true;
   };
 
+  const isAdmin = !!(user && (user.isAdmin || isEmailAdmin(user.email)));
+  const isReviewer = Boolean(user && !isAdmin && authService.isReviewer());
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated: !!user,
-        isAdmin: !!(user && (user.isAdmin || isEmailAdmin(user.email))),
+        isAdmin,
+        isReviewer,
         hasValidConsent,
         isFirstTimeUser,
         isLoading,

@@ -231,78 +231,86 @@ async function fetchPhotonNearby(
   const seenNames = new Set<string>();
   const collected: Array<NearbyPlace & { priority: number }> = [];
 
-  await Promise.all(
-    probes.map(async (probe) => {
-      const controller = new AbortController();
-      const timer = window.setTimeout(() => controller.abort(), 7_000);
-      const onAbort = () => controller.abort();
-      signal?.addEventListener('abort', onAbort, { once: true });
-      try {
-        const url =
-          `${PHOTON_REVERSE_ENDPOINT}?lat=${probe.lat.toFixed(5)}&lon=${probe.lon.toFixed(5)}` +
-          `&radius=${probe.radiusKm}&limit=40`;
-        const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) return;
-        const data = await res.json();
-        const features: Array<{
-          geometry?: { coordinates?: [number, number] };
-          properties?: Record<string, any>;
-        }> = Array.isArray(data?.features) ? data.features : [];
+  // Batch probes gently (2 at a time) so public Photon doesn't rate-limit with CORS-less 429s
+  const fetchProbe = async (probe: { lat: number; lon: number; radiusKm: number }) => {
+    if (signal?.aborted) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 7_000);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener('abort', onAbort, { once: true });
+    try {
+      const url =
+        `${PHOTON_REVERSE_ENDPOINT}?lat=${probe.lat.toFixed(5)}&lon=${probe.lon.toFixed(5)}` +
+        `&radius=${probe.radiusKm}&limit=40`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) return;
+      const data = await res.json();
+      const features: Array<{
+        geometry?: { coordinates?: [number, number] };
+        properties?: Record<string, any>;
+      }> = Array.isArray(data?.features) ? data.features : [];
 
-        for (const feat of features) {
-          const coords = feat.geometry?.coordinates;
-          const props = feat.properties || {};
-          const name = typeof props.name === 'string' ? props.name.trim() : '';
-          if (!name || !Array.isArray(coords) || coords.length < 2) continue;
+      for (const feat of features) {
+        const coords = feat.geometry?.coordinates;
+        const props = feat.properties || {};
+        const name = typeof props.name === 'string' ? props.name.trim() : '';
+        if (!name || !Array.isArray(coords) || coords.length < 2) continue;
 
-          const osmKey = String(props.osm_key || '').toLowerCase();
-          const osmVal = String(props.osm_value || '').toLowerCase();
-          const norm = name.toLowerCase();
+        const osmKey = String(props.osm_key || '').toLowerCase();
+        const osmVal = String(props.osm_value || '').toLowerCase();
+        const norm = name.toLowerCase();
 
-          // Match against official Location component villages/towns first
-          const isOfficialVillage = officialNames.has(norm);
-          const isMajorOsmPlace =
-            (osmKey === 'place' && MAJOR_PLACE_VALUES.has(osmVal)) ||
-            (osmKey === 'boundary' && osmVal === 'administrative');
-          const isMinorOsmPlace = osmKey === 'place' && MINOR_PLACE_VALUES.has(osmVal);
+        // Match against official Location component villages/towns first
+        const isOfficialVillage = officialNames.has(norm);
+        const isMajorOsmPlace =
+          (osmKey === 'place' && MAJOR_PLACE_VALUES.has(osmVal)) ||
+          (osmKey === 'boundary' && osmVal === 'administrative');
+        const isMinorOsmPlace = osmKey === 'place' && MINOR_PLACE_VALUES.has(osmVal);
 
-          if (!isOfficialVillage && !isMajorOsmPlace && !isMinorOsmPlace) continue;
+        if (!isOfficialVillage && !isMajorOsmPlace && !isMinorOsmPlace) continue;
 
-          if (baseNameLower && (norm === baseNameLower || norm.startsWith(`${baseNameLower} `))) {
-            continue;
-          }
-
-          const [lon, lat] = coords;
-          if (typeof lat !== 'number' || typeof lon !== 'number') continue;
-
-          const distanceM = haversineMeters(baseLat, baseLon, lat, lon);
-          if (distanceM < 300 || distanceM > radiusM) continue;
-
-          if (seenNames.has(norm)) continue;
-          seenNames.add(norm);
-
-          const priority = isOfficialVillage ? 0 : isMajorOsmPlace ? 1 : 2;
-          const bearingDeg = initialBearingDeg(baseLat, baseLon, lat, lon);
-          collected.push({
-            id: `photon:${props.osm_type || 'N'}:${props.osm_id || `${lat.toFixed(4)},${lon.toFixed(4)}`}`,
-            name,
-            lat,
-            lon,
-            distanceM,
-            bearingDeg,
-            quadrant: bearingToQuadrant(bearingDeg),
-            category: osmVal.replace(/_/g, ' ') || 'village',
-            priority,
-          });
+        if (baseNameLower && (norm === baseNameLower || norm.startsWith(`${baseNameLower} `))) {
+          continue;
         }
-      } catch {
-        // Ignore single probe timeout/error so other directions still populate
-      } finally {
-        window.clearTimeout(timer);
-        signal?.removeEventListener('abort', onAbort);
+
+        const [lon, lat] = coords;
+        if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+
+        const distanceM = haversineMeters(baseLat, baseLon, lat, lon);
+        if (distanceM < 300 || distanceM > radiusM) continue;
+
+        if (seenNames.has(norm)) continue;
+        seenNames.add(norm);
+
+        const priority = isOfficialVillage ? 0 : isMajorOsmPlace ? 1 : 2;
+        const bearingDeg = initialBearingDeg(baseLat, baseLon, lat, lon);
+        collected.push({
+          id: `photon:${props.osm_type || 'N'}:${props.osm_id || `${lat.toFixed(4)},${lon.toFixed(4)}`}`,
+          name,
+          lat,
+          lon,
+          distanceM,
+          bearingDeg,
+          quadrant: bearingToQuadrant(bearingDeg),
+          category: osmVal.replace(/_/g, ' ') || 'village',
+          priority,
+        });
       }
-    })
-  );
+    } catch {
+      // Ignore single probe timeout/error so other directions still populate
+    } finally {
+      window.clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    }
+  };
+
+  for (let i = 0; i < probes.length; i += 2) {
+    if (signal?.aborted) break;
+    await Promise.all(probes.slice(i, i + 2).map((probe) => fetchProbe(probe)));
+    if (i + 2 < probes.length && !signal?.aborted) {
+      await new Promise((r) => window.setTimeout(r, 120));
+    }
+  }
 
   // Rank official Location-dropdown villages/towns ahead of minor colonies, then by distance
   collected.sort((a, b) => a.priority - b.priority || a.distanceM - b.distanceM);

@@ -26,7 +26,7 @@ interface OwnerProfileProps {
 
 /** Displays saved owner contact details and an editing form with managed profile-photo uploads. */
 export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
-  const { user, refreshProgress, setActiveOnboardingTab } = useAuth();
+  const { user, isReviewer, refreshProgress, setActiveOnboardingTab } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -550,10 +550,14 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     }
 
     if (!phone.trim()) {
-      setPhoneError('Please enter your phone number.');
-      showToast('Please enter your phone number.', 'warning');
-      hasError = true;
-    } else {
+      if (!isReviewer) {
+        setPhoneError('Please enter your phone number.');
+        showToast('Please enter your phone number.', 'warning');
+        hasError = true;
+      } else {
+        setPhoneError(null);
+      }
+    } else if (!isReviewer) {
       const phoneValidation = validateIndianPhoneNumber(phone);
       if (!phoneValidation.isValid) {
         setPhoneError(phoneValidation.error || 'Please enter a valid 10-digit Indian phone number.');
@@ -562,6 +566,8 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
       } else {
         setPhoneError(null);
       }
+    } else {
+      setPhoneError(null);
     }
 
     if (hasError) {
@@ -576,7 +582,9 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     }
 
     const phoneValidation = validateIndianPhoneNumber(phone);
-    const cleanPhoneNumber = phoneValidation.cleanDigits;
+    const cleanPhoneNumber = isReviewer
+      ? (phoneValidation.isValid ? phoneValidation.cleanDigits : phone.trim())
+      : phoneValidation.cleanDigits;
     setPhoneError(null);
     setPhotoError(null);
 

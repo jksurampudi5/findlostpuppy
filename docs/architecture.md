@@ -1,40 +1,34 @@
-# Architecture — FindLostPuppy 🐾
+# System Architecture Blueprint — FindLostPuppy
 
-## High-Level Architectural Overview
+| Metadata | Value |
+| :--- | :--- |
+| **Version** | `v1.0.13` (`versionCode 52`) |
+| **Updated** | 2026-12-21 |
+| **Web Deployment** | GitHub Actions -> `https://jksurampudi5.github.io/findlostpuppy/` |
+| **Android Package** | `om.findlostpuppy.app` (Capacitor 8.5.2) |
 
-FindLostPuppy is designed as a modern, responsive, privacy-first web platform for reporting and identifying lost dogs and collecting community sightings.
+---
 
-```mermaid
-graph TD
-    A[Client: React 18 + Vite] --> B[React Router DOM SPA]
-    B --> C[Pages & Views]
-    C --> C1[HomePage]
-    C --> C2[DiscoveryPage]
-    C --> C3[DogDetailPage]
-    C --> C4[ReportWizardPage - 3 Chapters]
-    C --> C5[PetStatus]
-    
-    C --> D[Domain State & Services]
-    D --> D1[AuthService - Email / Phone OTP / Session]
-    D --> D2[StorageService - LocalStorage / IndexedDB Adapter]
-    D --> D3[Location Privacy Module - GPS & Approximate Area]
-    
-    D2 --> E[Future Cloud Backend: Firebase / Cloud Run]
-    
-    F[CI/CD: GitHub Actions] --> G[Production Build: Vite]
-    G --> H[GitHub Pages: jksurampudi5.github.io/findlostpuppy]
+## 1. High-Level Architecture
+```
++---------------------------------------------------------------+
+| Client SPA: React 19.2.8 + TypeScript 6.0.2 + Vite 8.2.2      |
+| Wrapped for Android via Capacitor 8.5.2 (https://localhost)   |
++-------------------------------+-------------------------------+
+          |                     |                     |
+          v                     v                     v
++-------------------+ +-------------------+ +-------------------+
+| Firebase Auth     | | Cloud Firestore   | | Cloudflare Worker |
+| Google Sign-In    | | Deny-by-Default   | | Signed Cloudinary |
+| & +91 Phone OTP   | | 6 Collections     | | Upload & Delivery |
++-------------------+ +-------------------+ +-------------------+
 ```
 
-## Core Principles
+---
 
-1. **Privacy Boundaries**:
-   - Private data (exact street address, house/flat number, exact GPS meter coordinates, private phone numbers) is strictly partitioned from public representations.
-   - Public representations display approximate regions (e.g. `Near Benz Circle, Vijayawada` or `Near Bio-Diversity Park, Gachibowli, Hyderabad`).
-
-2. **2-Chapter Separation**:
-   - Chapter 1: Owner Profile & Base Location.
-   - Chapter 2: Pup Profile, Characteristics & Photos.
-   - Chapter 3: Disappearance Event & Contact Preferences.
-
-3. **Offline-First & Extensibility**:
-   - Built on a repository service abstraction (`storageService.ts`), allowing seamless substitution of local storage with Firebase or GraphQL backend APIs without modifying UI components.
+## 2. Core Architectural Boundaries
+1. **Privacy Partitioning:** Private fields (full address, exact coordinates, raw phone/email) live only in owner/admin-scoped `profiles/{uid}`, `pets/{uid}`, and `SAFE` reports. Public `LOST` reports and `sightings` strip coordinates and mask contact details.
+2. **Offline-First Repository (`storageService.ts`):** Reads/writes immediately to `localStorage` with transactional updates and tombstone tracking, then synchronizes asynchronously with Cloud Firestore.
+3. **Edge Media Security (`worker/index.ts`):** No Cloudinary API secret is ever bundled in the client. The Cloudflare Worker verifies Firebase ID tokens before issuing upload signatures, signing delivery URLs, or executing deletions.
+4. **Origin-Gated Destruction:** Cloudinary deletion endpoints (`/media/reset`, `/media/delete`, `/account/media-cleanup`) accept requests only from `https://jksurampudi5.github.io` and Capacitor Android origins (`https://localhost`, `http://localhost`, `capacitor://localhost`).
+5. **Indian LGD Geo-Engine:** Bundled state/district/subdistrict/locality JSON and GeoJSON boundaries power offline-capable hierarchical validation and reverse-geocoded street/village resolution.

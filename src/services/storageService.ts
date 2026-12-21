@@ -92,44 +92,7 @@ const firebaseSyncService = {
 
 export const COMMUNITY_BASELINE_ADOPTION_PETS: AdoptionPet[] = [];
 
-export const COMMUNITY_BASELINE_REPORTS: LostReport[] = [
-  {
-    id: 'LOST-1788885000505',
-    dogId: 'pet-1788871495754',
-    ownerId: 'user-1788871008918',
-    dog: {
-      id: 'pet-1788871495754',
-      ownerId: 'user-1788871008918',
-      name: 'SONU',
-      breed: 'INDIE • Companion Pet',
-      gender: 'Male',
-      age: '2 years',
-      size: 'Medium (10-25kg)',
-      color: 'Golden brown with white streak on head and white fur on chest',
-      distinguishingMarks: 'Thin white vertical streak on forehead between eyes, white chest patch, alert and friendly',
-      collarInfo: 'None',
-      primaryPhoto: sonuImg,
-      photos: [sonuImg],
-      createdAt: '2026-09-08T12:44:55.754Z',
-    },
-    ownerApproximateLocation: 'Yennaepally, Vikarabad (Mandal), Vikarabad, Telangana',
-    lastKnownLocation: 'Yennaepally, Vikarabad, Telangana',
-    dateLost: '2026-09-08',
-    timeLost: '12:00 PM',
-    additionalNotes: 'Very friendly and gentle Indie dog. Reunited and safe at home with family!',
-    status: 'SAFE',
-    contactMechanism: {
-      showPhone: false,
-      showEmail: false,
-      safeContactPhone: '',
-      safeContactEmail: '',
-      contactNote: '',
-    },
-    sightingCount: 1,
-    createdAt: '2026-09-08T16:30:00.505Z',
-    updatedAt: new Date().toISOString(),
-  },
-];
+export const COMMUNITY_BASELINE_REPORTS: LostReport[] = [];
 
 // Helper to normalize and canonicalize report IDs (e.g. '1788807276098' -> 'lost-1788807276098')
 export function normalizeReportId(id: string): string {
@@ -933,17 +896,18 @@ class StorageService {
   }
 
   getAllPets(): DogProfile[] {
-    if (this.pets && this.pets.length > 0) {
-      return [...this.pets.filter((p) => !this.isReportOrPetDeleted(undefined, p.id, p.id))];
+    if (!this.pets || this.pets.length === 0) {
+      try {
+        const storedPets = typeof localStorage !== 'undefined' ? localStorage.getItem(PETS_KEY) : null;
+        if (storedPets) {
+          const rawPets: DogProfile[] = JSON.parse(storedPets);
+          this.pets = rawPets.filter((p) => !this.isReportOrPetDeleted(undefined, p.id, p.id));
+        }
+      } catch {}
     }
-    try {
-      const storedPets = typeof localStorage !== 'undefined' ? localStorage.getItem(PETS_KEY) : null;
-      if (storedPets) {
-        const rawPets: DogProfile[] = JSON.parse(storedPets);
-        this.pets = rawPets.filter((p) => !this.isReportOrPetDeleted(undefined, p.id, p.id));
-      }
-    } catch {}
-    return [...this.pets];
+    return [...this.pets]
+      .filter((p) => !this.isReportOrPetDeleted(undefined, p.id, p.id))
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
   }
 
   getReportById(id: string): LostReport | undefined {
@@ -1502,17 +1466,18 @@ class StorageService {
     return undefined;
   }
 
-  hasCompletedOwnerProfile(userId: string, email?: string): boolean {
+  hasCompletedOwnerProfile(userId: string, email?: string, isReviewer = false): boolean {
     const profile = this.getOwnerProfileByUserId(userId, email);
     if (!profile) return false;
     const hasValidName = Boolean(profile.fullName && profile.fullName.trim().length >= 2);
     const cleanPhone = (profile.phone || '').replace(/\D/g, '');
-    const hasValidPhone = Boolean(cleanPhone && cleanPhone.length === 10);
+    const hasValidPhone = isReviewer ? true : Boolean(cleanPhone && cleanPhone.length === 10);
     const hasCloudinaryPhoto = Boolean(profile.photo && isValidOwnerPhoto(profile.photo));
     return hasValidName && hasValidPhone && hasCloudinaryPhoto;
   }
 
-  hasCompletedLocation(userId: string, email?: string): boolean {
+  hasCompletedLocation(userId: string, email?: string, isReviewer = false): boolean {
+    if (isReviewer) return true;
     const profile = this.getOwnerProfileByUserId(userId, email);
     if (!profile) return false;
     const hasState = Boolean(profile.state?.trim());
@@ -2081,22 +2046,25 @@ class StorageService {
       profile.street = resolvedStreet;
       profile.streetOrLocality = resolvedStreet;
 
-      // Enforce India-only territorial policy: strip foreign coordinates/locations
-      if (profile.latitude != null && profile.longitude != null && (profile.latitude !== 0 || profile.longitude !== 0)) {
-        if (!isCoordinatesInsideIndia(profile.latitude, profile.longitude)) {
-          console.warn('[storageService] Stripping foreign coordinates from profile:', profile.latitude, profile.longitude);
-          profile.latitude = undefined;
-          profile.longitude = undefined;
+      // Enforce India-only territorial policy for standard users; verified reviewers keep their actual region
+      const allowOutsideIndia = authService.isReviewer();
+      if (!allowOutsideIndia) {
+        if (profile.latitude != null && profile.longitude != null && (profile.latitude !== 0 || profile.longitude !== 0)) {
+          if (!isCoordinatesInsideIndia(profile.latitude, profile.longitude)) {
+            console.warn('[storageService] Stripping foreign coordinates from profile:', profile.latitude, profile.longitude);
+            profile.latitude = undefined;
+            profile.longitude = undefined;
+          }
         }
-      }
-      if (profile.state && !isVerifiedIndianState(profile.state)) {
-        profile.state = 'Andhra Pradesh';
-      }
-      if (profile.district && isKnownNonIndianLocation(profile.district)) {
-        profile.district = 'Krishna';
-      }
-      if (profile.approximateArea && isKnownNonIndianLocation(profile.approximateArea)) {
-        profile.approximateArea = undefined;
+        if (profile.state && !isVerifiedIndianState(profile.state)) {
+          profile.state = 'Andhra Pradesh';
+        }
+        if (profile.district && isKnownNonIndianLocation(profile.district)) {
+          profile.district = 'Krishna';
+        }
+        if (profile.approximateArea && isKnownNonIndianLocation(profile.approximateArea)) {
+          profile.approximateArea = undefined;
+        }
       }
 
       if (index >= 0) {
@@ -2977,7 +2945,7 @@ class StorageService {
         return false;
       }
 
-      const { profiles, pets, reports, sightings } = data;
+      const { profiles, pets, reports, sightings, suggestions } = data;
 
       // Map Firebase profiles to OwnerProfile and User (Sanitizing any raw UUID strings)
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -3167,6 +3135,26 @@ class StorageService {
         reports: mappedReports,
         sightings: mappedSightings,
       });
+
+      if (Array.isArray(suggestions) && suggestions.length > 0) {
+        const sugMap = new Map<string, AppSuggestion>();
+        for (const s of this.suggestions) {
+          if (s && s.id) sugMap.set(s.id, s);
+        }
+        for (const s of suggestions) {
+          if (s && s.id) {
+            sugMap.set(s.id, { ...sugMap.get(s.id), ...s });
+          }
+        }
+        this.suggestions = Array.from(sugMap.values()).sort(
+          (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+        );
+        if (typeof localStorage !== 'undefined') {
+          try {
+            localStorage.setItem(SUGGESTIONS_KEY, JSON.stringify(this.suggestions));
+          } catch {}
+        }
+      }
 
       // Update active user session with resolved phone and photo
       const activeUser = authService.getCurrentUser();
@@ -3486,10 +3474,10 @@ class StorageService {
 
     // 3. LocalStorage Wipe
     this.executeTransaction(() => {
-      // Retain only community memorial dog Sonu
-      const sonuReport = COMMUNITY_BASELINE_REPORTS.find((r) => r.id === 'LOST-1788885000505');
-      this.reports = sonuReport ? [sonuReport] : [];
-      this.pets = sonuReport ? [sonuReport.dog] : [];
+      // Wipe all reports, pets, adoptions, and community records cleanly
+      this.reports = [];
+      this.pets = [];
+      this.adoptionPets = [];
       this.sightings = [];
       this.profiles = [];
       this.userReports = [];
@@ -3500,8 +3488,9 @@ class StorageService {
 
       // Clean local storage keys
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(REPORTS_KEY, JSON.stringify(this.reports));
-        localStorage.setItem(PETS_KEY, JSON.stringify(this.pets));
+        localStorage.setItem(REPORTS_KEY, JSON.stringify([]));
+        localStorage.setItem(PETS_KEY, JSON.stringify([]));
+        localStorage.setItem(ADOPTION_PETS_KEY, JSON.stringify([]));
         localStorage.setItem(SIGHTINGS_KEY, JSON.stringify([]));
         localStorage.setItem(PROFILES_KEY, JSON.stringify([]));
         localStorage.setItem(USER_REPORTS_KEY, JSON.stringify([]));
@@ -3563,17 +3552,60 @@ class StorageService {
    * Scans all enrolled users and owner profiles against Indian Sovereign & DPDP Act standards.
    * Users who do not reside in India (including foreign coordinates, foreign states/districts,
    * fake Indian phones with foreign addresses, or automated test bots) are permanently purged and blacklisted.
+   *
+   * Safety invariants:
+   * - Associates each flagged user ID exclusively with its own email (never a shared first-email lookup).
+   * - Excludes unverified accounts (missing phone/location alone is not proof of foreign residency).
+   * - Protects administrator and verified reviewer accounts.
+   * - Prevents duplicate deletion and incorrect tombstone creation.
    */
   purgeNonIndianUsers(): { purgedCount: number; purgedEmails: string[] } {
     this.loadProfiles();
     const allUsers = this.getAllRegisteredUsers();
-    const nonIndianEmails: string[] = [];
-    const nonIndianUserIds: string[] = [];
+    const targetsById = new Map<string, { id: string; email?: string }>();
+    const activeUser = authService.getCurrentUser();
+    const activeIsReviewer = authService.isReviewer();
+    const configuredReviewerEmail =
+      (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_REVIEWER_EMAIL
+        ? String((import.meta as any).env.VITE_REVIEWER_EMAIL).toLowerCase().trim()
+        : '');
+
+    const addPurgeTarget = (rawId?: string, rawEmail?: string) => {
+      const id = (rawId || '').trim();
+      if (!id) return;
+      const normalizedEmail = rawEmail?.toLowerCase().trim();
+      if (normalizedEmail === 'jksurampudi5@gmail.com') return;
+      if (configuredReviewerEmail && normalizedEmail === configuredReviewerEmail) return;
+      if (this.deletedUserIds.includes(id)) return;
+
+      const existing = targetsById.get(id);
+      if (!existing) {
+        targetsById.set(id, {
+          id,
+          email: normalizedEmail && !normalizedEmail.includes('@dummy') ? normalizedEmail : undefined,
+        });
+      } else if (!existing.email && normalizedEmail && !normalizedEmail.includes('@dummy')) {
+        existing.email = normalizedEmail;
+      }
+    };
+
+    const protectedIds = new Set<string>();
+    const protectedEmails = new Set<string>();
 
     for (const u of allUsers) {
       if (!u.email) continue;
       const cleanEmail = u.email.toLowerCase().trim();
-      if (cleanEmail === 'jksurampudi5@gmail.com') continue; // Invariant: preserve admin
+      const isProtectedAdmin = Boolean(u.isAdmin || cleanEmail === 'jksurampudi5@gmail.com');
+      const isProtectedReviewer = Boolean(
+        u.isReviewer ||
+        (configuredReviewerEmail && cleanEmail === configuredReviewerEmail) ||
+        (activeIsReviewer && activeUser && (activeUser.id === u.id || activeUser.email?.toLowerCase().trim() === cleanEmail))
+      );
+      if (isProtectedAdmin || isProtectedReviewer) {
+        if (u.id) protectedIds.add(u.id);
+        if (cleanEmail) protectedEmails.add(cleanEmail);
+        continue;
+      }
 
       const prof = this.getOwnerProfileByUserId(u.id, u.email);
       const phone = prof?.phone || u.phone;
@@ -3591,23 +3623,33 @@ class StorageService {
         approximateArea: prof?.approximateArea,
         latitude: prof?.latitude,
         longitude: prof?.longitude,
-        isAdmin: u.isAdmin || cleanEmail === 'jksurampudi5@gmail.com',
+        isAdmin: isProtectedAdmin,
+        isReviewer: isProtectedReviewer,
       });
 
-      if (evalResult.isNonIndian) {
-        nonIndianEmails.push(cleanEmail);
-        nonIndianUserIds.push(u.id);
-        if (prof?.id) nonIndianUserIds.push(prof.id);
-        if (prof?.userId) nonIndianUserIds.push(prof.userId);
+      if (evalResult.isNonIndian && evalResult.category !== 'unverified') {
+        const ownEmail = cleanEmail || prof?.email?.toLowerCase().trim();
+        addPurgeTarget(u.id, ownEmail);
+        if (prof?.id) addPurgeTarget(prof.id, ownEmail);
+        if (prof?.userId) addPurgeTarget(prof.userId, ownEmail);
       }
     }
 
-    // Check standalone profiles — profiles with non-Indian locations, coordinates, or fake phones
+    // Check standalone profiles — profiles with confirmed non-Indian locations, coordinates, or invalid phones
     for (const p of this.profiles) {
       if (!p.id) continue;
-      if (p.email?.toLowerCase().trim() === 'jksurampudi5@gmail.com') continue;
       const cleanEmail = p.email?.toLowerCase().trim();
-      const alreadyFlagged = nonIndianUserIds.includes(p.id) || nonIndianUserIds.includes(p.userId || '');
+      const isProtectedAdmin = cleanEmail === 'jksurampudi5@gmail.com';
+      const isProtectedReviewer = Boolean(
+        protectedIds.has(p.id) ||
+        (p.userId && protectedIds.has(p.userId)) ||
+        (cleanEmail && protectedEmails.has(cleanEmail)) ||
+        (configuredReviewerEmail && cleanEmail === configuredReviewerEmail) ||
+        (activeIsReviewer && activeUser && (activeUser.id === p.userId || activeUser.id === p.id || (cleanEmail && activeUser.email?.toLowerCase().trim() === cleanEmail)))
+      );
+      if (isProtectedAdmin || isProtectedReviewer) continue;
+
+      const alreadyFlagged = targetsById.has(p.id) || (p.userId ? targetsById.has(p.userId) : false);
       if (alreadyFlagged) continue;
 
       const pEval = evaluateUserIndianResidency({
@@ -3622,31 +3664,28 @@ class StorageService {
         approximateArea: p.approximateArea,
         latitude: p.latitude,
         longitude: p.longitude,
-        isAdmin: cleanEmail === 'jksurampudi5@gmail.com',
+        isAdmin: isProtectedAdmin,
+        isReviewer: isProtectedReviewer,
       });
 
-      if (pEval.isNonIndian) {
-        nonIndianUserIds.push(p.id);
-        if (p.userId) nonIndianUserIds.push(p.userId);
-        if (cleanEmail) nonIndianEmails.push(cleanEmail);
+      if (pEval.isNonIndian && pEval.category !== 'unverified') {
+        addPurgeTarget(p.id, cleanEmail);
+        if (p.userId) addPurgeTarget(p.userId, cleanEmail);
       }
     }
 
-    const uniqueIds = Array.from(new Set(nonIndianUserIds)).filter(Boolean);
-    const uniqueEmails = Array.from(new Set(nonIndianEmails)).filter(Boolean);
+    const purgedIds: string[] = [];
+    const purgedEmailsSet = new Set<string>();
 
-    // Purge non-Indian user IDs and their emails
-    for (const id of uniqueIds) {
-      const associatedEmail = uniqueEmails.find((em) => em && !em.includes('@dummy'));
-      this.deleteUserAsAdmin(id, associatedEmail);
-    }
-
-    for (const email of uniqueEmails) {
-      if (!this.deletedUserEmails.includes(email)) {
-        this.deletedUserEmails.push(email);
+    for (const target of targetsById.values()) {
+      this.deleteUserAsAdmin(target.id, target.email);
+      purgedIds.push(target.id);
+      if (target.email) {
+        purgedEmailsSet.add(target.email);
       }
     }
-    localStorage.setItem(DELETED_USER_EMAILS_KEY, JSON.stringify(this.deletedUserEmails));
+
+    const uniqueEmails = Array.from(purgedEmailsSet);
 
     // Also remove from USERS_KEY
     try {
@@ -3655,7 +3694,7 @@ class StorageService {
         const storedUsers: any[] = JSON.parse(storedUsersRaw);
         const filtered = storedUsers.filter(
           (u) =>
-            !uniqueIds.includes(u.id) &&
+            !purgedIds.includes(u.id) &&
             (!u.email || !uniqueEmails.includes(u.email.toLowerCase().trim()))
         );
         localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
@@ -3666,7 +3705,7 @@ class StorageService {
     this.notifyUpdate();
 
     return {
-      purgedCount: uniqueIds.length,
+      purgedCount: purgedIds.length,
       purgedEmails: uniqueEmails,
     };
   }
@@ -3912,7 +3951,9 @@ class StorageService {
   }
 
   getAllSuggestions(): AppSuggestion[] {
-    return [...this.suggestions];
+    return [...this.suggestions].sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
   }
 
   deleteSuggestion(id: string): boolean {

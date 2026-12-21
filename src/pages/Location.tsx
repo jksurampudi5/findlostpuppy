@@ -36,7 +36,7 @@ export const Location: React.FC<LocationProps> = ({
   onSuccess,
   onBack,
 }) => {
-  const { user, refreshProgress, setActiveOnboardingTab, logout } = useAuth();
+  const { user, isReviewer, refreshProgress, setActiveOnboardingTab, logout } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
@@ -373,7 +373,7 @@ export const Location: React.FC<LocationProps> = ({
       isKnownNonIndianLocation(detectedCity) ||
       (detectedState && !isVerifiedIndianState(detectedState));
 
-    if (!inIndia || foreign) {
+    if (!isReviewer && (!inIndia || foreign)) {
       const place = [detectedCity, detectedDistrict, detectedState].filter(Boolean).join(', ') || 'outside India';
       setIsForeignBlocked(true);
       setForeignBlockedPlace(place);
@@ -537,9 +537,10 @@ export const Location: React.FC<LocationProps> = ({
     handleOpenLocationSettings,
     cancelDetection,
   } = useLocationDetection({
+    allowOutsideIndia: isReviewer,
     onSuccess: handleLocationDetected,
     onError: (err: any) => {
-      if (err?.isOutsideIndia || String(err?.message || '').includes('OUTSIDE_INDIA')) {
+      if (!isReviewer && (err?.isOutsideIndia || String(err?.message || '').includes('OUTSIDE_INDIA'))) {
         setIsForeignBlocked(true);
         setForeignBlockedPlace(err?.place || 'outside India');
       }
@@ -741,14 +742,16 @@ export const Location: React.FC<LocationProps> = ({
   }, [user, hasUnsavedChanges, state, district, mandalOrMunicipality, city, pinCode, handleSyncLocation]);
 
   const isLocationValid = Boolean(
-    !isForeignBlocked &&
-    state.trim() &&
-    isVerifiedIndianState(state) &&
-    district.trim() &&
-    !isKnownNonIndianLocation(district) &&
-    mandalOrMunicipality.trim() &&
-    city.trim() &&
-    city.trim().toLowerCase() !== mandalOrMunicipality.trim().toLowerCase()
+    isReviewer || (
+      !isForeignBlocked &&
+      state.trim() &&
+      isVerifiedIndianState(state) &&
+      district.trim() &&
+      !isKnownNonIndianLocation(district) &&
+      mandalOrMunicipality.trim() &&
+      city.trim() &&
+      city.trim().toLowerCase() !== mandalOrMunicipality.trim().toLowerCase()
+    )
   );
 
   useEffect(() => {

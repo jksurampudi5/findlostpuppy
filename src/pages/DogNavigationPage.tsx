@@ -129,6 +129,7 @@ export const DogNavigationPage: React.FC = () => {
 
   // Map view state
   const [viewMode, setViewMode] = useState<NavViewMode>('north');
+  const [tripperDashMode, setTripperDashMode] = useState<boolean>(false);
   const [followTarget, setFollowTarget] = useState<'base' | 'both' | 'owner' | 'dog' | 'free'>(
     baseCoords ? 'base' : 'owner'
   );
@@ -206,7 +207,8 @@ export const DogNavigationPage: React.FC = () => {
       setMovementTrail([{ lat, lon }]);
     } else {
       const stepM = haversineMeters(prev.lat, prev.lon, lat, lon);
-      if (stepM >= MIN_TRAIL_STEP_M) {
+      const minStep = accuracyM != null && accuracyM <= 15 ? 3 : MIN_TRAIL_STEP_M;
+      if (stepM >= minStep) {
         lastTrailPointRef.current = { lat, lon };
         setMovementTrail((pts) => [...pts, { lat, lon }]);
         setTotalTravelledM((d) => d + stepM);
@@ -256,6 +258,55 @@ export const DogNavigationPage: React.FC = () => {
     );
   }, [originForRoute?.lat, originForRoute?.lon, selectedPlace]);
 
+  // Automatically detect destination arrival and stop tracking
+  const hasArrivedRef = useRef<boolean>(false);
+  useEffect(() => {
+    hasArrivedRef.current = false;
+  }, [selectedPlace?.id]);
+
+  useEffect(() => {
+    if (
+      !isTracking ||
+      !selectedPlace ||
+      !ownerGps.fix ||
+      directToDestM == null ||
+      directToDestM > 35 ||
+      hasArrivedRef.current
+    ) {
+      return;
+    }
+    hasArrivedRef.current = true;
+    const destName = selectedPlace.name;
+    void (async () => {
+      await ownerGps.stopLiveGps();
+      const endedAtMs = Date.now();
+      const startedAtMs = sessionStartMs ?? endedAtMs;
+      setIsTracking(false);
+      setTripperDashMode(false);
+      setSessionSummary({
+        startedAtMs,
+        endedAtMs,
+        durationSec: Math.max(elapsedSec, Math.floor((endedAtMs - startedAtMs) / 1000)),
+        totalDistanceM: totalTravelledM,
+        maxDistanceFromBaseM: maxDistFromBaseM,
+        pointCount: movementTrail.length,
+      });
+      showToast(`Destination reached! You arrived at ${destName}.`, 'success');
+    })();
+  }, [
+    isTracking,
+    selectedPlace,
+    ownerGps.fix,
+    directToDestM,
+    ownerGps.stopLiveGps,
+    sessionStartMs,
+    elapsedSec,
+    totalTravelledM,
+    maxDistFromBaseM,
+    movementTrail.length,
+    showToast,
+  ]);
+
   useEffect(() => {
     if (!selectedPlace || !originForRoute) {
       setActiveRoute(null);
@@ -293,10 +344,13 @@ export const DogNavigationPage: React.FC = () => {
     setElapsedSec(0);
     setSimStep(0);
     lastTrailPointRef.current = null;
+    hasArrivedRef.current = false;
     const now = Date.now();
     setSessionStartMs(now);
     setIsTracking(true);
+    setViewMode('north');
     setFollowTarget('owner');
+    setZoom((z) => (z < 16.8 ? 17 : z));
     setRecenterSignal((n) => n + 1);
 
     if (ownerGpsMode === 'live') {
@@ -362,14 +416,77 @@ export const DogNavigationPage: React.FC = () => {
   const handleNavigateToPlace = (place: NearbyPlace) => {
     setSelectedPlace(place);
     setNearbyPanelOpen(false);
-    setFollowTarget('both');
+    setTripperDashMode(true);
+    setViewMode('north');
+    setFollowTarget('owner');
+    setZoom((z) => (z < 17 ? 17.2 : z));
     setRecenterSignal((n) => n + 1);
-    showToast(`Navigating to ${place.name}`, 'info');
+    if (!isTracking) {
+      void handleStartTracking();
+    } else {
+      showToast(`Tripper Dash navigating to ${place.name}`, 'success');
+    }
+  };
+
+  const handleStartNavigationRide = async () => {
+    setTripperDashMode(true);
+    setViewMode('north');
+    setFollowTarget('owner');
+    setZoom((z) => (z < 17 ? 17.2 : z));
+    setRecenterSignal((n) => n + 1);
+    if (!isTracking) {
+      await handleStartTracking();
+    } else {
+      showToast('Tripper Dash active — following your movement', 'success');
+    }
+  };
+
+  const handleToggleTripperDash = () => {
+    const next = !tripperDashMode;
+    setTripperDashMode(next);
+    if (next) {
+      setViewMode('north');
+      setFollowTarget('owner');
+      setZoom((z) => (z < 17 ? 17.2 : z));
+      setRecenterSignal((n) => n + 1);
+      showToast('Tripper Dash mode ON', 'success');
+    } else {
+      setViewMode('north');
+      setFollowTarget(isTracking ? 'owner' : baseCoords ? 'base' : 'owner');
+      setZoom(14.5);
+      setRecenterSignal((n) => n + 1);
+      showToast('Tripper Dash mode OFF', 'info');
+    }
+  };
+
+  const handleResetTracker = async () => {
+    await ownerGps.stopLiveGps();
+    setIsTracking(false);
+    setTripperDashMode(false);
+    setSessionStartMs(null);
+    setElapsedSec(0);
+    setSimStep(0);
+    setMovementTrail([]);
+    setTotalTravelledM(0);
+    setMaxDistFromBaseM(0);
+    setSessionSummary(null);
+    setSelectedPlace(null);
+    setActiveRoute(null);
+    setActiveQuadrant('ALL');
+    setNearbyPanelOpen(false);
+    lastTrailPointRef.current = null;
+    hasArrivedRef.current = false;
+    setViewMode('north');
+    setFollowTarget(baseCoords ? 'base' : 'owner');
+    setZoom(13.5);
+    setRecenterSignal((n) => n + 1);
+    showToast('Travel Tracker reset to base location', 'info');
   };
 
   const handleExitNavigation = () => {
     setSelectedPlace(null);
     setActiveRoute(null);
+    setTripperDashMode(false);
     setFollowTarget(isTracking ? 'owner' : 'base');
     setRecenterSignal((n) => n + 1);
   };
@@ -393,9 +510,13 @@ export const DogNavigationPage: React.FC = () => {
         onSelectPlace={handleNavigateToPlace}
         activeRoute={activeRoute}
         viewMode={viewMode}
+        tripperDashMode={tripperDashMode}
         followTarget={followTarget}
         zoom={zoom}
         recenterSignal={recenterSignal}
+        movementHeadingDeg={ownerGps.movementHeadingDeg}
+        compassHeadingDeg={ownerGps.compassHeadingDeg}
+        isTracking={isTracking}
         onUserPan={() => setFollowTarget('free')}
         onZoomChange={(z) => setZoom(z)}
         onBearingChange={(b) => setMapBearingDeg(b)}
@@ -431,6 +552,7 @@ export const DogNavigationPage: React.FC = () => {
         activeRoute={activeRoute}
         directToDestM={directToDestM}
         viewMode={viewMode}
+        tripperDashMode={tripperDashMode}
         followTarget={followTarget}
         zoom={zoom}
         mapBearingDeg={mapBearingDeg}
@@ -454,6 +576,13 @@ export const DogNavigationPage: React.FC = () => {
         }}
         onSelectQuadrant={setActiveQuadrant}
         onNavigateToPlace={handleNavigateToPlace}
+        onStartNavigationRide={() => {
+          void handleStartNavigationRide();
+        }}
+        onToggleTripperDash={handleToggleTripperDash}
+        onResetTracker={() => {
+          void handleResetTracker();
+        }}
         onExitNavigation={handleExitNavigation}
         onDismissSummary={() => setSessionSummary(null)}
       />

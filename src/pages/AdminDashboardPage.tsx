@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Shield,
@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Eye,
   RefreshCw,
-  Download,
   Upload,
   Search,
   Check,
@@ -36,7 +35,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
-import { storageBucketService } from '../services/storageBucketService';
 import { activityAuditService } from '../services/activityAuditService';
 import { StatusBadge } from '../components/StatusBadge';
 import { AdminShortcuts } from '../components/admin/AdminShortcuts';
@@ -65,7 +63,6 @@ import { maskPhoneNumber, maskEmail, maskAdoptionAgentName } from '../utils/priv
 export const AdminDashboardPage: React.FC = () => {
   const { user, isAdmin } = useAuth();
   const { showToast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<
     'members' | 'pets' | 'alerts' | 'sightings' | 'adoptions' | 'suggestions' | 'backup' | 'shortcuts' | 'audits'
@@ -89,11 +86,11 @@ export const AdminDashboardPage: React.FC = () => {
     remaining: 10,
   });
   const [auditFilter, setAuditFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING' | 'LOCKED_OUT'>('ALL');
+  const [alertStatusFilter, setAlertStatusFilter] = useState<'ALL' | 'LOST' | 'SAFE'>('ALL');
   const [activityFilter, setActivityFilter] = useState<string>('ALL');
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
-  const [isImporting, setIsImporting] = useState(false);
+  const [isPurgingNonIndian, setIsPurgingNonIndian] = useState(false);
 
   const loadAllAdminData = () => {
     setUsers(storageService.getAllRegisteredUsers());
@@ -110,6 +107,15 @@ export const AdminDashboardPage: React.FC = () => {
 
   useEffect(() => {
     loadAllAdminData();
+
+    if (isAdmin) {
+      storageService
+        .pullFromFirebase()
+        .then(() => {
+          loadAllAdminData();
+        })
+        .catch(() => {});
+    }
 
     const handleDataUpdate = () => {
       loadAllAdminData();
@@ -153,127 +159,6 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  // Export Complete Backup JSON
-  const handleExportBackup = () => {
-    setIsExporting(true);
-    try {
-      const jsonStr = storageService.exportFullDatabaseJSON();
-      const blob = new Blob([jsonStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `findlostpuppy-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast('📥 Complete Community Database exported successfully!', 'success');
-    } catch {
-      showToast('Failed to export backup JSON.', 'error');
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  // Import / Merge Backup JSON
-  /** Reads a selected JSON backup, imports its records, and refreshes the admin lists on success. */
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsImporting(true);
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      try {
-        const text = event.target?.result as string;
-        const res = storageService.importFullDatabaseJSON(text);
-        if (res.success) {
-          const counts = res.importedCounts || {};
-          showToast(
-            `✅ Backup imported! Added: ${counts.users || 0} users, ${counts.pets || 0} pets, ${counts.reports || 0} alerts.`,
-            'success'
-          );
-          loadAllAdminData();
-        } else {
-          showToast(`❌ Import failed: ${res.error}`, 'error');
-        }
-      } catch (err: any) {
-        showToast(`❌ Error reading file: ${err.message}`, 'error');
-      } finally {
-        setIsImporting(false);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // Reset all test data from Firebase & Local to start fresh
-  const [isWiping, setIsWiping] = useState(false);
-  const [isWipingCloudinary, setIsWipingCloudinary] = useState(false);
-  const [isClearingLegacyMedia, setIsClearingLegacyMedia] = useState(false);
-  /** Confirms removal of legacy photo references and reports the cleanup result. */
-  const handleClearLegacyMedia = async () => {
-    const confirmed = window.confirm(
-      'Remove all legacy owner, pet, report, and sighting photo references? Authenticated Cloudinary images and Sonu will be preserved.'
-    );
-    if (!confirmed) return;
-    setIsClearingLegacyMedia(true);
-    try {
-      const cleared = await storageService.clearLegacyMediaReferences();
-      loadAllAdminData();
-      showToast(`${cleared} legacy photo reference${cleared === 1 ? '' : 's'} removed.`, 'success');
-    } catch {
-      showToast('Could not clear legacy photo references.', 'error');
-    } finally {
-      setIsClearingLegacyMedia(false);
-    }
-  };
-  /** Requires typed confirmation before requesting Cloudinary image deletion and reporting its result. */
-  const handleClearCloudinaryImages = async () => {
-    const typedConfirmation = window.prompt(
-      'Permanently delete every image in the connected Cloudinary environment. Type DELETE ALL FINDLOSTPUPPY MEDIA to continue.'
-    );
-    if (typedConfirmation !== 'DELETE ALL FINDLOSTPUPPY MEDIA') {
-      showToast('Cloudinary cleanup cancelled.', 'info');
-      return;
-    }
-    setIsWipingCloudinary(true);
-    try {
-      const deleted = await storageBucketService.hardResetCloudinary();
-      if (!deleted) throw new Error('RESET_FAILED');
-      storageBucketService.clearQueue();
-      showToast('All Cloudinary images were permanently deleted.', 'success');
-    } catch {
-      showToast('Cloudinary cleanup failed. No app records were changed.', 'error');
-    } finally {
-      setIsWipingCloudinary(false);
-    }
-  };
-  const [isPurgingNonIndian, setIsPurgingNonIndian] = useState(false);
-
-  /** Master Hard Reset: Completely purges all data across Cloudinary, Firestore, and LocalStorage at once. */
-  const handleMasterHardReset = async () => {
-    const confirmed = window.confirm(
-      '🚨 MASTER HARD RESET CONFIRMATION:\n\nAre you sure you want to completely wipe all data at one go across:\n1. ☁️ Cloudinary (All uploaded photos)\n2. 🔥 Firestore Database (All user profiles, pets, alerts, sightings)\n3. 💾 LocalStorage & Session Cache (All records)\n\nThis will give you a 100% fresh clean slate at one go (preserving only memorial dog Sonu).'
-    );
-    if (!confirmed) return;
-
-    setIsWiping(true);
-    showToast('⏳ Initiating Master Hard Reset across Cloudinary, Firestore & LocalStorage...', 'info');
-    try {
-      await storageService.clearAllAdminTestData();
-      loadAllAdminData();
-      showToast(
-        `✅ Master Hard Reset Complete! All records wiped from Cloudinary, Firestore, and LocalStorage.`,
-        'success'
-      );
-    } catch (err: any) {
-      console.error('[Admin] Master Hard Reset error:', err);
-      showToast('Master hard reset encountered an issue: ' + (err?.message || 'Check connection.'), 'error');
-    } finally {
-      setIsWiping(false);
-    }
-  };
 
   /** Enforces Indian-only policy: Scans and purges any users/profiles that have non-Indian locations, coordinates, fake Indian phones, or bot profiles. */
   const handlePurgeNonIndianUsers = async () => {
@@ -395,8 +280,9 @@ export const AdminDashboardPage: React.FC = () => {
         latitude: profile?.latitude,
         longitude: profile?.longitude,
         isAdmin: u.isAdmin || u.email?.toLowerCase() === 'jksurampudi5@gmail.com',
+        isReviewer: u.isReviewer,
       });
-      return residency.isNonIndian;
+      return residency.isNonIndian && residency.category !== 'unverified';
     }).length;
   }, [users]);
 
@@ -413,18 +299,20 @@ export const AdminDashboardPage: React.FC = () => {
   }, [pets, searchQuery]);
 
   const filteredReports = useMemo(() => {
-    if (!searchQuery.trim()) return reports;
-    const q = searchQuery.toLowerCase();
-    return reports.filter(
-      (r) =>
+    return reports.filter((r) => {
+      if (alertStatusFilter !== 'ALL' && r.status !== alertStatusFilter) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
         r.dog?.name?.toLowerCase().includes(q) ||
         r.dog?.breed?.toLowerCase().includes(q) ||
         (r.lastKnownLocation || '').toLowerCase().includes(q) ||
         (r.ownerApproximateLocation || '').toLowerCase().includes(q) ||
         r.contactMechanism?.safeContactPhone?.includes(q) ||
         r.contactMechanism?.safeContactEmail?.toLowerCase().includes(q)
-    );
-  }, [reports, searchQuery]);
+      );
+    });
+  }, [reports, alertStatusFilter, searchQuery]);
 
   const filteredSightings = useMemo(() => {
     if (!searchQuery.trim()) return sightings;
@@ -607,29 +495,6 @@ export const AdminDashboardPage: React.FC = () => {
                 <Zap size={15} />
                 <span>Admin Shortcuts ⚡</span>
               </button>
-              <button
-                type="button"
-                onClick={handleClearLegacyMedia}
-                disabled={isClearingLegacyMedia}
-                className="btn btn-outline btn-sm admin-wipe-btn"
-                title="Clear old non-Cloudinary photo references while preserving authenticated images and Sonu"
-              >
-                <Trash2 size={15} />
-                <span>{isClearingLegacyMedia ? 'Clearing Legacy Photos...' : 'Clear Legacy Photo References'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleClearCloudinaryImages}
-                disabled={isWipingCloudinary}
-                className="btn btn-outline btn-sm admin-wipe-btn"
-                style={{ borderColor: 'rgba(239, 68, 68, 0.65)', color: '#EF4444' }}
-                title="Permanently delete all images from Cloudinary without changing app records"
-              >
-                <Trash2 size={15} />
-                <span>{isWipingCloudinary ? 'Deleting Images...' : 'Delete All Cloudinary Images'}</span>
-              </button>
-
               <LoadingButton
                 variant="secondary"
                 size="sm"
@@ -644,29 +509,6 @@ export const AdminDashboardPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={handleExportBackup}
-                disabled={isExporting}
-                className="btn btn-outline btn-sm"
-                title="Export complete database backup JSON"
-              >
-                <Download size={15} />
-                <span>Export JSON</span>
-              </button>
-
-              <label className="btn btn-primary btn-sm admin-import-btn" title="Import community backup JSON">
-                <Upload size={15} />
-                <span>{isImporting ? 'Importing...' : 'Import Data'}</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".json"
-                  onChange={handleImportFile}
-                  style={{ display: 'none' }}
-                />
-              </label>
-
-              <button
-                type="button"
                 onClick={handlePurgeNonIndianUsers}
                 disabled={isPurgingNonIndian}
                 className="btn btn-outline btn-sm"
@@ -678,23 +520,6 @@ export const AdminDashboardPage: React.FC = () => {
                 title="Remove any users or profiles not complying with Indian telecom (+91) standards"
               >
                 <span>🇮🇳 {isPurgingNonIndian ? 'Purging...' : 'Purge Non-Indian Users'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleMasterHardReset}
-                disabled={isWiping}
-                className="btn btn-outline btn-sm admin-wipe-btn"
-                style={{
-                  borderColor: 'rgba(239, 68, 68, 0.75)',
-                  color: '#EF4444',
-                  background: 'rgba(239, 68, 68, 0.12)',
-                  fontWeight: 700,
-                }}
-                title="Wipe all data from Cloudinary, Firestore, and LocalStorage in one go"
-              >
-                <Trash2 size={15} />
-                <span>{isWiping ? 'Hard Resetting...' : '🚨 Master Hard Reset (All Data)'}</span>
               </button>
             </div>
           </div>
@@ -732,8 +557,11 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             <div
-              className={`admin-metric-card ${activeTab === 'alerts' ? 'active' : ''}`}
-              onClick={() => setActiveTab('alerts')}
+              className={`admin-metric-card ${activeTab === 'alerts' && alertStatusFilter === 'LOST' ? 'active' : ''}`}
+              onClick={() => {
+                setAlertStatusFilter('LOST');
+                setActiveTab('alerts');
+              }}
               role="button"
               tabIndex={0}
             >
@@ -747,8 +575,11 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             <div
-              className={`admin-metric-card ${activeTab === 'alerts' ? 'active' : ''}`}
-              onClick={() => setActiveTab('alerts')}
+              className={`admin-metric-card ${activeTab === 'alerts' && alertStatusFilter === 'SAFE' ? 'active' : ''}`}
+              onClick={() => {
+                setAlertStatusFilter('SAFE');
+                setActiveTab('alerts');
+              }}
               role="button"
               tabIndex={0}
             >
@@ -1030,7 +861,22 @@ export const AdminDashboardPage: React.FC = () => {
                             <div className="user-identity-cell">
                               <div className="admin-avatar-circle">
                                 {profile?.photo ? (
-                                  <img src={profile.photo} alt={u.name} className="admin-avatar-img" />
+                                  <img
+                                    src={profile.photo}
+                                    alt={u.name}
+                                    className="admin-avatar-img"
+                                    onError={(e) => {
+                                      const img = e.currentTarget;
+                                      const parent = img.parentElement;
+                                      img.style.display = 'none';
+                                      if (parent && !parent.querySelector('.admin-avatar-fallback')) {
+                                        const span = document.createElement('span');
+                                        span.className = 'admin-avatar-fallback';
+                                        span.textContent = u.name?.charAt(0).toUpperCase() || 'U';
+                                        parent.appendChild(span);
+                                      }
+                                    }}
+                                  />
                                 ) : (
                                   <span>{u.name?.charAt(0).toUpperCase() || 'U'}</span>
                                 )}
@@ -1330,9 +1176,25 @@ export const AdminDashboardPage: React.FC = () => {
                   Real-time missing pet emergency broadcast directory with instant WhatsApp SOS links and owner direct hotlines.
                 </p>
               </div>
-              <span className="results-count-badge red-badge">
-                {missingReportsCount} Actively Missing • {safeReportsCount} Safe at Home
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {(['ALL', 'LOST', 'SAFE'] as const).map((statusKey) => (
+                  <button
+                    key={statusKey}
+                    type="button"
+                    onClick={() => setAlertStatusFilter(statusKey)}
+                    className={`btn btn-sm ${alertStatusFilter === statusKey ? 'btn-primary' : 'btn-outline'}`}
+                  >
+                    {statusKey === 'ALL'
+                      ? `All (${reports.length})`
+                      : statusKey === 'LOST'
+                        ? `Missing Pets (${missingReportsCount})`
+                        : `Safe Pets (${safeReportsCount})`}
+                  </button>
+                ))}
+                <span className="results-count-badge red-badge">
+                  Newest first
+                </span>
+              </div>
             </div>
 
             {filteredReports.length === 0 ? (
@@ -1566,7 +1428,7 @@ export const AdminDashboardPage: React.FC = () => {
                         </td>
                         <td>
                           {s.photo ? (
-                            <img src={s.photo} alt="Sighting" className="admin-sighting-thumb" />
+                            <img src={s.photo} alt="Sighting" className="admin-sighting-thumb" onError={handleDogImageError} />
                           ) : (
                             <span className="text-xs text-gray-400">No photo</span>
                           )}
@@ -1949,69 +1811,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </LoadingButton>
               </div>
 
-              {/* Card 2: JSON Backup & Restore */}
-              <div className="backup-panel-card card">
-                <div className="panel-card-header">
-                  <Download size={24} className="text-terracotta" />
-                  <h3 className="panel-card-title">JSON Data Backup & Restore</h3>
-                </div>
-                <p className="panel-card-text">
-                  Download a complete portable snapshot of the entire registry (members, pet profiles, missing reports, and sightings) or upload a backup file from a friend's device.
-                </p>
-
-                <div className="backup-actions-stack">
-                  <button
-                    type="button"
-                    onClick={handleExportBackup}
-                    disabled={isExporting}
-                    className="btn btn-outline btn-block"
-                  >
-                    <Download size={16} />
-                    <span>Download Full Backup JSON</span>
-                  </button>
-
-                  <label className="btn btn-secondary btn-block admin-import-label">
-                    <Upload size={16} />
-                    <span>{isImporting ? 'Importing File...' : 'Upload & Merge Backup JSON'}</span>
-                    <input
-                      type="file"
-                      accept=".json"
-                      onChange={handleImportFile}
-                      style={{ display: 'none' }}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Card 3: Master Hard Reset */}
-              <div className="backup-panel-card card" style={{ borderColor: 'rgba(239, 68, 68, 0.4)', background: 'rgba(239, 68, 68, 0.03)' }}>
-                <div className="panel-card-header">
-                  <Trash2 size={24} className="text-red-600" />
-                  <h3 className="panel-card-title text-red-600">🚨 Master Hard Reset (All Data)</h3>
-                </div>
-                <p className="panel-card-text">
-                  Permanently deletes all records simultaneously across <strong>Cloudinary</strong> (all images), <strong>Firestore</strong> (all cloud collections), and <strong>LocalStorage</strong> (all cached tables) in one single action.
-                </p>
-                <div className="backup-actions-stack">
-                  <button
-                    type="button"
-                    onClick={handleMasterHardReset}
-                    disabled={isWiping}
-                    className="btn btn-outline btn-block"
-                    style={{
-                      borderColor: '#EF4444',
-                      color: '#EF4444',
-                      background: 'rgba(239, 68, 68, 0.1)',
-                      fontWeight: 700,
-                    }}
-                  >
-                    <Trash2 size={16} />
-                    <span>{isWiping ? 'Wiping All Data Everywhere...' : 'Wipe All Data (Cloudinary + Firestore + Local)'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Card 4: Indian Policy Compliance & Purge */}
+              {/* Card 2: Indian Policy Compliance & Purge */}
               <div className="backup-panel-card card" style={{ borderColor: 'rgba(245, 158, 11, 0.4)', background: 'rgba(245, 158, 11, 0.03)' }}>
                 <div className="panel-card-header">
                   <Shield size={24} className="text-amber-600" />

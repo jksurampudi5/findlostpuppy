@@ -66,8 +66,8 @@ export const EmailAuthPage = () => {
         if (needsConsent) {
           navigate('/consent', { replace: true });
         } else if (
-          storageService.hasCompletedOwnerProfile(currentUser?.id || '', currentUser?.email) &&
-          storageService.hasCompletedLocation(currentUser?.id || '', currentUser?.email)
+          storageService.hasCompletedOwnerProfile(currentUser?.id || '', currentUser?.email, authService.isReviewer()) &&
+          storageService.hasCompletedLocation(currentUser?.id || '', currentUser?.email, authService.isReviewer())
         ) {
           setActiveOnboardingTab('dashboard');
           navigate('/homepage', { replace: true });
@@ -132,9 +132,7 @@ export const EmailAuthPage = () => {
             </div>
 
             <p className="auth-card-instruction">
-              Sign in with Google to continue. FindLostPuppy operates strictly under India's Digital
-              Personal Data Protection Act, 2023 (DPDPA). A valid 10-digit Indian (+91) mobile number
-              is required to coordinate pet recovery.
+              Exclusively for pet parents &amp; rescuers in India. Sign in with Google to continue.
             </p>
           </div>
 

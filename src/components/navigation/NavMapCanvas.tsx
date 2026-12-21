@@ -16,33 +16,134 @@ import type {
 } from '../../types/navigation';
 import { decimateTrack } from '../../utils/gpxParser';
 
-// 100% free, zero-API-key OpenFreeMap vector basemaps (in-app roads, labels, 3D buildings).
-export type MapStyleId = 'liberty' | 'bright' | 'positron' | 'dark';
+// 100% free, zero-API-key OpenFreeMap vector basemaps + Esri World Imagery Satellite Hybrid.
+export type MapStyleId = 'satellite' | 'liberty' | 'bright' | 'positron' | 'dark';
+
+const SATELLITE_HYBRID_STYLE: maplibregl.StyleSpecification = {
+  version: 8,
+  name: 'Satellite Hybrid',
+  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources: {
+    'esri-satellite': {
+      type: 'raster',
+      tiles: [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      ],
+      tileSize: 256,
+      maxzoom: 17,
+      attribution: 'Imagery © Esri, Maxar, Earthstar Geographics',
+    },
+    openmaptiles: {
+      type: 'vector',
+      url: 'https://tiles.openfreemap.org/planet',
+    },
+  },
+  layers: [
+    {
+      id: 'satellite-base',
+      type: 'raster',
+      source: 'esri-satellite',
+      minzoom: 0,
+      maxzoom: 22,
+    },
+    {
+      id: 'sat-roads-casing',
+      type: 'line',
+      source: 'openmaptiles',
+      'source-layer': 'transportation',
+      minzoom: 11,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': 'rgba(13, 14, 16, 0.72)',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2, 15, 5, 18, 10],
+      },
+    },
+    {
+      id: 'sat-roads-line',
+      type: 'line',
+      source: 'openmaptiles',
+      'source-layer': 'transportation',
+      minzoom: 11,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': [
+          'match',
+          ['get', 'class'],
+          ['motorway', 'trunk', 'primary'],
+          'rgba(255, 179, 71, 0.85)',
+          ['secondary', 'tertiary'],
+          'rgba(255, 255, 255, 0.75)',
+          'rgba(226, 232, 240, 0.55)',
+        ],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2.8, 18, 6],
+      },
+    },
+    {
+      id: 'sat-road-labels',
+      type: 'symbol',
+      source: 'openmaptiles',
+      'source-layer': 'transportation_name',
+      minzoom: 13,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': 11,
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': 'rgba(10, 12, 16, 0.9)',
+        'text-halo-width': 1.8,
+      },
+    },
+    {
+      id: 'sat-water-labels',
+      type: 'symbol',
+      source: 'openmaptiles',
+      'source-layer': 'water_name',
+      minzoom: 11,
+      layout: {
+        'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+        'text-font': ['Noto Sans Italic'],
+        'text-size': 11.5,
+      },
+      paint: {
+        'text-color': '#93c5fd',
+        'text-halo-color': 'rgba(10, 12, 16, 0.9)',
+        'text-halo-width': 1.6,
+      },
+    },
+    {
+      id: 'sat-place-labels',
+      type: 'symbol',
+      source: 'openmaptiles',
+      'source-layer': 'place',
+      minzoom: 8,
+      layout: {
+        'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 8, 11, 13, 14, 16, 16],
+      },
+      paint: {
+        'text-color': '#ffffff',
+        'text-halo-color': 'rgba(10, 12, 16, 0.92)',
+        'text-halo-width': 2,
+      },
+    },
+  ],
+};
 
 const MAP_STYLES: ReadonlyArray<{
   id: MapStyleId;
   label: string;
-  url: string;
+  style: string | maplibregl.StyleSpecification;
   isDark: boolean;
 }> = [
-  { id: 'liberty', label: 'Liberty 3D', url: 'https://tiles.openfreemap.org/styles/liberty', isDark: false },
-  { id: 'bright', label: 'Bright', url: 'https://tiles.openfreemap.org/styles/bright', isDark: false },
-  { id: 'positron', label: 'Positron', url: 'https://tiles.openfreemap.org/styles/positron', isDark: false },
-  { id: 'dark', label: 'Dark', url: 'https://tiles.openfreemap.org/styles/dark', isDark: true },
+  { id: 'satellite', label: 'Satellite', style: SATELLITE_HYBRID_STYLE, isDark: true },
 ];
 
-const MAP_STYLE_STORAGE_KEY = 'flp_travel_map_style';
-
 function getInitialMapStyleId(): MapStyleId {
-  try {
-    const saved = localStorage.getItem(MAP_STYLE_STORAGE_KEY);
-    if (saved && MAP_STYLES.some((s) => s.id === saved)) {
-      return saved as MapStyleId;
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  return 'liberty';
+  return 'satellite';
 }
 
 function ensure3dBuildingsLayer(map: maplibregl.Map, isDark = false): void {
@@ -192,10 +293,20 @@ export interface NavMapCanvasProps {
   followTarget: 'base' | 'both' | 'owner' | 'dog' | 'free';
   zoom: number;
   recenterSignal: number;
+  movementHeadingDeg?: number | null;
+  compassHeadingDeg?: number | null;
+  isTracking?: boolean;
+  tripperDashMode?: boolean;
   onUserPan: () => void;
   onZoomChange: (zoom: number) => void;
   onBearingChange: (bearingDeg: number) => void;
   onTileStatusChange: (offlineTilesWarning: boolean) => void;
+}
+
+/** Smoothly rotates from current bearing toward target along the shortest arc. */
+function shortestBearingTarget(currentDeg: number, targetDeg: number): number {
+  const delta = ((((targetDeg - currentDeg) % 360) + 540) % 360) - 180;
+  return currentDeg + delta;
 }
 
 export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
@@ -215,6 +326,10 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
   followTarget,
   zoom,
   recenterSignal,
+  movementHeadingDeg = null,
+  compassHeadingDeg = null,
+  isTracking = false,
+  tripperDashMode = false,
   onUserPan,
   onZoomChange,
   onBearingChange,
@@ -230,7 +345,7 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
   const styleReadyRef = useRef<boolean>(false);
   const fallbackAppliedRef = useRef<boolean>(false);
   const programmaticMoveRef = useRef<boolean>(false);
-  const [activeStyleId, setActiveStyleId] = useState<MapStyleId>(getInitialMapStyleId);
+  const [activeStyleId] = useState<MapStyleId>(getInitialMapStyleId);
   const activeStyleRef = useRef<MapStyleId>(activeStyleId);
   const latestDataRef = useRef({
     ownerFix,
@@ -635,7 +750,7 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
       const styleToUse =
         typeof navigator !== 'undefined' && !navigator.onLine
           ? OFFLINE_OBSIDIAN_STYLE
-          : initialStyle.url;
+          : initialStyle.style;
 
       map = new maplibregl.Map({
         container,
@@ -782,7 +897,12 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
     const ownerMarker = ownerMarkerRef.current;
     if (ownerMarker && ownerFix) {
       ownerMarker.setLngLat([ownerFix.lon, ownerFix.lat]);
-      ownerMarker.setRotation(ownerFix.bearingDeg || 0);
+      const puckHeading =
+        movementHeadingDeg ??
+        (ownerFix.bearingDeg && ownerFix.bearingDeg > 0 ? ownerFix.bearingDeg : null) ??
+        compassHeadingDeg ??
+        0;
+      ownerMarker.setRotation(puckHeading);
       ownerMarker.getElement().style.display = 'block';
     } else if (ownerMarker) {
       ownerMarker.getElement().style.display = 'none';
@@ -827,24 +947,29 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
   const destLat = selectedPlace?.lat ?? dogTelemetry?.lat;
   const destLon = selectedPlace?.lon ?? dogTelemetry?.lon;
 
-  // Follow camera & view mode (north / heading / behind)
+  // Follow camera & view mode (north / heading / behind bike-chase camera)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || followTarget === 'free') return;
 
-    const targetBearing =
-      viewMode === 'north'
-        ? 0
-        : ownerBearing ?? dogTelemetry?.bearingDeg ?? 0;
-    const targetPitch = viewMode === 'behind' || selectedPlace ? 55 : 45;
+    const currentBearing = map.getBearing();
+    const targetBearing = shortestBearingTarget(currentBearing, 0);
+
+    const targetPitch = tripperDashMode ? 55 : isTracking ? 45 : selectedPlace ? 45 : 35;
+    const chasePadding = tripperDashMode
+      ? { top: 100, bottom: 230, left: 0, right: 0 }
+      : { top: 0, bottom: 0, left: 0, right: 0 };
+    const neutralPadding = { top: 0, bottom: 0, left: 0, right: 0 };
+    const animDuration = tripperDashMode && isTracking ? 780 : isTracking ? 650 : 450;
 
     programmaticMoveRef.current = true;
 
     if (followTarget === 'base' && baseLat != null && baseLon != null) {
       map.easeTo({
         center: [baseLon, baseLat],
-        bearing: viewMode === 'north' ? 0 : targetBearing,
+        bearing: targetBearing,
         pitch: targetPitch,
+        padding: neutralPadding,
         duration: 450,
       });
     } else if (
@@ -868,28 +993,32 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
           center: [ownerLon, ownerLat],
           bearing: targetBearing,
           pitch: targetPitch,
-          padding:
-            viewMode === 'behind'
-              ? { top: 80, bottom: 220, left: 0, right: 0 }
-              : { top: 0, bottom: 0, left: 0, right: 0 },
-          duration: 450,
+          zoom: tripperDashMode ? Math.max(map.getZoom(), 16.5) : map.getZoom(),
+          padding: tripperDashMode ? chasePadding : neutralPadding,
+          easing: isTracking ? (t) => t : (t) => t * (2 - t),
+          duration: animDuration,
         });
       }
     } else if (followTarget === 'owner' && ownerLat != null && ownerLon != null) {
+      const targetZoom =
+        tripperDashMode
+          ? Math.max(map.getZoom(), 17.2)
+          : isTracking || selectedPlace
+            ? Math.max(map.getZoom(), 16.8)
+            : map.getZoom();
       map.easeTo({
         center: [ownerLon, ownerLat],
         bearing: targetBearing,
         pitch: targetPitch,
-        padding:
-          viewMode === 'behind'
-            ? { top: 80, bottom: 220, left: 0, right: 0 }
-            : { top: 0, bottom: 0, left: 0, right: 0 },
-        duration: 450,
+        zoom: targetZoom,
+        padding: tripperDashMode ? chasePadding : neutralPadding,
+        easing: isTracking ? (t) => t : (t) => t * (2 - t),
+        duration: animDuration,
       });
     } else if (destLat != null && destLon != null) {
       map.easeTo({
         center: [destLon, destLat],
-        bearing: viewMode === 'north' ? 0 : dogTelemetry?.bearingDeg ?? 0,
+        bearing: viewMode === 'north' ? 0 : shortestBearingTarget(currentBearing, dogTelemetry?.bearingDeg ?? 0),
         pitch: targetPitch,
         duration: 450,
       });
@@ -898,13 +1027,14 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
         center: [baseLon, baseLat],
         bearing: 0,
         pitch: 0,
+        padding: neutralPadding,
         duration: 450,
       });
     }
 
     const timer = window.setTimeout(() => {
       programmaticMoveRef.current = false;
-    }, 520);
+    }, animDuration + 80);
     return () => window.clearTimeout(timer);
   }, [
     followTarget,
@@ -913,30 +1043,17 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
     ownerLat,
     ownerLon,
     ownerBearing,
+    movementHeadingDeg,
+    compassHeadingDeg,
+    isTracking,
+    tripperDashMode,
+    selectedPlace,
     baseLat,
     baseLon,
     destLat,
     destLon,
     dogTelemetry?.bearingDeg,
   ]);
-
-  const handleSelectStyle = useCallback((styleId: MapStyleId) => {
-    const next = MAP_STYLES.find((s) => s.id === styleId);
-    if (!next || activeStyleRef.current === styleId) return;
-    activeStyleRef.current = styleId;
-    setActiveStyleId(styleId);
-    try {
-      localStorage.setItem(MAP_STYLE_STORAGE_KEY, styleId);
-    } catch {
-      // Ignore storage errors
-    }
-    const map = mapRef.current;
-    if (map) {
-      styleReadyRef.current = false;
-      fallbackAppliedRef.current = false;
-      map.setStyle(next.url);
-    }
-  }, []);
 
   if (webglError) {
     return (
@@ -958,57 +1075,6 @@ export const NavMapCanvas: React.FC<NavMapCanvasProps> = ({
         role="region"
         aria-label={`Live travel tracker map centered near ${baseLabel}`}
       />
-      <div
-        role="group"
-        aria-label="Map style selector"
-        style={{
-          position: 'absolute',
-          top: 14,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 25,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 2,
-          padding: 3,
-          borderRadius: 999,
-          background: 'rgba(11, 12, 14, 0.84)',
-          border: '1px solid rgba(255, 255, 255, 0.14)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
-          pointerEvents: 'auto',
-          maxWidth: 'calc(100vw - 140px)',
-          overflowX: 'auto',
-        }}
-      >
-        {MAP_STYLES.map((style) => {
-          const isActive = activeStyleId === style.id;
-          return (
-            <button
-              key={style.id}
-              type="button"
-              onClick={() => handleSelectStyle(style.id)}
-              aria-pressed={isActive}
-              style={{
-                border: 'none',
-                borderRadius: 999,
-                padding: '5px 10px',
-                fontSize: 11,
-                fontWeight: isActive ? 700 : 500,
-                letterSpacing: '0.02em',
-                whiteSpace: 'nowrap',
-                cursor: 'pointer',
-                background: isActive ? '#FF7900' : 'transparent',
-                color: isActive ? '#0B0C0E' : 'rgba(255, 255, 255, 0.82)',
-                transition: 'background 0.15s ease, color 0.15s ease',
-              }}
-            >
-              {style.label}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 };

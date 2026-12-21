@@ -23,9 +23,25 @@ const OBSOLETE_SESSION_KEY = 'findlostpuppy_session_v1';
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-function checkIndianCompliance(fbUser: FirebaseAuthUser): { compliant: boolean; reason?: string } {
+export async function resolveReviewerClaim(fbUser: FirebaseAuthUser): Promise<boolean> {
+  try {
+    const tokenResult = await fbUser.getIdTokenResult();
+    return Boolean(
+      tokenResult?.claims?.reviewer === true ||
+      tokenResult?.claims?.role === 'reviewer'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function checkIndianCompliance(
+  fbUser: FirebaseAuthUser,
+  isReviewer = false
+): { compliant: boolean; reason?: string } {
   const email = (fbUser.email || '').toLowerCase().trim();
   if (email === 'jksurampudi5@gmail.com') return { compliant: true };
+  if (isReviewer) return { compliant: true };
 
   // Check blacklists (deleted or blocked users)
   if (typeof localStorage !== 'undefined') {
@@ -94,7 +110,7 @@ function checkIndianCompliance(fbUser: FirebaseAuthUser): { compliant: boolean; 
             latitude: match.latitude,
             longitude: match.longitude,
           });
-          if (evalResult.isNonIndian) {
+          if (evalResult.isNonIndian && evalResult.category !== 'unverified') {
             return {
               compliant: false,
               reason: `Non-Indian jurisdiction detected (${evalResult.reason}). FindLostPuppy is exclusively for residents in India.`,
@@ -129,7 +145,11 @@ export function isEmailAdmin(email?: string): boolean {
   return ADMIN_EMAILS.includes(email.trim().toLowerCase());
 }
 
-export function mapFirebaseUser(fbUser: FirebaseAuthUser, fallbackProfile?: Partial<User>): User {
+export function mapFirebaseUser(
+  fbUser: FirebaseAuthUser,
+  fallbackProfile?: Partial<User>,
+  options?: { isReviewer?: boolean }
+): User {
   const email = (fbUser.email || fallbackProfile?.email || '').toLowerCase().trim();
   const derivedName =
     fbUser.displayName ||
@@ -145,6 +165,9 @@ export function mapFirebaseUser(fbUser: FirebaseAuthUser, fallbackProfile?: Part
   const isCloudinaryAvatar = candidateAvatar.includes('cloudinary.com') || candidateAvatar.includes('res.cloudinary.com');
   const verifiedAvatar = isCloudinaryAvatar ? candidateAvatar : undefined;
 
+  const isAdmin = isEmailAdmin(email);
+  const isReviewer = Boolean(options?.isReviewer && !isAdmin);
+
   return {
     id: fbUser.uid,
     email,
@@ -152,7 +175,8 @@ export function mapFirebaseUser(fbUser: FirebaseAuthUser, fallbackProfile?: Part
     phone: fbUser.phoneNumber || fallbackProfile?.phone,
     phoneVerified: Boolean(fbUser.phoneNumber || fallbackProfile?.phoneVerified),
     avatar: verifiedAvatar,
-    isAdmin: isEmailAdmin(email),
+    isAdmin,
+    isReviewer,
     createdAt: fbUser.metadata.creationTime || new Date().toISOString(),
     lastLoginAt: fbUser.metadata.lastSignInTime || new Date().toISOString(),
   };
@@ -160,19 +184,28 @@ export function mapFirebaseUser(fbUser: FirebaseAuthUser, fallbackProfile?: Part
 
 class AuthService {
   private currentUser: User | null = null;
+  private verifiedReviewerUid: string | null = null;
 
   constructor() {
     this.cleanObsoleteSessionStorage();
     if (typeof localStorage !== 'undefined') {
       try {
         const saved = localStorage.getItem('findlostpuppy_active_user');
-        if (saved) this.currentUser = JSON.parse(saved);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // Never trust localStorage to grant reviewer privileges; require live Firebase custom claim.
+          this.currentUser = parsed ? { ...parsed, isReviewer: false } : null;
+        }
       } catch { }
     }
   }
 
-  mapFirebaseUser(fbUser: FirebaseAuthUser, fallbackProfile?: Partial<User>): User {
-    return mapFirebaseUser(fbUser, fallbackProfile);
+  mapFirebaseUser(
+    fbUser: FirebaseAuthUser,
+    fallbackProfile?: Partial<User>,
+    options?: { isReviewer?: boolean }
+  ): User {
+    return mapFirebaseUser(fbUser, fallbackProfile, options);
   }
 
   private cleanObsoleteSessionStorage() {
@@ -189,7 +222,10 @@ class AuthService {
     if (!this.currentUser && typeof localStorage !== 'undefined') {
       try {
         const saved = localStorage.getItem('findlostpuppy_active_user');
-        if (saved) this.currentUser = JSON.parse(saved);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          this.currentUser = parsed ? { ...parsed, isReviewer: false } : null;
+        }
       } catch { }
     }
     return this.currentUser;
@@ -199,8 +235,13 @@ class AuthService {
     this.currentUser = user;
     if (typeof localStorage !== 'undefined') {
       try {
-        if (user) localStorage.setItem('findlostpuppy_active_user', JSON.stringify(user));
-        else localStorage.removeItem('findlostpuppy_active_user');
+        if (user) {
+          // Strip isReviewer from persisted localStorage so client storage cannot grant reviewer bypass.
+          const { isReviewer: _omitReviewer, ...persistable } = user;
+          localStorage.setItem('findlostpuppy_active_user', JSON.stringify(persistable));
+        } else {
+          localStorage.removeItem('findlostpuppy_active_user');
+        }
       } catch { }
     }
     if (typeof window !== 'undefined') {
@@ -212,30 +253,44 @@ class AuthService {
     return !!(this.currentUser?.isAdmin || isEmailAdmin(this.currentUser?.email));
   }
 
+  isReviewer(): boolean {
+    return Boolean(
+      this.currentUser &&
+      this.verifiedReviewerUid === this.currentUser.id &&
+      !this.isAdmin()
+    );
+  }
+
   isAuthenticated(): boolean {
     return !!this.currentUser;
   }
 
   onAuthStateChanged(callback: (user: User | null) => void): Unsubscribe | null {
     if (!auth || !isFirebaseConfigured()) return null;
-    return onAuthStateChanged(auth, (fbUser) => {
+    return onAuthStateChanged(auth, async (fbUser) => {
       if (fbUser) {
-        const compliance = checkIndianCompliance(fbUser);
+        const isReviewer = await resolveReviewerClaim(fbUser);
+        const isAdmin = isEmailAdmin(fbUser.email || undefined);
+        this.verifiedReviewerUid = isReviewer && !isAdmin ? fbUser.uid : null;
+
+        const compliance = checkIndianCompliance(fbUser, isReviewer && !isAdmin);
         if (!compliance.compliant) {
           console.warn('[AuthService] Non-Indian user detected on auth state:', compliance.reason);
+          this.verifiedReviewerUid = null;
           if (auth) signOut(auth).catch(() => {});
           this.setCurrentUser(null);
           callback(null);
           return;
         }
 
-        const mapped = mapFirebaseUser(fbUser);
+        const mapped = mapFirebaseUser(fbUser, undefined, { isReviewer: isReviewer && !isAdmin });
         this.setCurrentUser(mapped);
         callback(mapped);
         firebaseSyncService.syncUserProfile(mapped).catch((e) =>
           console.warn('[Firebase Sync User Notice]:', e)
         );
       } else {
+        this.verifiedReviewerUid = null;
         const cached = this.getCurrentUser();
         callback(cached);
       }
@@ -268,18 +323,22 @@ class AuthService {
           return { success: false, error: 'Google Sign-In did not return an ID token.' };
         }
         const result = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
-        if (result.user?.email && !result.user.email.toLowerCase().endsWith('@gmail.com')) {
+        const isReviewer = await resolveReviewerClaim(result.user);
+        const isAdmin = isEmailAdmin(result.user?.email || undefined);
+        if (!isReviewer && result.user?.email && !result.user.email.toLowerCase().endsWith('@gmail.com')) {
           await auth.signOut();
           return { success: false, error: 'Only @gmail.com accounts are allowed for security purposes.' };
         }
 
-        const compliance = checkIndianCompliance(result.user);
+        const compliance = checkIndianCompliance(result.user, isReviewer && !isAdmin);
         if (!compliance.compliant) {
+          this.verifiedReviewerUid = null;
           await auth.signOut();
           return { success: false, error: compliance.reason || 'Account not compliant with Indian territorial policy (DPDPA 2023).' };
         }
 
-        const mapped = mapFirebaseUser(result.user);
+        this.verifiedReviewerUid = isReviewer && !isAdmin ? result.user.uid : null;
+        const mapped = mapFirebaseUser(result.user, undefined, { isReviewer: isReviewer && !isAdmin });
         this.setCurrentUser(mapped);
         await firebaseSyncService.syncUserProfile(mapped).catch(() => { });
         activityAuditService.logActivity('AUTH_LOGIN', `User signed in: ${mapped.name}`, `Email: ${mapped.email}`, { userId: mapped.id });
@@ -287,18 +346,22 @@ class AuthService {
       }
 
       const result = await signInWithPopup(auth, googleProvider);
-      if (result.user?.email && !result.user.email.toLowerCase().endsWith('@gmail.com')) {
+      const isReviewer = await resolveReviewerClaim(result.user);
+      const isAdmin = isEmailAdmin(result.user?.email || undefined);
+      if (!isReviewer && result.user?.email && !result.user.email.toLowerCase().endsWith('@gmail.com')) {
         await auth.signOut();
         return { success: false, error: 'Only @gmail.com accounts are allowed for security purposes.' };
       }
 
-      const compliance = checkIndianCompliance(result.user);
+      const compliance = checkIndianCompliance(result.user, isReviewer && !isAdmin);
       if (!compliance.compliant) {
+        this.verifiedReviewerUid = null;
         await auth.signOut();
         return { success: false, error: compliance.reason || 'Account not compliant with Indian territorial policy (DPDPA 2023).' };
       }
 
-      const mapped = mapFirebaseUser(result.user);
+      this.verifiedReviewerUid = isReviewer && !isAdmin ? result.user.uid : null;
+      const mapped = mapFirebaseUser(result.user, undefined, { isReviewer: isReviewer && !isAdmin });
       this.setCurrentUser(mapped);
       await firebaseSyncService.syncUserProfile(mapped).catch(() => { });
       activityAuditService.logActivity('AUTH_LOGIN', `User signed in: ${mapped.name}`, `Email: ${mapped.email}`, { userId: mapped.id });
@@ -354,6 +417,7 @@ class AuthService {
     if (this.currentUser) {
       activityAuditService.logActivity('AUTH_LOGOUT', `User signed out: ${this.currentUser.name}`, `Email: ${this.currentUser.email}`);
     }
+    this.verifiedReviewerUid = null;
     this.setCurrentUser(null);
     this.cleanObsoleteSessionStorage();
   }

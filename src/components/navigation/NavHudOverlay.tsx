@@ -1,9 +1,12 @@
 import React from 'react';
 import {
   ArrowLeft,
+  ArrowUp,
   ChevronDown,
   ChevronUp,
   Compass,
+  CornerUpLeft,
+  CornerUpRight,
   Crosshair,
   Footprints,
   MapPin,
@@ -13,6 +16,7 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  RotateCcw,
   Route,
   Square,
   WifiOff,
@@ -31,6 +35,8 @@ import {
   formatCardinalDirection,
   formatDistance,
   formatEta,
+  haversineMeters,
+  initialBearingDeg,
   pickScaleBarStep,
 } from '../../utils/geoNavigation';
 
@@ -63,6 +69,7 @@ interface NavHudOverlayProps {
   activeRoute: RouteSummary | null;
   directToDestM: number | null;
   viewMode: NavViewMode;
+  tripperDashMode: boolean;
   followTarget: 'base' | 'both' | 'owner' | 'dog' | 'free';
   zoom: number;
   mapBearingDeg: number;
@@ -80,15 +87,12 @@ interface NavHudOverlayProps {
   onRefreshNearby: () => void;
   onSelectQuadrant: (q: CardinalQuadrant | 'ALL') => void;
   onNavigateToPlace: (place: NearbyPlace) => void;
+  onStartNavigationRide: () => void;
+  onToggleTripperDash: () => void;
+  onResetTracker: () => void;
   onExitNavigation: () => void;
   onDismissSummary: () => void;
 }
-
-const VIEW_MODE_LABELS: Record<NavViewMode, string> = {
-  north: 'North Up',
-  heading: 'Heading Up',
-  behind: 'Behind View',
-};
 
 const QUADRANT_TABS: Array<CardinalQuadrant | 'ALL'> = [
   'ALL',
@@ -105,6 +109,96 @@ function formatDuration(totalSec: number): string {
   const rem = s % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
   return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(rem)}` : `${pad(mins)}:${pad(rem)}`;
+}
+
+type TurnKind = 'straight' | 'slight-left' | 'left' | 'slight-right' | 'right' | 'uturn' | 'arrive';
+
+interface NextTurnInfo {
+  kind: TurnKind;
+  label: string;
+  distanceM: number;
+  angleDeg: number;
+}
+
+/**
+ * Lightweight MotoNav-style turn cue derived from the existing OSRM polyline.
+ * Avoids any extra API calls or external BLE/hardware code.
+ */
+function computeNextTurnCue(
+  route: RouteSummary | null,
+  rider: { lat: number; lon: number } | null
+): NextTurnInfo | null {
+  const coords = route?.coordinates;
+  if (!coords || coords.length < 2) return null;
+
+  // Find nearest vertex to the rider (or start at index 0)
+  let closestIdx = 0;
+  if (rider) {
+    let bestD = Infinity;
+    for (let i = 0; i < coords.length; i++) {
+      const [lon, lat] = coords[i];
+      const d = haversineMeters(rider.lat, rider.lon, lat, lon);
+      if (d < bestD) {
+        bestD = d;
+        closestIdx = i;
+      }
+    }
+  }
+
+  const end = coords[coords.length - 1];
+  const distToEnd = rider
+    ? haversineMeters(rider.lat, rider.lon, end[1], end[0])
+    : route.distanceM;
+  if (distToEnd <= 50 || closestIdx >= coords.length - 2) {
+    return { kind: 'arrive', label: 'Arrive', distanceM: Math.max(0, distToEnd), angleDeg: 0 };
+  }
+
+  // Walk forward looking for the first noticeable turn (>= 28°)
+  let walkedM = 0;
+  let prevBearing = initialBearingDeg(
+    coords[closestIdx][1],
+    coords[closestIdx][0],
+    coords[closestIdx + 1][1],
+    coords[closestIdx + 1][0]
+  );
+
+  for (let i = closestIdx + 1; i < coords.length - 1; i++) {
+    const segLen = haversineMeters(
+      coords[i - 1][1],
+      coords[i - 1][0],
+      coords[i][1],
+      coords[i][0]
+    );
+    walkedM += segLen;
+
+    const nextBearing = initialBearingDeg(
+      coords[i][1],
+      coords[i][0],
+      coords[i + 1][1],
+      coords[i + 1][0]
+    );
+    const delta = ((((nextBearing - prevBearing) % 360) + 540) % 360) - 180;
+    const absDelta = Math.abs(delta);
+
+    if (absDelta >= 28) {
+      let kind: TurnKind;
+      let label: string;
+      if (absDelta >= 140) {
+        kind = 'uturn';
+        label = 'U-Turn';
+      } else if (delta > 0) {
+        kind = absDelta >= 60 ? 'right' : 'slight-right';
+        label = absDelta >= 60 ? 'Turn Right' : 'Bear Right';
+      } else {
+        kind = absDelta >= 60 ? 'left' : 'slight-left';
+        label = absDelta >= 60 ? 'Turn Left' : 'Bear Left';
+      }
+      return { kind, label, distanceM: walkedM, angleDeg: delta };
+    }
+    prevBearing = nextBearing;
+  }
+
+  return { kind: 'straight', label: 'Continue', distanceM: distToEnd, angleDeg: 0 };
 }
 
 export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
@@ -135,7 +229,8 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
   selectedPlace,
   activeRoute,
   directToDestM,
-  viewMode,
+  viewMode: _viewMode,
+  tripperDashMode,
   followTarget,
   zoom,
   mapBearingDeg,
@@ -145,7 +240,7 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
   onZoomIn,
   onZoomOut,
   onRecenter,
-  onCycleViewMode,
+  onCycleViewMode: _onCycleViewMode,
   onStartTracking,
   onStopTracking,
   onToggleSimMode,
@@ -153,18 +248,21 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
   onRefreshNearby,
   onSelectQuadrant,
   onNavigateToPlace,
+  onStartNavigationRide,
+  onToggleTripperDash,
+  onResetTracker,
   onExitNavigation,
   onDismissSummary,
 }) => {
   const [detailsOpen, setDetailsOpen] = React.useState<boolean>(true);
   const scaleStep = pickScaleBarStep(mapRefLat, zoom, 80);
 
-  // When actively navigating to a destination, collapse details automatically for full-screen map
+  // When actively navigating or entering Tripper Dash mode, collapse details for full-screen map
   React.useEffect(() => {
-    if (selectedPlace) {
+    if (selectedPlace || tripperDashMode) {
       setDetailsOpen(false);
     }
-  }, [selectedPlace?.id]);
+  }, [selectedPlace?.id, tripperDashMode]);
 
   const filteredPlaces =
     activeQuadrant === 'ALL'
@@ -180,6 +278,52 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
 
   const CARDINAL_ORDER: CardinalQuadrant[] = ['NORTH', 'SOUTH', 'EAST', 'WEST'];
   const formatMeters = (m: number) => `${Math.round(m)} m`;
+
+  const nextTurnCue = React.useMemo(
+    () =>
+      selectedPlace
+        ? computeNextTurnCue(
+            activeRoute,
+            ownerFix ? { lat: ownerFix.lat, lon: ownerFix.lon } : null
+          )
+        : null,
+    [selectedPlace, activeRoute, ownerFix?.lat, ownerFix?.lon]
+  );
+
+  const renderTurnIcon = (kind: TurnKind) => {
+    switch (kind) {
+      case 'left':
+        return <CornerUpLeft size={30} color="#FFFFFF" strokeWidth={2.6} aria-hidden="true" />;
+      case 'slight-left':
+        return (
+          <ArrowUp
+            size={30}
+            color="#FFFFFF"
+            strokeWidth={2.6}
+            style={{ transform: 'rotate(-35deg)' }}
+            aria-hidden="true"
+          />
+        );
+      case 'right':
+        return <CornerUpRight size={30} color="#FFFFFF" strokeWidth={2.6} aria-hidden="true" />;
+      case 'slight-right':
+        return (
+          <ArrowUp
+            size={30}
+            color="#FFFFFF"
+            strokeWidth={2.6}
+            style={{ transform: 'rotate(35deg)' }}
+            aria-hidden="true"
+          />
+        );
+      case 'uturn':
+        return <RotateCcw size={28} color="#FFFFFF" strokeWidth={2.6} aria-hidden="true" />;
+      case 'arrive':
+        return <MapPin size={28} color="#FF7900" strokeWidth={2.6} aria-hidden="true" />;
+      default:
+        return <ArrowUp size={30} color="#FFFFFF" strokeWidth={2.6} aria-hidden="true" />;
+    }
+  };
 
   const statusTone = isTracking
     ? ownerGpsMode === 'simulated'
@@ -301,6 +445,63 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
                 </span>
               </div>
             </div>
+            {!isTracking && (
+              <button
+                type="button"
+                className="flp-exit-nav-btn"
+                style={{
+                  background: '#FF7900',
+                  borderColor: '#FF7900',
+                  color: '#0D0E10',
+                  fontWeight: 700,
+                }}
+                onClick={() => {
+                  setDetailsOpen(false);
+                  onStartNavigationRide();
+                }}
+                aria-label="Start tracking and navigation"
+              >
+                <Play size={13} aria-hidden="true" />
+                <span>Start</span>
+              </button>
+            )}
+            {isTracking && (
+              <button
+                type="button"
+                className="flp-exit-nav-btn"
+                style={{
+                  background: '#E5484D',
+                  borderColor: '#E5484D',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                }}
+                onClick={onStopTracking}
+                aria-label="Stop tracking"
+              >
+                <Square size={12} aria-hidden="true" />
+                <span>Stop</span>
+              </button>
+            )}
+            {isTracking && (!tripperDashMode || followTarget !== 'owner') && (
+              <button
+                type="button"
+                className="flp-exit-nav-btn"
+                style={{
+                  background: '#FF7900',
+                  borderColor: '#FF7900',
+                  color: '#0D0E10',
+                  fontWeight: 700,
+                }}
+                onClick={() => {
+                  setDetailsOpen(false);
+                  onStartNavigationRide();
+                }}
+                aria-label="Follow navigation"
+              >
+                <Navigation size={13} aria-hidden="true" />
+                <span>Follow</span>
+              </button>
+            )}
             <button
               type="button"
               className="flp-exit-nav-btn"
@@ -313,6 +514,97 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
           </div>
         )}
       </div>
+
+      {/* TRIPPER DASH TURN-BY-TURN POD (Right side — GPU-composited zero-lag pulse) */}
+      {(selectedPlace || tripperDashMode) && (
+        <>
+          <style>{`
+            @keyframes flpTripperRing {
+              0% { transform: scale(1); opacity: 0.72; }
+              100% { transform: scale(1.24); opacity: 0; }
+            }
+            @keyframes flpTripperTurnUrgent {
+              0%, 100% { transform: scale(1); }
+              50% { transform: scale(1.05); }
+            }
+          `}</style>
+          <aside
+            aria-label="Turn-by-turn Tripper pod"
+            style={{
+              position: 'absolute',
+              top: selectedPlace ? '14px' : '74px',
+              right: '14px',
+              width: tripperDashMode ? '116px' : '106px',
+              height: tripperDashMode ? '116px' : '106px',
+              borderRadius: '999px',
+              background: 'radial-gradient(circle at 35% 28%, #22262e 0%, #0b0c0e 80%)',
+              border: `3.5px solid ${nextTurnCue && nextTurnCue.distanceM <= 30 ? '#FFB347' : '#FF7900'}`,
+              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.55)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '8px',
+              textAlign: 'center',
+              zIndex: 26,
+              pointerEvents: 'auto',
+              color: '#FFFFFF',
+              willChange: 'transform',
+              animation:
+                nextTurnCue && nextTurnCue.distanceM <= 30
+                  ? 'flpTripperTurnUrgent 1.1s ease-in-out infinite'
+                  : 'none',
+            }}
+          >
+            {((nextTurnCue && nextTurnCue.distanceM <= 30) || (tripperDashMode && isTracking)) && (
+              <span
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: '-4px',
+                  borderRadius: '999px',
+                  border: `2px solid ${nextTurnCue && nextTurnCue.distanceM <= 30 ? '#FFB347' : '#FF7900'}`,
+                  pointerEvents: 'none',
+                  willChange: 'transform, opacity',
+                  animation: `flpTripperRing ${nextTurnCue && nextTurnCue.distanceM <= 30 ? '1.1s' : '2.0s'} ease-out infinite`,
+                }}
+              />
+            )}
+            <div style={{ lineHeight: 1, marginBottom: '2px' }}>
+              {renderTurnIcon(nextTurnCue?.kind ?? 'straight')}
+            </div>
+            <div
+              style={{
+                fontSize: tripperDashMode ? '17px' : '15px',
+                fontWeight: 800,
+                letterSpacing: '-0.02em',
+                lineHeight: 1.05,
+              }}
+            >
+              {nextTurnCue ? formatDistance(nextTurnCue.distanceM) : 'Ready'}
+            </div>
+            <div
+              style={{
+                fontSize: '9.5px',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+                color: nextTurnCue && nextTurnCue.distanceM <= 30 ? '#FFB347' : '#FF7900',
+                marginTop: '2px',
+              }}
+            >
+              {nextTurnCue ? nextTurnCue.label : 'Tripper Dash'}
+            </div>
+            <div style={{ fontSize: '9px', color: 'rgba(255,255,255,0.72)', marginTop: '1px' }}>
+              {isTracking && ownerFix
+                ? `${Math.round(ownerFix.speedKmh)} km/h`
+                : tripperDashMode
+                  ? 'North Up'
+                  : 'Nav Ready'}
+            </div>
+          </aside>
+        </>
+      )}
 
       {/* NEARBY 5 KM PLACES DRAWER */}
       {nearbyPanelOpen && (
@@ -397,7 +689,10 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
                   <button
                     type="button"
                     className="flp-navigate-place-btn"
-                    onClick={() => onNavigateToPlace(place)}
+                    onClick={() => {
+                      setDetailsOpen(false);
+                      onNavigateToPlace(place);
+                    }}
                     aria-label={`Navigate to ${place.name}`}
                   >
                     <Navigation size={13} aria-hidden="true" />
@@ -438,12 +733,23 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
         </button>
         <button
           type="button"
-          className="flp-hud-pill-btn"
-          onClick={onCycleViewMode}
-          aria-label={`Change camera mode, currently ${VIEW_MODE_LABELS[viewMode]}`}
+          className={`flp-hud-pill-btn ${tripperDashMode ? 'is-orange-active' : ''}`}
+          onClick={onToggleTripperDash}
+          aria-pressed={tripperDashMode}
+          aria-label="Toggle Tripper Dash navigation mode"
         >
-          <Compass size={16} aria-hidden="true" />
-          <span>{VIEW_MODE_LABELS[viewMode]}</span>
+          <Navigation size={15} aria-hidden="true" />
+          <span>{tripperDashMode ? 'Tripper: ON' : 'Tripper Dash'}</span>
+        </button>
+        <button
+          type="button"
+          className="flp-hud-pill-btn"
+          onClick={onResetTracker}
+          aria-label="Reset travel tracker"
+          title="Reset tracking, route, and map back to base location"
+        >
+          <RotateCcw size={15} aria-hidden="true" />
+          <span>Reset</span>
         </button>
         <button
           type="button"
@@ -587,7 +893,11 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
                   type="button"
                   className={`flp-bottom-dir-btn ${isSelected ? 'is-selected' : ''}`}
                   disabled={!place}
-                  onClick={() => place && onNavigateToPlace(place)}
+                  onClick={() => {
+                    if (!place) return;
+                    setDetailsOpen(false);
+                    onNavigateToPlace(place);
+                  }}
                 >
                   <span className="flp-bottom-dir-label">{dir}</span>
                   <span className="flp-bottom-dir-name">
@@ -633,6 +943,16 @@ export const NavHudOverlay: React.FC<NavHudOverlayProps> = ({
               <span>
                 {ownerGpsMode === 'simulated' ? 'Dev Sim: ON' : 'Dev Test Mode'}
               </span>
+            </button>
+
+            <button
+              type="button"
+              className="flp-sim-btn"
+              onClick={onResetTracker}
+              aria-label="Reset travel tracker session"
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              <span>Reset</span>
             </button>
           </div>
         </div>
