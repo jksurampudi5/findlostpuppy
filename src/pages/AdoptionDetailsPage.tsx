@@ -1381,25 +1381,6 @@ export const AdoptionDetailsPage: React.FC = () => {
                                     ? `+91 ${validateIndianPhoneNumber(contactPhone).cleanDigits}`
                                     : (contactPhone ? `+91 ${contactPhone}` : 'Not provided')}
                                 </span>
-                                {contactPhone && validateIndianPhoneNumber(contactPhone).isValid ? (
-                                  <span
-                                    className="owner-view-verified-pill"
-                                    style={{
-                                      backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                                      color: '#16a34a',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                      padding: '3px 8px',
-                                      borderRadius: '999px',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    <ShieldCheck size={13} />
-                                    <span>Verified Caretaker 🛡️</span>
-                                  </span>
-                                ) : null}
                               </div>
                             </div>
                           </div>

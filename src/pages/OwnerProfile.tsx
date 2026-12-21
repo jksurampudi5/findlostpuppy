@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User as UserIcon, Check, ArrowRight, Camera, Trash2, Edit3, AlertCircle, CheckCircle2, X, Upload, Phone, Mail, Loader2, ShieldCheck } from 'lucide-react';
+import { User as UserIcon, Check, ArrowRight, Camera, Trash2, Edit3, AlertCircle, CheckCircle2, X, Upload, Phone, Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
@@ -725,25 +725,6 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                             ? `+91 ${validateIndianPhoneNumber(phone).cleanDigits}`
                             : (phone ? `+91 ${phone}` : 'Not provided')}
                         </span>
-                        {phone && validateIndianPhoneNumber(phone).isValid ? (
-                          <span
-                            className="owner-view-verified-pill"
-                            style={{
-                              backgroundColor: 'rgba(34, 197, 94, 0.15)',
-                              color: '#16a34a',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '3px 8px',
-                              borderRadius: '999px',
-                              fontSize: '0.78rem',
-                              fontWeight: 700,
-                            }}
-                          >
-                            <ShieldCheck size={13} />
-                            <span>Verified Owner 🛡️</span>
-                          </span>
-                        ) : null}
                       </div>
                     </div>
                   </div>
