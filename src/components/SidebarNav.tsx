@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Camera,
   Car,
-  Navigation,
 } from 'lucide-react';
 import { AlignJustifyIcon } from './ui/align-justify-icon';
 import { useAuth, type OnboardingTab } from '../context/AuthContext';
@@ -170,15 +169,11 @@ export const SidebarNav: React.FC = () => {
 
   const isAdminActive = location.pathname === '/admin';
   const isCaptureActive = location.pathname === '/capture';
-  const isLiveMapActive =
-    location.pathname.startsWith('/navigate') ||
-    location.pathname.startsWith('/travel-tracker');
-  const isBetterDashActive =
-    location.pathname.startsWith('/better-dash') &&
-    !location.pathname.startsWith('/better-dash-v2');
+  const isLiveMapActive = location.pathname.startsWith('/navigate');
   const isTrackoV2Active =
+    location.pathname.startsWith('/travel-tracker') ||
     location.pathname.startsWith('/tracko-v2') ||
-    location.pathname.startsWith('/better-dash-v2');
+    location.pathname.startsWith('/better-dash');
 
   // =========================================================================
   // SINGLE SOURCE OF TRUTH: NAVIGATION ITEMS CONFIGURATION
@@ -298,20 +293,6 @@ export const SidebarNav: React.FC = () => {
       drawerIcon: <Radio size={18} />,
       onClick: () => handleTabClick('dashboard', '/homepage'),
     },
-    ...(user?.email?.toLowerCase() === 'jksurampudi5@gmail.com'
-      ? [
-          {
-            id: 'travel-tracker',
-            title: 'Travel Tracker',
-            subtitle: 'Live GPS Log',
-            isActive: location.pathname === '/travel-tracker',
-            circleClass: 'circle-dashboard',
-            icon: <Navigation size={20} color="#f97316" />,
-            drawerIcon: <Navigation size={18} />,
-            onClick: () => navigate('/travel-tracker'),
-          },
-        ]
-      : []),
     // 6. Capture Pet
     {
       id: 'capture',
@@ -323,16 +304,16 @@ export const SidebarNav: React.FC = () => {
       drawerIcon: <Camera size={18} className="text-amber-500" />,
       onClick: () => handleTabClick('dashboard', '/capture'),
     },
-    // 6d. TrackoV2 (BetterDash V2 — Crisp Satellite Hybrid)
+    // 6d. Travel Tracker (BetterDash V2 — Crisp Satellite Hybrid)
     {
-      id: 'tracko-v2',
-      title: 'TrackoV2',
+      id: 'travel-tracker',
+      title: 'Travel Tracker',
       subtitle: 'Satellite & Auto Nav',
       isActive: isTrackoV2Active,
       circleClass: 'circle-location',
       icon: <Car size={20} className="text-emerald-500" />,
       drawerIcon: <Car size={18} className="text-emerald-500" />,
-      onClick: () => handleTabClick('dashboard', '/tracko-v2'),
+      onClick: () => handleTabClick('dashboard', '/travel-tracker'),
     },
     // 7. Admin Portal (rendered if user is Admin)
     ...(isUserAdmin ? [{
@@ -368,7 +349,6 @@ export const SidebarNav: React.FC = () => {
     isAdminActive,
     isCaptureActive,
     isLiveMapActive,
-    isBetterDashActive,
     isTrackoV2Active,
     hasCompletedOwner,
     hasCompletedLocation,
@@ -787,33 +767,19 @@ export const SidebarNav: React.FC = () => {
               <span className="dock-label">Pet Status</span>
             </button>
 
-            {/* 6. TrackoV2 */}
+            {/* 6. Travel Tracker */}
             <button
               type="button"
               className={`dock-tab-btn ${isTrackoV2Active ? 'active' : ''}`}
               style={isAuthenticated && !hasCompletedOwner ? { opacity: 0.45 } : undefined}
-              onClick={() => handleTabClick('dashboard', '/tracko-v2')}
-              title="TrackoV2 Navigation"
+              onClick={() => handleTabClick('dashboard', '/travel-tracker')}
+              title="Travel Tracker"
             >
               <div className="dock-icon-wrap">
                 <Car size={19} />
               </div>
-              <span className="dock-label">TrackoV2</span>
+              <span className="dock-label">Travel Tracker</span>
             </button>
-
-            {user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' && (
-              <button
-                type="button"
-                className={`dock-tab-btn ${location.pathname === '/travel-tracker' ? 'active' : ''}`}
-                onClick={() => navigate('/travel-tracker')}
-                title="Admin Travel & Location Tracker"
-              >
-                <div className="dock-icon-wrap">
-                  <Navigation size={19} />
-                </div>
-                <span className="dock-label">Travel Tracker</span>
-              </button>
-            )}
 
             {/* 7. Logout */}
             <button
