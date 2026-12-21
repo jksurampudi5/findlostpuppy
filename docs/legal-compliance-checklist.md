@@ -2,7 +2,7 @@
 
 | Metadata | Value |
 | :--- | :--- |
-| **Release** | `v1.0.13` (`versionCode 52`, `om.findlostpuppy.app`) |
+| **Release** | `v1.0.15` (`versionCode 54`, `om.findlostpuppy.app`) |
 | **Updated** | 2026-12-21 |
 | **Jurisdiction** | India (DPDP Act, 2023) & Google Play Console Policies |
 

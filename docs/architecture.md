@@ -2,7 +2,7 @@
 
 | Metadata | Value |
 | :--- | :--- |
-| **Version** | `v1.0.13` (`versionCode 52`) |
+| **Version** | `v1.0.15` (`versionCode 54`) |
 | **Updated** | 2026-12-21 |
 | **Web Deployment** | GitHub Actions -> `https://jksurampudi5.github.io/findlostpuppy/` |
 | **Android Package** | `om.findlostpuppy.app` (Capacitor 8.5.2) |
@@ -20,7 +20,7 @@
 +-------------------+ +-------------------+ +-------------------+
 | Firebase Auth     | | Cloud Firestore   | | Cloudflare Worker |
 | Google Sign-In    | | Deny-by-Default   | | Signed Cloudinary |
-| & +91 Phone OTP   | | 6 Collections     | | Upload & Delivery |
+| & Reviewer Claims | | 6 Collections     | | Upload & Delivery |
 +-------------------+ +-------------------+ +-------------------+
 ```
 
