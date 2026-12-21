@@ -412,8 +412,9 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
 
   /** Deletes the managed profile photo before clearing the owner's saved name, phone, and avatar. */
   const handleHardReset = async () => {
-    const isAppManagedPhoto = photo.includes('cloudinary.com') || photo.includes('firebasestorage');
-    const publicId = storageBucketService.extractPublicId(photo);
+    const photoToDelete = photo || savedSnapshot.photo;
+    const isAppManagedPhoto = photoToDelete.includes('cloudinary.com') || photoToDelete.includes('firebasestorage');
+    const publicId = storageBucketService.extractPublicId(photoToDelete);
     const cleanUserId = user?.id.replace(/^(owner-)+/, '') || '';
     const isCurrentWorkerPhoto = Boolean(publicId && cleanUserId && (
       publicId.startsWith(`findlostpuppy/private/profiles/${cleanUserId}/`) ||
@@ -423,17 +424,15 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     ));
     if (isAppManagedPhoto) {
       try {
-        const deleted = await storageBucketService.deleteMedia(photo);
+        const deleted = await storageBucketService.deleteMedia(photoToDelete);
         if (!deleted && isCurrentWorkerPhoto) {
-          showToast('Could not remove the stored photo. Check your connection and try again.', 'error');
-          return;
+          showToast('Could not reach cloud storage to delete the photo, but your profile fields were reset.', 'warning');
         } else if (!deleted) {
           showToast('The legacy hosted photo could not be removed, but your local profile was reset.', 'warning');
         }
       } catch {
         if (isCurrentWorkerPhoto) {
-          showToast('Could not remove the stored photo. Check your connection and try again.', 'error');
-          return;
+          showToast('Could not reach cloud storage to delete the photo, but your profile fields were reset.', 'warning');
         }
       }
     }

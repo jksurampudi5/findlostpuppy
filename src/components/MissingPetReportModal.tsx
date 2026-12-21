@@ -183,10 +183,10 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
       setLocState(parts.length >= 1 ? parts[parts.length - 1] : '');
       setLocDistrict(parts.length >= 2 ? parts[parts.length - 2] : '');
       setLocArea(parts.length >= 3 ? parts.slice(0, -2).join(', ') : (parts[0] || ''));
-    } else if (draft?.locArea || draft?.locDistrict || draft?.locState) {
-      setLocArea(draft.locArea || '');
-      setLocDistrict(draft.locDistrict || '');
-      setLocState(draft.locState || '');
+    } else {
+      setLocArea('');
+      setLocDistrict('');
+      setLocState('');
     }
 
     autoDetectAttemptedRef.current = false;
@@ -308,18 +308,28 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
       aria-labelledby="missing-modal-title"
     >
       <div
-        className="modal-card missing-report-modal-card card" style={{ border: "1px solid rgba(249,115,22,0.55)", boxShadow: "0 0 28px rgba(249,115,22,0.35)" }}
+        className="modal-card missing-report-modal-card card"
+        style={{
+          border: '1px solid rgba(249, 115, 22, 0.7)',
+          boxShadow: '0 0 36px rgba(249, 115, 22, 0.45), inset 0 0 18px rgba(249, 115, 22, 0.08)',
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="missing-modal-header">
+        <div
+          className="missing-modal-header"
+          style={{
+            background: 'linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%)',
+            borderBottom: '1px solid rgba(248, 113, 113, 0.35)',
+          }}
+        >
           <div className="missing-modal-title-wrap">
-            <div className="missing-icon-wrap">
+            <div className="missing-icon-wrap" style={{ background: 'rgba(255, 255, 255, 0.14)' }}>
               <span className="missing-beacon-emoji">🚨</span>
             </div>
             <div className="missing-modal-title-texts">
-              <span className="missing-modal-badge">URGENT SEARCH BROADCAST</span>
-              <h2 id="missing-modal-title" className="missing-modal-title">
+              <span className="missing-modal-badge" style={{ color: '#fecaca' }}>URGENT SEARCH BROADCAST</span>
+              <h2 id="missing-modal-title" className="missing-modal-title" style={{ color: '#ffffff' }}>
                 {isEditing ? 'Update Lost Dog Alert' : 'Report Missing Pet Alert'}
               </h2>
             </div>
@@ -328,6 +338,7 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
           <button
             type="button"
             className="btn btn-ghost btn-sm close-modal-btn"
+            style={{ color: '#ffffff' }}
             onClick={onClose}
             aria-label="Close missing pet report dialog"
           >
@@ -482,38 +493,50 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
-                <div className="input-with-icon">
-                  <MapPin size={15} className="input-icon text-terracotta" />
-                  <input
-                    type="text"
-                    className="form-input cute-input"
-                    placeholder="Village / Mandal / Area & Pincode"
-                    value={locArea}
-                    onChange={(e) => setLocArea(e.target.value)}
-                    required
-                  />
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', color: '#9ca3af', marginBottom: '4px' }}>VILLAGE / MANDAL / AREA & PINCODE</span>
+                  <div className="input-with-icon">
+                    <MapPin size={15} className="input-icon text-terracotta" />
+                    <input
+                      type="text"
+                      className="form-input cute-input"
+                      style={{ padding: '7px 10px 7px 34px', fontSize: '0.82rem', minHeight: '36px' }}
+                      placeholder="e.g. Palangi, Undrajavaram (Mandal)"
+                      value={locArea}
+                      onChange={(e) => setLocArea(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="input-with-icon">
-                  <MapPin size={15} className="input-icon text-terracotta" />
-                  <input
-                    type="text"
-                    className="form-input cute-input"
-                    placeholder="District"
-                    value={locDistrict}
-                    onChange={(e) => setLocDistrict(e.target.value)}
-                    required
-                  />
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', color: '#9ca3af', marginBottom: '4px' }}>DISTRICT</span>
+                  <div className="input-with-icon">
+                    <MapPin size={15} className="input-icon text-terracotta" />
+                    <input
+                      type="text"
+                      className="form-input cute-input"
+                      style={{ padding: '7px 10px 7px 34px', fontSize: '0.82rem', minHeight: '36px' }}
+                      placeholder="e.g. East Godavari"
+                      value={locDistrict}
+                      onChange={(e) => setLocDistrict(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="input-with-icon">
-                  <MapPin size={15} className="input-icon text-terracotta" />
-                  <input
-                    type="text"
-                    className="form-input cute-input"
-                    placeholder="State"
-                    value={locState}
-                    onChange={(e) => setLocState(e.target.value)}
-                    required
-                  />
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', color: '#9ca3af', marginBottom: '4px' }}>STATE</span>
+                  <div className="input-with-icon">
+                    <MapPin size={15} className="input-icon text-terracotta" />
+                    <input
+                      type="text"
+                      className="form-input cute-input"
+                      style={{ padding: '7px 10px 7px 34px', fontSize: '0.82rem', minHeight: '36px' }}
+                      placeholder="e.g. Andhra Pradesh"
+                      value={locState}
+                      onChange={(e) => setLocState(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
               </div>
             </div>

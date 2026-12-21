@@ -25,6 +25,7 @@ import { AdoptionDetailsPage } from './pages/AdoptionDetailsPage';
 import { DiscoveryPage } from './pages/DiscoveryPage';
 import { DogDetailPage } from './pages/DogDetailPage';
 import { PetStatus } from './pages/PetStatus';
+import { AdminTravelTracker } from './pages/AdminTravelTracker';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { CapturePetPage } from './pages/CapturePetPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
@@ -107,6 +108,16 @@ function MainAppFlow() {
             <Navigate to="/owner" replace />
           ) : (
             <PetStatus />
+          )
+        }
+      />
+      <Route
+        path="/travel-tracker"
+        element={
+          user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' ? (
+            <AdminTravelTracker />
+          ) : (
+            <Navigate to="/homepage" replace />
           )
         }
       />
