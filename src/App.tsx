@@ -93,7 +93,7 @@ function MainAppFlow() {
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/navigate" element={<DogNavigationPage />} />
       <Route path="/navigate/:id" element={<DogNavigationPage />} />
-      <Route path="/travel-tracker" element={<DogNavigationPage />} />
+      <Route path="/travel-tracker" element={<BetterDashV2Page />} />
       <Route path="/better-dash" element={<BetterDashV2Page />} />
       <Route path="/better-dash-v2" element={<BetterDashV2Page />} />
       <Route path="/tracko-v2" element={<BetterDashV2Page />} />
