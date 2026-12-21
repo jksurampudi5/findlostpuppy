@@ -30,6 +30,18 @@ export interface ExtractedFlyerData {
   fieldSource?: Record<string, string>;
   extractedFieldsCount: number;
   extractionMethod: 'ai_vision' | 'pattern_heuristic';
+  jurisdictionNotice?: string;
+}
+
+/**
+ * Validates extracted state against allowed 3-state adoption policy
+ */
+export function checkAdoptionJurisdiction(state?: string): string | undefined {
+  if (!state) return undefined;
+  if (!locationService.isAllowedAdoptionState(state)) {
+    return `⚠️ Regional Policy Notice: Extracted location "${state}" is outside the permitted adoption area. Adoptions are restricted to Telangana, Andhra Pradesh, and Karnataka to ensure verifiable local adoptions and prevent illegal pet trafficking.`;
+  }
+  return undefined;
 }
 
 /**
@@ -501,6 +513,7 @@ export async function extractAdoptionDataFromFlyer(imageSource: string | File): 
         fieldSource: primaryPet.field_source,
         extractedFieldsCount: count,
         extractionMethod: 'ai_vision',
+        jurisdictionNotice: checkAdoptionJurisdiction(location.state || undefined),
       };
     }
   } catch (apiErr) {
@@ -655,6 +668,7 @@ Return ONLY a valid JSON object strictly matching this schema with no markdown t
           if (finalData.age) count++;
           if (finalData.gender) count++;
           finalData.extractedFieldsCount = count;
+          finalData.jurisdictionNotice = checkAdoptionJurisdiction(finalData.state);
 
           return finalData;
         }
@@ -693,5 +707,6 @@ Return ONLY a valid JSON object strictly matching this schema with no markdown t
     allPets: fallback.allPets,
     extractedFieldsCount: Object.values(fallback).filter(Boolean).length,
     extractionMethod: 'pattern_heuristic',
+    jurisdictionNotice: checkAdoptionJurisdiction(fallback.state || undefined),
   };
 }

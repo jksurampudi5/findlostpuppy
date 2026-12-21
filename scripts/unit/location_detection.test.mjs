@@ -61,7 +61,7 @@ function fixture() {
       clearTimeout: id => timers.delete(id),
     },
   }).useLocationDetection;
-  const render = (onSuccess = success) => {
+  const RenderHarness = (onSuccess = success) => {
     cursor = 0;
     api = useLocationDetection({ onSuccess, onClearFieldsForNewDetection: () => {} });
     const pending = effects;
@@ -69,8 +69,8 @@ function fixture() {
     pending.forEach(fn => fn());
     return api;
   };
-  render();
-  return { render, settings, detect, success, remove, timers,
+  RenderHarness();
+  return { render: RenderHarness, settings, detect, success, remove, timers,
     resume: () => listener({ isActive: true }),
     unmount: () => slots.forEach(slot => slot?.cleanup?.()),
     get api() { return api; } };

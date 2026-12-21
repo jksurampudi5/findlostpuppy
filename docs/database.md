@@ -1,79 +1,53 @@
-# Database & Data Model — FindLostPuppy 🐾
+# Firestore Collections & Schema — FindLostPuppy
 
-## Relational Schema
+| Metadata | Value |
+| :--- | :--- |
+| **Database** | Google Cloud Firestore (Default Database, Production Mode) |
+| **Version** | `v1.0.13` |
+| **Updated** | 2026-12-21 |
 
-### 1. `users`
-* `id` (UUID / string, Primary Key)
-* `name` (string)
-* `email` (string, Unique)
-* `phone` (string, Optional)
-* `created_at` (ISO timestamp)
+---
 
-### 2. `owner_profiles`
-* `id` (UUID / string, Primary Key)
-* `user_id` (Foreign Key -> `users.id`)
-* `full_name` (string)
-* `phone` (string)
-* `email` (string)
-* `address` (string, **STRICTLY PRIVATE**)
-* `state` (string)
-* `district` (string)
-* `mandal_or_municipality` (string)
-* `street_or_locality` (string)
-* `pin_code` (string)
-* `preferred_contact` (`phone` | `email` | `whatsapp`)
-* `has_location_consent` (boolean)
-* `latitude` (float, approximate)
-* `longitude` (float, approximate)
-* `approximate_area` (string, **PUBLIC SAFE REPRESENTATION**)
-* `updated_at` (ISO timestamp)
+## 1. Security & Modeling Model
+- **Deny-by-Default:** `match /{document=**} { allow read, write: if false; }` is enforced at the root of `firebase.firestore.rules`.
+- **SCD Type 1 & Hard Deletes:** Owner `profiles/{uid}`, `pets/{uid}`, and `missing_reports/{uid}` overwrite in place; deletions are hard deletes across local tombstones and Firestore.
 
-### 3. `dogs`
-* `id` (UUID / string, Primary Key)
-* `owner_id` (Foreign Key -> `owner_profiles.id`)
-* `name` (string)
-* `breed` (string)
-* `gender` (`Male` | `Female` | `Unknown`)
-* `age` (string)
-* `size` (string enum)
-* `color` (string)
-* `coat_description` (text)
-* `distinguishing_marks` (text)
-* `collar_info` (string)
-* `microchip_id` (string)
-* `temperament` (string)
-* `medical_notes` (text)
-* `primary_photo` (URL / base64 string)
-* `photos` (array of URLs / strings)
-* `created_at` (ISO timestamp)
+---
 
-### 4. `lost_reports`
-* `id` (string, formatted e.g. `LOST-BRUNO-881`, Primary Key)
-* `dog_id` (Foreign Key -> `dogs.id`)
-* `owner_id` (Foreign Key -> `owner_profiles.id`)
-* `owner_approximate_location` (string, safe)
-* `last_known_location` (string)
-* `last_known_latitude` (float, optional)
-* `last_known_longitude` (float, optional)
-* `date_lost` (date)
-* `time_lost` (string)
-* `additional_notes` (text)
-* `status` (`LOST` | `SIGHTED` | `REUNITED` | `CLOSED`)
-* `contact_mechanism` (JSON with visibility flags)
-* `sighting_count` (integer)
-* `created_at` (ISO timestamp)
-* `updated_at` (ISO timestamp)
+## 2. Active Firestore Collections
 
-### 5. `sightings`
-* `id` (string, Primary Key)
-* `report_id` (Foreign Key -> `lost_reports.id`)
-* `dog_name` (string)
-* `date` (date)
-* `time` (string)
-* `location` (string)
-* `photo` (URL / string, optional)
-* `description` (text)
-* `reporter_name` (string, optional)
-* `reporter_phone` (string, **PRIVATE**)
-* `reporter_email` (string, **PRIVATE**)
-* `created_at` (ISO timestamp)
+### 1. `profiles/{uid}` (Private — Owner or Admin Only)
+- `id`, `userId`, `fullName`, `email`, `phone` (`+91` 10-digit)
+- `state`, `district`, `mandalOrMunicipality`, `city` (Village/Home Base), `street`, `pinCode`
+- `stateCode`, `districtCode`, `subDistrictCode`, `localityCode`
+- `latitude`, `longitude`, `approximateArea`, `hasLocationConsent`
+- `photo` (signed Cloudinary URL), `photoChangeCount`, `photoChangeMonth`, `updatedAt`
+
+### 2. `pets/{uid}` (Private — Owner or Admin Only)
+- `id`, `ownerId`, `name`, `breed`, `gender`, `age`, `size`, `color`
+- `distinguishingMarks`, `collarInfo`, `primaryPhoto`, `photos[]`
+- `createdAt`, `updatedAt`
+
+### 3. `missing_reports/{reportId}` (Public only when `status == 'LOST'` & sanitized)
+- `id`, `dogId`, `ownerId`, `status` (`'LOST' | 'SAFE'`)
+- `dog` (embedded pet traits + signed photo URLs)
+- `ownerApproximateLocation`, `lastKnownLocation`, `dateLost`, `timeLost`, `additionalNotes`
+- `contactMechanism`: `showPhone`, `showEmail`, `safeContactPhone` (`""` in public `LOST` docs), `safeContactEmail` (`""` in public `LOST` docs)
+- `lastKnownLatitude` / `lastKnownLongitude` (`null` in public docs)
+- `sightingCount`, `createdAt`, `updatedAt`
+
+### 4. `sightings/{sightingId}` (Sanitized Public Recovery Feed)
+- `id`, `reportId`, `dogName`, `date`, `time`, `location`, `description`
+- `photo`, `photos[]`, `state`, `district`, `mandal`, `village`, `pinCode`
+- `reporterPhone`: `null`, `reporterEmail`: `null`, `latitude`: `null`, `longitude`: `null` (stripped from public docs)
+- `createdAt`
+
+### 5. `adoption_pets/{petId}` (Community Adoption Listings)
+- `id`, `ownerId`, `petName`, `breed`, `age`, `gender`, `size`, `description`
+- `state`, `district`, `city`, `photo`, `photos[]`, `status` (`'AVAILABLE' | 'ADOPTED'`)
+- Caretaker contact masked in public views; phone OTP verified before listing creation.
+- `createdAt`, `updatedAt`
+
+### 6. `app_suggestions/{suggestionId}` (User Feedback -> Admin Portal)
+- `id`, `title`, `description`, `category` (`feature | improvement | ui_ux | bug | praise`)
+- `status` (`NEW | REVIEWED | PLANNED | COMPLETED`), `rating`, `userName`, `userEmail`, `pageUrl`, `createdAt`

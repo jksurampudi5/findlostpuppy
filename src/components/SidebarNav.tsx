@@ -13,6 +13,7 @@ import {
   Lightbulb,
   ShieldCheck,
   Camera,
+  Car,
   Navigation,
 } from 'lucide-react';
 import { AlignJustifyIcon } from './ui/align-justify-icon';
@@ -88,6 +89,12 @@ export const SidebarNav: React.FC = () => {
   const existingReport = user ? storageService.getLatestReportByUserId(user.id, user.email) : null;
   const userAdoptionPets = user ? storageService.getAdoptionPetsByUserId(user.id, user.email, user.phone) : [];
   const existingAdoptionPet = userAdoptionPets.length > 0 ? userAdoptionPets[0] : null;
+  const avatarSrc = existingProfile?.photo || user?.avatar || '';
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
+
+  useEffect(() => {
+    setAvatarLoadError(false);
+  }, [avatarSrc]);
 
   // ACID compliance: derive effective status
   const effectiveStatus: 'LOST' | 'SAFE' | 'UNDECIDED' = (() => {
@@ -163,6 +170,15 @@ export const SidebarNav: React.FC = () => {
 
   const isAdminActive = location.pathname === '/admin';
   const isCaptureActive = location.pathname === '/capture';
+  const isLiveMapActive =
+    location.pathname.startsWith('/navigate') ||
+    location.pathname.startsWith('/travel-tracker');
+  const isBetterDashActive =
+    location.pathname.startsWith('/better-dash') &&
+    !location.pathname.startsWith('/better-dash-v2');
+  const isTrackoV2Active =
+    location.pathname.startsWith('/tracko-v2') ||
+    location.pathname.startsWith('/better-dash-v2');
 
   // =========================================================================
   // SINGLE SOURCE OF TRUTH: NAVIGATION ITEMS CONFIGURATION
@@ -177,8 +193,8 @@ export const SidebarNav: React.FC = () => {
       isActive: isOwnerActive,
       isCompleted: hasCompletedOwner,
       circleClass: 'circle-owner',
-      icon: (existingProfile?.photo || user?.avatar) ? (
-        <img src={existingProfile?.photo || user?.avatar} alt="Owner" className="nav-tab-avatar-img" />
+      icon: (avatarSrc && !avatarLoadError) ? (
+        <img src={avatarSrc} alt="Owner" className="nav-tab-avatar-img" onError={() => setAvatarLoadError(true)} />
       ) : (
         <svg viewBox="0 0 48 48" className="nav-animated-svg owner-avatar-svg" fill="none">
           <circle cx="24" cy="24" r="16" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="2" />
@@ -307,6 +323,17 @@ export const SidebarNav: React.FC = () => {
       drawerIcon: <Camera size={18} className="text-amber-500" />,
       onClick: () => handleTabClick('dashboard', '/capture'),
     },
+    // 6d. TrackoV2 (BetterDash V2 — Crisp Satellite Hybrid)
+    {
+      id: 'tracko-v2',
+      title: 'TrackoV2',
+      subtitle: 'Satellite & Auto Nav',
+      isActive: isTrackoV2Active,
+      circleClass: 'circle-location',
+      icon: <Car size={20} className="text-emerald-500" />,
+      drawerIcon: <Car size={18} className="text-emerald-500" />,
+      onClick: () => handleTabClick('dashboard', '/tracko-v2'),
+    },
     // 7. Admin Portal (rendered if user is Admin)
     ...(isUserAdmin ? [{
       id: 'admin',
@@ -340,6 +367,9 @@ export const SidebarNav: React.FC = () => {
     isAlertActive,
     isAdminActive,
     isCaptureActive,
+    isLiveMapActive,
+    isBetterDashActive,
+    isTrackoV2Active,
     hasCompletedOwner,
     hasCompletedLocation,
     hasCompletedDog,
@@ -498,7 +528,7 @@ export const SidebarNav: React.FC = () => {
         {/* Shared navigation array rendering in mobile drawer */}
         <div className="drawer-nav-links">
           {navigationItems
-            .filter(item => ['owner', 'location', 'pet-form', 'alert', 'dashboard', 'capture', 'suggest', 'admin'].includes(item.id))
+            .filter(item => ['owner', 'location', 'pet-form', 'alert', 'dashboard', 'capture', 'live-map', 'suggest', 'admin'].includes(item.id))
             .map(item => (
             <button
               key={item.id}
@@ -635,8 +665,8 @@ export const SidebarNav: React.FC = () => {
             <div className="sidebar-footer-profile">
               <div className="footer-user-row">
                 <div className="nav-icon-slot footer-slot">
-                  {existingProfile?.photo || user?.avatar ? (
-                    <img src={existingProfile?.photo || user?.avatar} alt="User" className="footer-avatar-img" />
+                  {avatarSrc && !avatarLoadError ? (
+                    <img src={avatarSrc} alt="User" className="footer-avatar-img" onError={() => setAvatarLoadError(true)} />
                   ) : (
                     <div className="footer-avatar-initials">
                       {user?.name?.charAt(0).toUpperCase() || '🐾'}
@@ -678,8 +708,8 @@ export const SidebarNav: React.FC = () => {
               title="Owner Profile"
             >
               <div className="dock-icon-wrap">
-                {existingProfile?.photo ? (
-                  <img src={existingProfile.photo} alt="Owner" className="dock-pet-mini-avatar" />
+                {existingProfile?.photo && !avatarLoadError ? (
+                  <img src={existingProfile.photo} alt="Owner" className="dock-pet-mini-avatar" onError={() => setAvatarLoadError(true)} />
                 ) : (
                   <User size={19} />
                 )}
@@ -757,6 +787,20 @@ export const SidebarNav: React.FC = () => {
               <span className="dock-label">Pet Status</span>
             </button>
 
+            {/* 6. TrackoV2 */}
+            <button
+              type="button"
+              className={`dock-tab-btn ${isTrackoV2Active ? 'active' : ''}`}
+              style={isAuthenticated && !hasCompletedOwner ? { opacity: 0.45 } : undefined}
+              onClick={() => handleTabClick('dashboard', '/tracko-v2')}
+              title="TrackoV2 Navigation"
+            >
+              <div className="dock-icon-wrap">
+                <Car size={19} />
+              </div>
+              <span className="dock-label">TrackoV2</span>
+            </button>
+
             {user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' && (
               <button
                 type="button"
@@ -771,7 +815,7 @@ export const SidebarNav: React.FC = () => {
               </button>
             )}
 
-            {/* 6. Logout */}
+            {/* 7. Logout */}
             <button
               type="button"
               className="dock-tab-btn"

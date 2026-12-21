@@ -27,6 +27,17 @@ function corsHeaders(request: Request, env: WorkerEnv): HeadersInit {
   };
 }
 
+/** Restricts destructive Cloudinary deletion to the GitHub Pages deployment and Capacitor Android app. */
+function isAllowedDeletionOrigin(origin: string): boolean {
+  return (
+    origin === 'https://jksurampudi5.github.io' ||
+    (origin.startsWith('https://') && origin.endsWith('.github.io')) ||
+    origin === 'https://localhost' ||
+    origin === 'http://localhost' ||
+    origin === 'capacitor://localhost'
+  );
+}
+
 /** Serializes a response body as JSON with the supplied status and configured CORS headers. */
 function json(request: Request, env: WorkerEnv, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders(request, env) });
@@ -319,6 +330,8 @@ async function handle(request: Request, env: WorkerEnv): Promise<Response> {
   }
 
   if (path === '/media/delete') {
+    const origin = request.headers.get('Origin') || '';
+    if (origin && !isAllowedDeletionOrigin(origin)) throw new Error('FORBIDDEN');
     let publicId = String(data.publicId || '');
     if (publicId.startsWith('http')) {
       const match = publicId.match(/(?:upload|authenticated)\/(?:(?:s--[A-Za-z0-9_-]+--|v\d+|f_[a-z]+,q_[a-z]+)\/)*(findlostpuppy\/[^\s?#]+)/);
@@ -333,6 +346,8 @@ async function handle(request: Request, env: WorkerEnv): Promise<Response> {
   }
 
   if (path === '/account/media-cleanup') {
+    const origin = request.headers.get('Origin') || '';
+    if (origin && !isAllowedDeletionOrigin(origin)) throw new Error('FORBIDDEN');
     if (data.confirmation !== 'DELETE') throw new Error('INVALID');
     const prefixes = [
       `findlostpuppy/private/profiles/${uid}/`,
@@ -354,16 +369,30 @@ async function handle(request: Request, env: WorkerEnv): Promise<Response> {
   }
 
   if (path === '/media/reset') {
+    const origin = request.headers.get('Origin') || '';
+    if (!isAllowedDeletionOrigin(origin)) throw new Error('FORBIDDEN');
     if (!isAdmin(claims, env) || data.confirmation !== 'DELETE ALL FINDLOSTPUPPY MEDIA') throw new Error('FORBIDDEN');
+    const credentials = btoa(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`);
     for (const type of ['upload', 'authenticated', 'private']) {
       let nextCursor: string | undefined;
+      let shouldContinue = false;
+      let attempts = 0;
       do {
-        const result = await cloudinary.api.delete_all_resources({
-          resource_type: 'image', type, invalidate: true,
-          ...(nextCursor ? { next_cursor: nextCursor } : {}),
+        attempts += 1;
+        const url = `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/resources/image/${type}?all=true&invalidate=true${nextCursor ? `&next_cursor=${encodeURIComponent(nextCursor)}` : ''}`;
+        const res = await fetch(url, {
+          method: 'DELETE',
+          headers: { Authorization: `Basic ${credentials}` },
         });
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => '');
+          console.error(`[media] /media/reset failed for ${type} (${res.status}):`, errBody);
+          throw new Error('CLOUDINARY_RESET_FAILED');
+        }
+        const result = (await res.json()) as { next_cursor?: string; partial?: boolean };
         nextCursor = result.next_cursor;
-      } while (nextCursor);
+        shouldContinue = Boolean(nextCursor || (result.partial && attempts < 20));
+      } while (shouldContinue);
     }
     return json(request, env, { deleted: true });
   }

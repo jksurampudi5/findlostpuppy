@@ -15,6 +15,7 @@ import {
   PlusCircle,
   Trash2,
   Check,
+  Navigation,
 } from 'lucide-react';
 import type { LostReport, Sighting, ReportStatus } from '../types';
 import { storageService } from '../services/storageService';
@@ -400,6 +401,16 @@ export const DogDetailPage: React.FC = () => {
                 <div className="privacy-badge-pill">
                   <Shield size={13} />
                   <span>Exact owner street address protected for family safety</span>
+                </div>
+                <div style={{ marginTop: '0.75rem' }}>
+                  <Link
+                    to={`/navigate/${report.id}`}
+                    className="btn btn-primary btn-sm"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+                  >
+                    <Navigation size={15} />
+                    <span>Live Track & Navigate</span>
+                  </Link>
                 </div>
               </div>
             </div>

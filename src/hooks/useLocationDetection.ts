@@ -32,12 +32,14 @@ export interface UseLocationDetectionOptions {
   onSuccess: (result: LocationDetectionResult) => void;
   onError?: (error: any) => void;
   onClearFieldsForNewDetection?: () => void;
+  allowOutsideIndia?: boolean;
 }
 
 export function useLocationDetection({
   onSuccess,
   onError,
   onClearFieldsForNewDetection,
+  allowOutsideIndia = false,
 }: UseLocationDetectionOptions) {
   const { showToast } = useToast();
 
@@ -111,7 +113,7 @@ export function useLocationDetection({
         isKnownNonIndianLocation(rawDistrict) ||
         isKnownNonIndianLocation(detectedCity);
 
-      if (!isInsideIndia || isForeignRegion) {
+      if (!allowOutsideIndia && (!isInsideIndia || isForeignRegion)) {
         const placeName = [detectedCity, rawDistrict, detectedState].filter(Boolean).join(', ') || 'outside India';
         throw new Error(`OUTSIDE_INDIA:${placeName}`);
       }

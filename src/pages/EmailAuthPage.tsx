@@ -66,8 +66,8 @@ export const EmailAuthPage = () => {
         if (needsConsent) {
           navigate('/consent', { replace: true });
         } else if (
-          storageService.hasCompletedOwnerProfile(currentUser?.id || '', currentUser?.email) &&
-          storageService.hasCompletedLocation(currentUser?.id || '', currentUser?.email)
+          storageService.hasCompletedOwnerProfile(currentUser?.id || '', currentUser?.email, authService.isReviewer()) &&
+          storageService.hasCompletedLocation(currentUser?.id || '', currentUser?.email, authService.isReviewer())
         ) {
           setActiveOnboardingTab('dashboard');
           navigate('/homepage', { replace: true });

@@ -1,43 +1,35 @@
-# Firebase setup for FindLostPuppy
+# Firebase & Cloud Configuration — FindLostPuppy
 
-Use the Spark plan.
+| Metadata | Value |
+| :--- | :--- |
+| **Firebase Project** | `findlostpuppy` |
+| **Edge Media Worker** | `https://findlostpuppy-media.findlostpuppy.workers.dev` |
+| **Updated** | 2026-12-21 |
 
-## Collections
+---
 
-- `profiles/{uid}`: one owner profile per Firebase Auth user.
-- `pets/{uid}`: one pet per owner, updated in place.
-- `missing_reports/{uid}`: one owner safety/report row, updated in place.
-- `sightings/{sightingId}`: private sighting records.
-- `app_suggestions/{suggestionId}`: user feedback and screenshots for admin review.
+## 1. Firestore Collections
+- `profiles/{uid}`: Owner profile (owner/admin only).
+- `pets/{uid}`: Registered pet profile (owner/admin only).
+- `missing_reports/{reportId}`: Safety & missing report (`SAFE` is owner/admin only; `LOST` is sanitized public).
+- `sightings/{sightingId}`: Sanitized community sightings (`reporterPhone`, `reporterEmail`, `latitude`, `longitude` nulled).
+- `adoption_pets/{petId}`: Regional adoption listings.
+- `app_suggestions/{suggestionId}`: User feedback & feature requests synced to Admin Portal.
 
-This follows SCD Type 1 for owner, pet, and report records: updates overwrite the same document instead of creating duplicates. Deletes are hard deletes.
+---
 
-## Console steps
-
-1. Project overview -> Add app -> Web.
-2. App nickname: `FindLostPuppy Web`.
-3. Copy the Firebase config values into `.env`.
-4. Authentication -> Sign-in method -> Enable `Email/Password`, then enable `Email link`.
-5. Authentication -> Settings -> Authorized domains:
+## 2. Firebase Console Configuration
+1. **Authentication -> Sign-in method:** Enable **Google** (with Android debug & release SHA-1 fingerprints registered for `om.findlostpuppy.app`) and **Phone** (for `+91` OTP verification).
+2. **Authentication -> Settings -> Authorized domains:**
    - `localhost`
    - `jksurampudi5.github.io`
-    - Add the exact production hostname users visit, preserving protocol and host
-       spelling. Do not mix `www` and non-`www` hosts.
-6. Authentication -> Settings -> Authorized domains / OAuth redirect setup:
-    - Keep `VITE_FIREBASE_AUTH_DOMAIN` set to the Firebase project's auth domain
-       (`findlostpuppy.firebaseapp.com` unless the Firebase console shows another
-       value).
-    - The app must start and return on the same deployed origin, for example
-       `https://jksurampudi5.github.io/findlostpuppy/`. A flow started on another
-       protocol or hostname can lose redirect state even when the Firebase config
-       is correct.
-7. Firestore Database -> Create database -> Production mode.
-8. Firestore Rules -> paste `firebase.firestore.rules`.
-9. Storage -> Get started -> Production mode.
-10. Storage Rules -> paste `firebase.storage.rules`.
+   - `findlostpuppy.firebaseapp.com`
+3. **Firestore Database:** Production mode with `firebase.firestore.rules` deployed (deny-by-default).
+4. **Media Storage:** Handled via **Cloudflare Worker + Cloudinary Authenticated Delivery** (no client-side secrets; Firebase Storage is not required).
 
-## Required env values
+---
 
+## 3. Required Environment Variables (`.env`)
 ```env
 VITE_FIREBASE_API_KEY=
 VITE_FIREBASE_AUTH_DOMAIN=findlostpuppy.firebaseapp.com
@@ -45,4 +37,8 @@ VITE_FIREBASE_PROJECT_ID=findlostpuppy
 VITE_FIREBASE_STORAGE_BUCKET=findlostpuppy.appspot.com
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
+VITE_CLOUDINARY_CLOUD_NAME=ymrxc4mq
+VITE_CLOUDINARY_FOLDER=findlostpuppy
+VITE_CLOUDINARY_SECURE_FUNCTIONS=true
+VITE_MEDIA_WORKER_URL=https://findlostpuppy-media.findlostpuppy.workers.dev
 ```

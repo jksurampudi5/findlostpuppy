@@ -1298,13 +1298,27 @@ export const PetStatus: React.FC = () => {
                     <p>{isOwner ? detailReport.additionalNotes : maskSensitiveText(detailReport.additionalNotes)}</p>
                   )}
                   {isMissing && (
-                    <a
-                      href={`/report-sighting/${detailReport.id}`}
-                      className="dashboard-status-popover-action"
-                    >
-                      <Eye size={16} />
-                      <span>Report if found / sighted</span>
-                    </a>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="dashboard-status-popover-action"
+                        onClick={() => {
+                          const reportId = detailReport.id;
+                          closePetDetails();
+                          navigate(`/navigate/${reportId}`);
+                        }}
+                      >
+                        <Navigation size={16} />
+                        <span>Live Map & Navigate</span>
+                      </button>
+                      <a
+                        href={`/report-sighting/${detailReport.id}`}
+                        className="dashboard-status-popover-action"
+                      >
+                        <Eye size={16} />
+                        <span>Report if found / sighted</span>
+                      </a>
+                    </div>
                   )}
                 </div>
               </section>
