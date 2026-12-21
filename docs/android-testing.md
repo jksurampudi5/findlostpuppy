@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Package ID** | `om.findlostpuppy.app` |
-| **Current Version** | `1.0.13` (`versionCode 52`) |
+| **Current Version** | `1.0.15` (`versionCode 54`) |
 | **Production Status** | Production Access Granted (2026-12-21) |
 | **Toolchain** | Capacitor 8.5.2, Gradle 8.14.3, Java 21 |
 
@@ -43,4 +43,4 @@ npm run worker:check
 ## 3. Play Console Release Checklist
 - Verify `android:allowBackup="false"` in `AndroidManifest.xml`.
 - Verify Google Sign-In SHA-1 (Play App Signing + upload key) is registered in Firebase Console.
-- Test on a physical Android device: Google Sign-In, `+91` Phone OTP, GPS location detection, camera capture, Travel Tracker 3D map, and Admin Portal sync.
+- Test on a physical Android device: Google Sign-In, `+91` phone validation, GPS location detection, camera capture, Travel Tracker 3D map (`/tracko-v2` / `BetterDashV2Page`), AdMob banner, and Admin Portal sync.

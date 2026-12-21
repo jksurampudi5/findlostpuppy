@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Audit Status** | Remediated & Production Hardened |
-| **Release** | `v1.0.13` (`versionCode 52`, `om.findlostpuppy.app`) |
+| **Release** | `v1.0.15` (`versionCode 54`, `om.findlostpuppy.app`) |
 | **Updated** | 2026-12-21 |
 
 ---
@@ -26,11 +26,11 @@ All critical and high-risk findings from the initial security audit have been re
 | **Worker Bundle & Secrets** | `npm run worker:check` + Cloudflare Secrets (`CLOUDINARY_*`) | Deployed |
 | **Android Backup Disabled** | `android:allowBackup="false"` in `AndroidManifest.xml` | Enforced |
 | **PII & Coordinate Stripping** | Phones/emails masked; `latitude`/`longitude` nulled in public docs | Enforced |
-| **Phone OTP & Lockout Audits** | `+91` 10-digit validation, SMS quota (10/day), 24h lockout audit log | Enforced |
+| **Phone & Reviewer Access Guards** | `+91` 10-digit validation for standard users; Firebase custom-claim (`reviewer: true`) bypass (no `localStorage` escalation) | Enforced |
 
 ---
 
 ## 3. Ongoing Operational Practices
 1. Run `npm run verify:firestore-privacy` and `npm run verify:cloudinary-privacy` before every release build.
 2. Never commit `.env`, `android/key.properties`, or service-account credentials.
-3. Monitor Admin Portal **Security & Audits** tab for OTP lockouts, daily SMS quota usage, and non-Indian account purges.
+3. Monitor Admin Portal **Security & Audits** tab for activity logs and hardened non-Indian account purges (which preserve admin, reviewer, and `unverified` accounts).

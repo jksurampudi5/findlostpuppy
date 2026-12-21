@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Application** | FindLostPuppy (`om.findlostpuppy.app`) |
-| **Version** | `v1.0.13` (`versionCode 52`) |
+| **Version** | `v1.0.15` (`versionCode 54`) |
 | **Updated** | 2026-12-21 |
 | **Production URL** | `https://jksurampudi5.github.io/findlostpuppy/` |
 
@@ -20,7 +20,7 @@
 | :--- | :--- | :--- |
 | **Frontend** | React 19.2.8, TypeScript 6.0.2, Vite 8.2.2, React Router 7.18.3 | Responsive SPA (`320px–1440px+`), Obsidian Titanium UI, 3D MapLibre GL |
 | **Mobile Runtime** | Capacitor 8.5.2, Gradle 8.14.3, Java 21 | Android WebView container (`android:allowBackup="false"`) |
-| **Auth & Database** | Firebase 12.19.0 (Auth + Cloud Firestore) | Google Sign-In, `+91` Phone OTP, 6 deny-by-default collections |
+| **Auth & Database** | Firebase 12.19.0 (Auth + Cloud Firestore) | Google Sign-In (Spark free tier), `+91` validation, `reviewer: true` custom claim, 6 deny-by-default collections |
 | **Media Gateway** | Cloudflare Worker (`wrangler 4.143.1`) + Cloudinary | Signed uploads, `authenticated` delivery URLs, origin-gated deletion |
 | **Location & Maps** | MapLibre GL 6.23.0, Turf.js 7.4.0, Capacitor Geolocation | Native GPS + Indian State/District/Mandal/Village hierarchy |
 
@@ -57,4 +57,4 @@
 
 ## 5. Admin Operations (`/admin`)
 - Auto-syncs Firestore collections (`profiles`, `pets`, `missing_reports`, `sightings`, `adoption_pets`, `app_suggestions`) on open, sorted newest-first.
-- Provides `All / Missing Pets / Safe Pets` alert filters, `+91` residency purge, SMS/OTP audit logs, and Admin Shortcuts (`/admin/shortcuts`).
+- Provides `All / Missing Pets / Safe Pets` alert filters, hardened `+91` residency purge (protecting admin, reviewer, and `unverified` accounts), activity audit logs, and Admin Shortcuts (`/admin/shortcuts`).

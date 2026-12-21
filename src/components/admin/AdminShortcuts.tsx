@@ -164,7 +164,7 @@ export const AdminShortcuts: React.FC<AdminShortcutsProps> = ({ embedded = false
       step: '10',
       name: 'Community Adoption Listing',
       route: '/adoption-details',
-      desc: '3-state regional adoption listing with caretaker +91 phone OTP verification gate.',
+      desc: '3-state regional adoption listing with verified Google account & +91 mobile validation.',
       badge: 'Step 10',
       color: '#EC4899',
     },

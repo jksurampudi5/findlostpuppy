@@ -19,7 +19,8 @@
 ---
 
 ## 2. Firebase Console Configuration
-1. **Authentication -> Sign-in method:** Enable **Google** (with Android debug & release SHA-1 fingerprints registered for `om.findlostpuppy.app`) and **Phone** (for `+91` OTP verification).
+1. **Authentication -> Sign-in method:** Enable **Google** (with Android debug & release SHA-1 fingerprints registered for `om.findlostpuppy.app`) — 100% free on the Firebase Spark plan (no paid SMS OTP required).
+2. **Google Play Reviewer Access:** Assign `{ reviewer: true }` custom claim via Firebase Admin SDK (`admin.auth().setCustomUserClaims(uid, { reviewer: true })`) on the dedicated Play review account so reviewers can test outside India without a personal `+91` phone number.
 2. **Authentication -> Settings -> Authorized domains:**
    - `localhost`
    - `jksurampudi5.github.io`

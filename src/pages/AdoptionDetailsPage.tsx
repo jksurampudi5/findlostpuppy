@@ -36,15 +36,11 @@ import {
   Edit3,
   CheckCircle2,
   Lock,
-  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
-import { authService } from '../services/authService';
-import { phoneAuthService } from '../services/phoneAuthService';
 import { activityAuditService } from '../services/activityAuditService';
-import { PhoneVerificationModal } from '../components/PhoneVerificationModal';
 import { storageBucketService, isUploadablePhoto, isCloudinaryUrl } from '../services/storageBucketService';
 import { locationService } from '../services/locationService';
 import { compressImage } from '../utils/imageCompressor';
@@ -170,87 +166,26 @@ export const AdoptionDetailsPage: React.FC = () => {
       setIsEditingCaretaker(true);
       return;
     }
-    if (!isPhoneVerified) {
-      setErrorMsg('Please verify your caretaker mobile number via SMS OTP before continuing to Location.');
-      showToast('Caretaker mobile verification is required to prevent fraudulent postings.', 'warning');
-      setIsPhoneModalOpen(true);
-      return;
-    }
     setErrorMsg(null);
     setCurrentStep(3);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const ownerProfile = user ? storageService.getOwnerProfileByUserId(user.id, user.email) : null;
-  const initialVerifiedPhone = ownerProfile?.isPhoneVerified
-    ? ownerProfile.phone
-    : (user?.phoneVerified ? user.phone : '');
 
   // Form State: Caretaker Contact Info (explicitly entered by user or loaded from existing listing/owner profile)
   const [contactName, setContactName] = useState(
     existingAdoptionPet?.contactName || ownerProfile?.fullName || user?.name || ''
   );
   const [contactPhone, setContactPhone] = useState(
-    existingAdoptionPet?.contactPhone || initialVerifiedPhone || ownerProfile?.phone || user?.phone || ''
+    existingAdoptionPet?.contactPhone || ownerProfile?.phone || user?.phone || ''
   );
   const [contactEmail, setContactEmail] = useState(
     existingAdoptionPet?.contactEmail || ownerProfile?.email || user?.email || ''
   );
-  const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(() => {
-    return Boolean(existingAdoptionPet?.isPhoneVerified || ownerProfile?.isPhoneVerified || user?.phoneVerified);
-  });
-  const [isPhoneModalOpen, setIsPhoneModalOpen] = useState<boolean>(false);
-  const [isSendingCaretakerOtp, setIsSendingCaretakerOtp] = useState<boolean>(false);
   const [isEditingCaretaker, setIsEditingCaretaker] = useState<boolean>(() => {
     return !(existingAdoptionPet?.contactName && existingAdoptionPet?.contactPhone);
   });
-
-  const handleTriggerCaretakerOtp = async () => {
-    const phoneCheck = validateIndianPhoneNumber(contactPhone);
-    if (!phoneCheck.isValid) {
-      setErrorMsg(phoneCheck.error || 'Please enter a valid 10-digit Indian phone number.');
-      showToast(phoneCheck.error || 'Please enter a valid 10-digit Indian phone number.', 'warning');
-      return;
-    }
-    setIsSendingCaretakerOtp(true);
-    try {
-      const res = await phoneAuthService.sendOtp(phoneCheck.cleanDigits);
-      if (res.success) {
-        setIsPhoneModalOpen(true);
-        showToast(res.message || 'OTP verification code sent via SMS!', 'info');
-      } else {
-        setErrorMsg(res.error || 'Failed to send SMS OTP.');
-        showToast(res.error || 'Failed to send SMS OTP.', 'error');
-      }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Error triggering SMS verification.');
-    } finally {
-      setIsSendingCaretakerOtp(false);
-    }
-  };
-
-  const handleCaretakerOtpSuccess = (verifiedPhone: string) => {
-    setIsPhoneVerified(true);
-    setContactPhone(verifiedPhone);
-    setErrorMsg(null);
-    showToast(`Caretaker phone +91 ${verifiedPhone} verified successfully! 🛡️`, 'success');
-
-    // Also sync to active user's owner profile if logged in
-    if (user) {
-      const p = storageService.getOwnerProfileByUserId(user.id, user.email);
-      if (p) {
-        const updated = {
-          ...p,
-          phone: verifiedPhone,
-          isPhoneVerified: true,
-          phoneVerifiedAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        storageService.saveOwnerProfile(updated, false);
-        authService.updateCurrentUser({ phone: verifiedPhone, phoneVerified: true });
-      }
-    }
-  };
 
   // Form State: Location (initially empty; auto-detects and fills automatically, or prefilled if editing)
   const [state, setState] = useState(existingAdoptionPet?.state || '');
@@ -648,13 +583,6 @@ export const AdoptionDetailsPage: React.FC = () => {
       showToast('Please enter a valid email address.', 'error');
       setCurrentStep(2);
       setIsEditingCaretaker(true);
-      return;
-    }
-    if (!isPhoneVerified) {
-      setErrorMsg('Caretaker phone verification is required before publishing. Please verify your mobile number via SMS OTP.');
-      showToast('Caretaker phone verification is required to prevent fake listings.', 'warning');
-      setCurrentStep(2);
-      setIsPhoneModalOpen(true);
       return;
     }
 
@@ -1453,7 +1381,7 @@ export const AdoptionDetailsPage: React.FC = () => {
                                     ? `+91 ${validateIndianPhoneNumber(contactPhone).cleanDigits}`
                                     : (contactPhone ? `+91 ${contactPhone}` : 'Not provided')}
                                 </span>
-                                {contactPhone && isPhoneVerified ? (
+                                {contactPhone && validateIndianPhoneNumber(contactPhone).isValid ? (
                                   <span
                                     className="owner-view-verified-pill"
                                     style={{
@@ -1471,28 +1399,6 @@ export const AdoptionDetailsPage: React.FC = () => {
                                     <ShieldCheck size={13} />
                                     <span>Verified Caretaker 🛡️</span>
                                   </span>
-                                ) : contactPhone && validateIndianPhoneNumber(contactPhone).isValid ? (
-                                  <button
-                                    type="button"
-                                    onClick={handleTriggerCaretakerOtp}
-                                    disabled={isSendingCaretakerOtp}
-                                    style={{
-                                      padding: '3px 10px',
-                                      borderRadius: '999px',
-                                      backgroundColor: 'rgba(244, 114, 182, 0.12)',
-                                      color: '#db2777',
-                                      border: '1px solid rgba(244, 114, 182, 0.35)',
-                                      fontSize: '0.78rem',
-                                      fontWeight: 700,
-                                      cursor: 'pointer',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                    }}
-                                  >
-                                    {isSendingCaretakerOtp ? <RefreshCw size={12} className="animate-spin" /> : <ShieldAlert size={12} />}
-                                    <span>Verify via OTP</span>
-                                  </button>
                                 ) : null}
                               </div>
                             </div>
@@ -1567,50 +1473,12 @@ export const AdoptionDetailsPage: React.FC = () => {
                               onChange={(e) => {
                                 const val = e.target.value.replace(/\D/g, '').slice(0, 10);
                                 setContactPhone(val);
-                                if (val !== ownerProfile?.phone || !ownerProfile?.isPhoneVerified) {
-                                  setIsPhoneVerified(false);
-                                }
                               }}
                             />
                           </div>
-                          {isPhoneVerified ? (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#16a34a', fontSize: '0.82rem', fontWeight: 700, marginTop: '0.45rem' }}>
-                              <ShieldCheck size={15} />
-                              <span>Verified Caretaker Mobile (+91 {contactPhone}) 🛡️</span>
-                            </div>
-                          ) : contactPhone.trim().length === 10 && validateIndianPhoneNumber(contactPhone).isValid ? (
-                            <div style={{ marginTop: '0.65rem', padding: '10px 14px', borderRadius: '12px', backgroundColor: 'rgba(244, 114, 182, 0.08)', border: '1px solid rgba(244, 114, 182, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-main, #0f172a)', fontSize: '0.82rem', fontWeight: 600 }}>
-                                <ShieldAlert size={15} style={{ color: '#db2777' }} />
-                                <span>SMS OTP verification required for pet adoption</span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={handleTriggerCaretakerOtp}
-                                disabled={isSendingCaretakerOtp}
-                                style={{
-                                  padding: '6px 14px',
-                                  borderRadius: '8px',
-                                  backgroundColor: '#db2777',
-                                  color: '#ffffff',
-                                  border: 'none',
-                                  fontSize: '0.82rem',
-                                  fontWeight: 700,
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '6px',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {isSendingCaretakerOtp ? <RefreshCw size={13} className="animate-spin" /> : <ShieldCheck size={13} />}
-                                <span>Verify via SMS OTP</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="form-hint" style={{ marginTop: '0.35rem', display: 'block', fontSize: '0.78rem', color: '#94A3B8' }}>
-                              Protected with privacy masking on public listings.
-                            </span>
-                          )}
+                          <span className="form-hint" style={{ marginTop: '0.35rem', display: 'block', fontSize: '0.78rem', color: '#94A3B8' }}>
+                            Protected with privacy masking on public listings.
+                          </span>
                         </div>
 
                         {/* Email input */}
@@ -2486,17 +2354,6 @@ export const AdoptionDetailsPage: React.FC = () => {
         }}
         onContinue={handleOpenLocationSettings}
         theme="pink"
-      />
-
-      {/* 📱 Caretaker 6-Digit SMS OTP Verification Modal */}
-      <PhoneVerificationModal
-        isOpen={isPhoneModalOpen}
-        phoneNumber={validateIndianPhoneNumber(contactPhone).cleanDigits || contactPhone}
-        onClose={() => setIsPhoneModalOpen(false)}
-        onSuccess={handleCaretakerOtpSuccess}
-        onChangePhoneNumber={() => {
-          setIsEditingCaretaker(true);
-        }}
       />
     </div>
   );

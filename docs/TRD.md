@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **System** | FindLostPuppy Client, Android Bridge & Edge Gateway |
-| **Version** | `v1.0.13` (`versionCode 52`) |
+| **Version** | `v1.0.15` (`versionCode 54`) |
 | **Updated** | 2026-12-21 |
 | **Frontend Stack** | React 19.2.8, TypeScript 6.0.2, Vite 8.2.2, React Router 7.18.3 |
 | **Android Bridge** | Capacitor 8.5.2, Gradle 8.14.3, Java 21 |
@@ -14,7 +14,7 @@
 ## 1. System Architecture
 ```
 [Client: React 19 + Vite + Capacitor 8 Android]
-   ├── Firebase Auth (Google OAuth + Phone OTP)
+   ├── Firebase Auth (Google OAuth + Reviewer Custom Claims)
    ├── Cloud Firestore (profiles, pets, missing_reports, sightings, adoption_pets, app_suggestions)
    └── Cloudflare Worker (findlostpuppy-media.findlostpuppy.workers.dev)
          └── Signed Cloudinary Upload / Authenticated Delivery / Origin-Restricted Delete

@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Database** | Google Cloud Firestore (Default Database, Production Mode) |
-| **Version** | `v1.0.13` |
+| **Version** | `v1.0.15` |
 | **Updated** | 2026-12-21 |
 
 ---
@@ -45,7 +45,7 @@
 ### 5. `adoption_pets/{petId}` (Community Adoption Listings)
 - `id`, `ownerId`, `petName`, `breed`, `age`, `gender`, `size`, `description`
 - `state`, `district`, `city`, `photo`, `photos[]`, `status` (`'AVAILABLE' | 'ADOPTED'`)
-- Caretaker contact masked in public views; phone OTP verified before listing creation.
+- Caretaker contact masked in public views; Google Sign-In and `+91` mobile format validated before listing creation.
 - `createdAt`, `updatedAt`
 
 ### 6. `app_suggestions/{suggestionId}` (User Feedback -> Admin Portal)
