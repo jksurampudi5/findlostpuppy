@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **System** | FindLostPuppy Client, Android Bridge & Edge Gateway |
-| **Version** | `v1.0.15` (`versionCode 54`) |
+| **Version** | `v1.0.16` (`versionCode 55`) |
 | **Updated** | 2026-12-21 |
 | **Frontend Stack** | React 19.2.8, TypeScript 6.0.2, Vite 8.2.2, React Router 7.18.3 |
 | **Android Bridge** | Capacitor 8.5.2, Gradle 8.14.3, Java 21 |

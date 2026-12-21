@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Database** | Google Cloud Firestore (Default Database, Production Mode) |
-| **Version** | `v1.0.15` |
+| **Version** | `v1.0.16` |
 | **Updated** | 2026-12-21 |
 
 ---

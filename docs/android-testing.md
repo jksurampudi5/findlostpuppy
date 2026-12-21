@@ -3,7 +3,7 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Package ID** | `om.findlostpuppy.app` |
-| **Current Version** | `1.0.15` (`versionCode 54`) |
+| **Current Version** | `1.0.16` (`versionCode 55`) |
 | **Production Status** | Production Access Granted (2026-12-21) |
 | **Toolchain** | Capacitor 8.5.2, Gradle 8.14.3, Java 21 |
 
