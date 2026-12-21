@@ -116,7 +116,7 @@ export const SettingsLegalModal: React.FC<SettingsLegalModalProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="settings-tab-bar" role="tablist">
+        <div className="settings-tab-bar" role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: "8px", height: "auto" }}>
           <button
             type="button"
             role="tab"

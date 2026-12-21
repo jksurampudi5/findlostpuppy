@@ -101,6 +101,13 @@ export const PetSafety: React.FC<PetSafetyProps> = ({
 
   // ACTION 1: User chooses "My Pet is Safe" -> Go to Dashboard Pets At Home tab
   const handleMarkSafe = () => {
+    if (existingReport && existingReport.status === 'LOST') {
+      storageService.saveReport({
+        ...existingReport,
+        status: 'SAFE',
+        updatedAt: new Date().toISOString(),
+      });
+    }
     markPetSafe();
     setUserSelectedChoice('safe');
     setIsMissingModalOpen(false);
@@ -109,7 +116,7 @@ export const PetSafety: React.FC<PetSafetyProps> = ({
     triggerStarCelebration();
 
     showToast(`🐾 Wonderful! ${dogName || 'Your pup'} is safe at home.`, 'success');
-    setForwardDashboardState(null);
+    setForwardDashboardState({ activeTab: 'SAFE' });
     setIsTransitioningForward(true);
   };
 
@@ -212,7 +219,7 @@ export const PetSafety: React.FC<PetSafetyProps> = ({
       setShowSuccessTick(true);
       setTimeout(() => {
         setShowSuccessTick(false);
-        setForwardDashboardState(null);
+        setForwardDashboardState({ activeTab: 'LOST' });
         setIsTransitioningForward(true);
       }, 1000);
     } catch {

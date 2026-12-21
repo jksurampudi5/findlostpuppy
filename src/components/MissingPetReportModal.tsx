@@ -3,14 +3,11 @@ import { createPortal } from 'react-dom';
 import {
   X,
   Megaphone,
-  Clock,
   MapPin,
-  Sparkles,
   Compass,
-  CheckCircle2,
   Loader2,
-  Home,
   ChevronDown,
+  Dog,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { detectResilientLocation } from '../utils/geolocationHelper';
@@ -35,7 +32,44 @@ interface MissingPetReportModalProps {
   isEditing?: boolean;
 }
 
-/** Collects a pet's last-seen time and area in a modal backed by a recoverable local draft. */
+const getNowParts = () => {
+  const now = new Date();
+  const h24 = now.getHours();
+  const ampm: 'AM' | 'PM' = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return {
+    today: now.toISOString().split('T')[0],
+    year: String(now.getFullYear()),
+    month: String(now.getMonth() + 1).padStart(2, '0'),
+    day: String(now.getDate()).padStart(2, '0'),
+    hour12: String(h12).padStart(2, '0'),
+    minute: String(now.getMinutes()).padStart(2, '0'),
+    ampm,
+    hhmm24: `${String(h24).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+  };
+};
+
+const to24Hour = (hour12: string, minute: string, ampm: 'AM' | 'PM'): string => {
+  let h = Number(hour12) % 12;
+  if (ampm === 'PM') h += 12;
+  return `${String(h).padStart(2, '0')}:${minute.padStart(2, '0')}`;
+};
+
+const parse24To12 = (hhmm?: string): { hour12: string; minute: string; ampm: 'AM' | 'PM' } | null => {
+  if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm.trim())) return null;
+  const [hStr, mStr] = hhmm.trim().split(':');
+  const h24 = Number(hStr);
+  if (isNaN(h24) || h24 < 0 || h24 > 23) return null;
+  const ampm: 'AM' | 'PM' = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return {
+    hour12: String(h12).padStart(2, '0'),
+    minute: mStr.padStart(2, '0'),
+    ampm,
+  };
+};
+
+/** Collects a pet's last-seen date/time and 3-part location in a modal backed by a recoverable local draft. */
 export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
   isOpen,
   onClose,
@@ -46,70 +80,117 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
   isEditing = false,
 }) => {
   const { showToast } = useToast();
-
-  const today = new Date().toISOString().split('T')[0];
-  const currentTime = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
+  const initNow = getNowParts();
   const todayDate = new Date();
   const currentYear = todayDate.getFullYear();
+
   const buildDateString = (year: string, month: string, day: string) => {
     if (!year || !month || !day) return '';
     return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
   };
+
   const splitDateString = (value?: string) => {
-    const [year, month, day] = (value || today).split('-');
+    const [year, month, day] = (value || initNow.today).split('-');
     return {
-      year: year || String(currentYear),
-      month: month || String(todayDate.getMonth() + 1).padStart(2, '0'),
-      day: day || String(todayDate.getDate()).padStart(2, '0'),
+      year: year || initNow.year,
+      month: month || initNow.month,
+      day: day || initNow.day,
     };
   };
-  const initialDateParts = splitDateString(initialData?.dateLost || today);
-  const [dateLost, setDateLost] = useState(initialData?.dateLost || today);
+
+  const initialDateParts = splitDateString(initialData?.dateLost || initNow.today);
+  const initialTimeParts = parse24To12(initialData?.timeLost) || {
+    hour12: initNow.hour12,
+    minute: initNow.minute,
+    ampm: initNow.ampm,
+  };
+
+  const [dateLost, setDateLost] = useState(initialData?.dateLost || initNow.today);
   const [lostYear, setLostYear] = useState(initialDateParts.year);
   const [lostMonth, setLostMonth] = useState(initialDateParts.month);
   const [lostDay, setLostDay] = useState(initialDateParts.day);
-  const [timeLost, setTimeLost] = useState(initialData?.timeLost || currentTime);
-  // Initialize ONLY with existing report's location when editing; otherwise leave empty for the lost location
-  const [lastKnownLocation, setLastKnownLocation] = useState(
-    initialData?.lastKnownLocation || ''
-  );
+
+  const [lostHour, setLostHour] = useState(initialTimeParts.hour12);
+  const [lostMinute, setLostMinute] = useState(initialTimeParts.minute);
+  const [lostAmPm, setLostAmPm] = useState<'AM' | 'PM'>(initialTimeParts.ampm);
+
+  const [locArea, setLocArea] = useState('');
+  const [locDistrict, setLocDistrict] = useState('');
+  const [locState, setLocState] = useState('');
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
-  const [detectedSuccess, setDetectedSuccess] = useState(false);
+
   const autoDetectAttemptedRef = useRef(false);
   const draftKey = `findlostpuppy_draft_missing_report_${dog?.id || 'new'}`;
+
+  const timeLost = to24Hour(lostHour, lostMinute, lostAmPm);
+  const combinedLocation = [locArea.trim(), locDistrict.trim(), locState.trim()]
+    .filter(Boolean)
+    .join(', ');
+
   const yearOptions = Array.from({ length: 6 }, (_, index) => String(currentYear - index));
   const maxMonthForSelectedYear = Number(lostYear) === currentYear ? todayDate.getMonth() + 1 : 12;
   const monthOptions = Array.from({ length: maxMonthForSelectedYear }, (_, index) => String(index + 1).padStart(2, '0'));
   const daysInSelectedMonth = new Date(Number(lostYear), Number(lostMonth), 0).getDate();
-  const maxDayForSelectedMonth = Number(lostYear) === currentYear && Number(lostMonth) === todayDate.getMonth() + 1
-    ? todayDate.getDate()
-    : daysInSelectedMonth;
+  const maxDayForSelectedMonth =
+    Number(lostYear) === currentYear && Number(lostMonth) === todayDate.getMonth() + 1
+      ? todayDate.getDate()
+      : daysInSelectedMonth;
   const dayOptions = Array.from({ length: maxDayForSelectedMonth }, (_, index) => String(index + 1).padStart(2, '0'));
-  const isSelectedDateToday = buildDateString(lostYear, lostMonth, lostDay) === today;
-  const isSelectedDateFuture = buildDateString(lostYear, lostMonth, lostDay) > today;
 
-  useCrashSafeDraft(draftKey, { dateLost, timeLost, lastKnownLocation }, isOpen && !isEditing);
+  const hourOptions = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'));
+  const minuteOptions = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'));
 
-  // Sync state whenever modal opens or initialData changes
+  useCrashSafeDraft(
+    draftKey,
+    { dateLost, timeLost, locArea, locDistrict, locState },
+    isOpen && !isEditing
+  );
+
+  // Sync date, current time, and location whenever modal opens
   useEffect(() => {
-    if (isOpen) {
-      const now = new Date();
-      const draft = !initialData && !isEditing
-        ? readCrashSafeDraft<{ dateLost: string; timeLost: string; lastKnownLocation: string }>(draftKey)
-        : null;
-      const nextDateLost = initialData?.dateLost || draft?.dateLost || now.toISOString().split('T')[0];
-      const nextDateParts = splitDateString(nextDateLost);
-      setDateLost(nextDateLost);
-      setLostYear(nextDateParts.year);
-      setLostMonth(nextDateParts.month);
-      setLostDay(nextDateParts.day);
-      setTimeLost(initialData?.timeLost || draft?.timeLost || now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }));
-      setLastKnownLocation(initialData?.lastKnownLocation || draft?.lastKnownLocation || '');
-      setDetectedSuccess(false);
-      autoDetectAttemptedRef.current = false;
-    }
-  }, [isOpen, initialData, isEditing, draftKey]);
+    if (!isOpen) return;
+    const nowParts = getNowParts();
+    const draft = !initialData && !isEditing
+      ? readCrashSafeDraft<{
+          dateLost?: string;
+          timeLost?: string;
+          locArea?: string;
+          locDistrict?: string;
+          locState?: string;
+        }>(draftKey)
+      : null;
 
+    const nextDateLost = initialData?.dateLost || draft?.dateLost || nowParts.today;
+    const nextDateParts = splitDateString(nextDateLost);
+    setDateLost(nextDateLost);
+    setLostYear(nextDateParts.year);
+    setLostMonth(nextDateParts.month);
+    setLostDay(nextDateParts.day);
+
+    const parsedTime = parse24To12(initialData?.timeLost || draft?.timeLost);
+    if (parsedTime) {
+      setLostHour(parsedTime.hour12);
+      setLostMinute(parsedTime.minute);
+      setLostAmPm(parsedTime.ampm);
+    } else {
+      setLostHour(nowParts.hour12);
+      setLostMinute(nowParts.minute);
+      setLostAmPm(nowParts.ampm);
+    }
+
+    if (initialData?.lastKnownLocation) {
+      const parts = initialData.lastKnownLocation.split(',').map((p) => p.trim()).filter(Boolean);
+      setLocState(parts.length >= 1 ? parts[parts.length - 1] : '');
+      setLocDistrict(parts.length >= 2 ? parts[parts.length - 2] : '');
+      setLocArea(parts.length >= 3 ? parts.slice(0, -2).join(', ') : (parts[0] || ''));
+    } else if (draft?.locArea || draft?.locDistrict || draft?.locState) {
+      setLocArea(draft.locArea || '');
+      setLocDistrict(draft.locDistrict || '');
+      setLocState(draft.locState || '');
+    }
+
+    autoDetectAttemptedRef.current = false;
+  }, [isOpen, initialData, isEditing, draftKey, ownerProfile]);
 
   useEffect(() => {
     const maxMonth = Number(lostYear) === currentYear ? todayDate.getMonth() + 1 : 12;
@@ -117,26 +198,18 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
       setLostMonth(String(maxMonth).padStart(2, '0'));
       return;
     }
-
-    const maxDay = Number(lostYear) === currentYear && Number(lostMonth) === todayDate.getMonth() + 1
-      ? todayDate.getDate()
-      : new Date(Number(lostYear), Number(lostMonth), 0).getDate();
+    const maxDay =
+      Number(lostYear) === currentYear && Number(lostMonth) === todayDate.getMonth() + 1
+        ? todayDate.getDate()
+        : new Date(Number(lostYear), Number(lostMonth), 0).getDate();
     if (Number(lostDay) > maxDay) {
       setLostDay(String(maxDay).padStart(2, '0'));
       return;
     }
-
     const nextDateLost = buildDateString(lostYear, lostMonth, lostDay);
     if (nextDateLost) setDateLost(nextDateLost);
-  }, [lostYear, lostMonth, lostDay, currentYear, today]);
+  }, [lostYear, lostMonth, lostDay, currentYear]);
 
-  useEffect(() => {
-    if (isSelectedDateToday && timeLost && timeLost > currentTime) {
-      setTimeLost(currentTime);
-    }
-  }, [isSelectedDateToday, timeLost, currentTime]);
-
-  // Handle ESC key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) onClose();
@@ -145,39 +218,36 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // 1-Click Resilient Location Detection from the Place Where Pet is Lost
-  /** Fills the last-known location with a detected area name and reports detection or permission failures. */
   const autoDetectGPS = async (options?: { silent?: boolean }) => {
     setIsDetectingLocation(true);
     try {
       const geo = await detectResilientLocation();
-      const detectedParts = [
-        (geo as any).village,
-        geo.city,
-        geo.mandal,
-        geo.district,
-        geo.state,
-      ]
+      const areaParts = [(geo as any).village, geo.city, geo.mandal]
         .filter(Boolean)
-        .map((part) => String(part).trim())
-        .filter((part, index, arr) => part && arr.findIndex((item) => item.toLowerCase() === part.toLowerCase()) === index);
-      const area = detectedParts.join(', ');
-      if (!area) {
-        if (!options?.silent) showToast('Location was detected, but no safe public area name was available. Please enter a nearby landmark.', 'warning');
-        return;
-      }
+        .map((p) => String(p).trim())
+        .filter((p, idx, arr) => p && arr.findIndex((x) => x.toLowerCase() === p.toLowerCase()) === idx);
+      const pin = (geo as any).pincode ? String((geo as any).pincode).trim() : '';
+      const areaText = areaParts.join(', ') + (pin ? ` - ${pin}` : '');
 
-      // Exact coordinates must never be copied into the public report text.
-      setLastKnownLocation(area);
-      setDetectedSuccess(true);
-      if (!options?.silent) showToast('📍 Approximate lost area detected. You can edit it before broadcasting.', 'success');
+      if (areaText) setLocArea(areaText);
+      if (geo.district) setLocDistrict(String(geo.district).trim());
+      if (geo.state) setLocState(String(geo.state).trim());
+
+      if (!areaText && !geo.district && !geo.state) {
+        if (!options?.silent) showToast('Could not detect area details. Please fill the location fields.', 'warning');
+      } else if (!options?.silent) {
+        showToast('📍 Lost location detected!', 'success');
+      }
     } catch (err: any) {
       if (!options?.silent) {
-        const denied = err?.code === 'PERMISSION_DENIED' || err?.name === 'NotAllowedError' || /denied/i.test(err?.message || '');
+        const denied =
+          err?.code === 'PERMISSION_DENIED' ||
+          err?.name === 'NotAllowedError' ||
+          /denied/i.test(err?.message || '');
         showToast(
           denied
-            ? 'Location permission was not granted. Please allow location for FindLostPuppy or type the lost area manually.'
-            : 'Could not access location. Please type the lost landmark or area manually.',
+            ? 'Location permission denied. Please enter the lost location below.'
+            : 'Could not detect GPS location. Please enter the lost location below.',
           'warning'
         );
       }
@@ -187,51 +257,31 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
   };
 
 
-  // Auto-fill the missing-alert form when opened: current date/time are set above,
-  // and GPS tries to fill a safe public lost area. The user can edit before broadcast.
-  useEffect(() => {
-    if (!isOpen || isEditing || autoDetectAttemptedRef.current) return;
-    if (initialData?.lastKnownLocation) return;
-    autoDetectAttemptedRef.current = true;
-    autoDetectGPS({ silent: true });
-  }, [isOpen, isEditing, initialData?.lastKnownLocation]);
 
-  const homeAreaLabel =
-    (ownerProfile as any)?.approximateArea ||
-    ownerProfile?.city ||
-    ownerProfile?.streetOrLocality ||
-    ownerProfile?.mandalOrMunicipality ||
-    ownerProfile?.district ||
-    '';
-  const homeAreaDisplay = homeAreaLabel.split(',')[0].trim();
-
-  // Optional 1-Click Shortcut: Use Saved Home Location
-  const handleUseHomeArea = () => {
-    if (homeAreaDisplay) {
-      setLastKnownLocation(`Near Home (${homeAreaDisplay})`);
-      setDetectedSuccess(true);
-      showToast('🏠 Filled with your home area. You can edit or modify it below.', 'info');
-    }
-  };
-
-  if (!isOpen) return null;
-
-  /** Validates the last-known location, clears the draft, and passes report details to the submission callback. */
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSelectedDateFuture || dateLost > today) {
-      showToast('Lost date cannot be in the future. Please choose today or an earlier date.', 'warning');
+    const nowParts = getNowParts();
+
+    if (!dateLost) {
+      showToast('Please select the date when your pet went lost.', 'warning');
       return;
     }
 
-    if (dateLost === today && timeLost && timeLost > currentTime) {
+    if (dateLost > nowParts.today) {
+      showToast('Lost date cannot be in the future.', 'warning');
+      return;
+    }
+
+    if (dateLost === nowParts.today && timeLost > nowParts.hhmm24) {
       showToast('Lost time cannot be later than the current time.', 'warning');
-      setTimeLost(currentTime);
+      setLostHour(nowParts.hour12);
+      setLostMinute(nowParts.minute);
+      setLostAmPm(nowParts.ampm);
       return;
     }
 
-    if (!lastKnownLocation.trim()) {
-      showToast('Please specify the location or landmark where your dog was lost.', 'warning');
+    if (!combinedLocation) {
+      showToast('Please fill in the lost location before broadcasting.', 'warning');
       return;
     }
 
@@ -239,12 +289,15 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
     onSubmitReport({
       dateLost,
       timeLost,
-      lastKnownLocation: lastKnownLocation.trim(),
+      lastKnownLocation: combinedLocation,
     });
   };
 
+  if (!isOpen) return null;
+
   const dogName = dog?.name || 'Your Dog';
   const dogBreed = dog?.breed || 'Companion Pet';
+  const dogPhoto = dog?.primaryPhoto || dog?.photos?.[0] || '';
 
   const modalContent = (
     <div
@@ -255,7 +308,7 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
       aria-labelledby="missing-modal-title"
     >
       <div
-        className="modal-card missing-report-modal-card card"
+        className="modal-card missing-report-modal-card card" style={{ border: "1px solid rgba(249,115,22,0.55)", boxShadow: "0 0 28px rgba(249,115,22,0.35)" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -285,28 +338,52 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="missing-modal-form">
           <div className="missing-modal-body">
-            {/* Ultra-Slim Pet Profile Strip */}
-            <div className="missing-modal-pet-strip">
-              <div className="pet-strip-left">
-                <Sparkles size={14} className="text-terracotta" />
-                <span className="pet-strip-label">
-                  <strong>Reporting For:</strong> {dogName} ({dogBreed})
-                </span>
+            {/* Read-only Pet Photo Reference (matching Pet Details placeholder) */}
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '8px',
+                marginBottom: '16px',
+              }}
+            >
+              <div
+                style={{
+                  width: '78px',
+                  height: '78px',
+                  borderRadius: '9999px',
+                  border: '2px solid #f97316',
+                  boxShadow: '0 0 18px rgba(249, 115, 22, 0.35)',
+                  background: '#111827',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                }}
+              >
+                {dogPhoto ? (
+                  <img
+                    src={dogPhoto}
+                    alt={dogName}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <Dog size={34} style={{ color: '#f97316' }} />
+                )}
               </div>
-              {homeAreaDisplay && (
-                <span className="pet-strip-home-tag">
-                  Home: {homeAreaDisplay}
-                </span>
-              )}
+              <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#f8fafc', textAlign: 'center' }}>
+                {dogName} <span style={{ color: '#94a3b8', fontWeight: 500 }}>({dogBreed})</span>
+              </div>
             </div>
 
-            {/* Field 1: Date When Lost (Auto-filled with today's date) */}
+            {/* Field 1: Date When Lost */}
             <div className="form-group missing-form-group">
-              <label className="form-label cute-label" htmlFor="modal-date-lost">
+              <label className="form-label cute-label">
                 <span>Date When Lost</span>
                 <span className="required-star">*</span>
               </label>
-              <div className="missing-date-container-grid" id="modal-date-lost">
+              <div className="missing-date-selects" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
                 <label className="missing-date-select-wrap">
                   <span>Year</span>
                   <select value={lostYear} onChange={(e) => setLostYear(e.target.value)} required>
@@ -337,105 +414,107 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
               </div>
             </div>
 
-            {/* Field 2: Approximate Time (Stacked below Date) */}
+            {/* Field 2: Time When Lost (Hour / Minute / AM-PM) */}
             <div className="form-group missing-form-group">
-              <label className="form-label cute-label" htmlFor="modal-time-lost">
+              <label className="form-label cute-label">
                 <span>Approximate Time</span>
-                <span className="optional-tag">Optional</span>
+                <span className="required-star">*</span>
               </label>
-              <div className="input-with-icon">
-                <Clock size={16} className="input-icon text-terracotta" />
-                <input
-                  id="modal-time-lost"
-                  type="time"
-                  className="form-input cute-input"
-                  placeholder="e.g. 18:00"
-                  value={timeLost}
-                  max={isSelectedDateToday ? currentTime : undefined}
-                  onChange={(e) => {
-                    const nextTime = e.target.value;
-                    if (isSelectedDateToday && nextTime > currentTime) {
-                      setTimeLost(currentTime);
-                      showToast('Lost time cannot be later than the current time.', 'warning');
-                      return;
-                    }
-                    setTimeLost(nextTime);
-                  }}
-                />
+              <div className="missing-date-selects" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "8px" }}>
+                <label className="missing-date-select-wrap">
+                  <span>Hour</span>
+                  <select value={lostHour} onChange={(e) => setLostHour(e.target.value)} required>
+                    {hourOptions.map((hr) => (
+                      <option key={hr} value={hr}>{hr}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </label>
+                <label className="missing-date-select-wrap">
+                  <span>Min</span>
+                  <select value={lostMinute} onChange={(e) => setLostMinute(e.target.value)} required>
+                    {minuteOptions.map((mn) => (
+                      <option key={mn} value={mn}>{mn}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </label>
+                <label className="missing-date-select-wrap">
+                  <span>AM / PM</span>
+                  <select
+                    value={lostAmPm}
+                    onChange={(e) => setLostAmPm(e.target.value as 'AM' | 'PM')}
+                    required
+                  >
+                    <option value="AM">AM</option>
+                    <option value="PM">PM</option>
+                  </select>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </label>
               </div>
             </div>
 
-            {/* Field 3: Location Where Pet Was Lost (With 1-Click Auto-Detect Button) */}
+            {/* Field 3: Lost Location (3 auto-filled input bars) */}
             <div className="form-group missing-form-group missing-location-group">
               <div className="location-field-label-row">
-                <label className="form-label cute-label" htmlFor="modal-last-location" style={{ marginBottom: 0 }}>
+                <label className="form-label cute-label" style={{ marginBottom: 0 }}>
                   <span>Lost Location</span>
                   <span className="required-star">*</span>
                 </label>
-
-                {/* Location Action Buttons */}
-                <div className="location-action-btns-wrap">
-                  <button
-                    type="button"
-                    onClick={() => autoDetectGPS()}
-                    disabled={isDetectingLocation}
-                    className="btn btn-sm auto-detect-loc-btn"
-                    title="Detect GPS coordinates of the place where pet was lost"
-                  >
-                    {isDetectingLocation ? (
-                      <>
-                        <Loader2 size={13} className="spin-animate" />
-                        <span>Detecting Lost GPS...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Compass size={13} className="text-terracotta" />
-                        <span>Auto-Detect Lost Location</span>
-                      </>
-                    )}
-                  </button>
-
-                  {homeAreaDisplay && (
-                    <button
-                      type="button"
-                      onClick={handleUseHomeArea}
-                      className="btn btn-ghost btn-sm use-home-loc-btn"
-                      title="Use registered home area if pet was lost near home"
-                    >
-                      <Home size={12} />
-                      <span>Lost Near Home</span>
-                    </button>
+                <button
+                  type="button"
+                  onClick={() => autoDetectGPS()}
+                  disabled={isDetectingLocation}
+                  className="btn btn-sm auto-detect-loc-btn"
+                >
+                  {isDetectingLocation ? (
+                    <>
+                      <Loader2 size={13} className="spin-animate" />
+                      <span>Detecting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Compass size={13} className="text-terracotta" />
+                      <span>Auto-Detect Lost Location</span>
+                    </>
                   )}
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+                <div className="input-with-icon">
+                  <MapPin size={15} className="input-icon text-terracotta" />
+                  <input
+                    type="text"
+                    className="form-input cute-input"
+                    placeholder="Village / Mandal / Area & Pincode"
+                    value={locArea}
+                    onChange={(e) => setLocArea(e.target.value)}
+                    required
+                  />
                 </div>
-              </div>
-
-              <div className="input-with-icon location-main-input-wrap">
-                <MapPin size={16} className="input-icon text-terracotta" />
-                <input
-                  id="modal-last-location"
-                  type="text"
-                  className="form-input cute-input location-text-input"
-                  placeholder="Type landmark or area where pet was lost (e.g. Near City Park Gate, Benz Circle, Highway 16)"
-                  value={lastKnownLocation}
-                  onChange={(e) => {
-                    setLastKnownLocation(e.target.value);
-                    setDetectedSuccess(false);
-                  }}
-                  autoFocus
-                  required
-                />
-              </div>
-
-              <div className="location-hint-row">
-                {detectedSuccess ? (
-                  <span className="location-auto-success-tag">
-                    <CheckCircle2 size={13} /> Lost area filled. Edit it if needed before broadcasting.
-                  </span>
-                ) : (
-                  <span className="input-hint">
-                    We try to auto-fill the lost area. You can edit this landmark before broadcasting.
-                  </span>
-                )}
+                <div className="input-with-icon">
+                  <MapPin size={15} className="input-icon text-terracotta" />
+                  <input
+                    type="text"
+                    className="form-input cute-input"
+                    placeholder="District"
+                    value={locDistrict}
+                    onChange={(e) => setLocDistrict(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="input-with-icon">
+                  <MapPin size={15} className="input-icon text-terracotta" />
+                  <input
+                    type="text"
+                    className="form-input cute-input"
+                    placeholder="State"
+                    value={locState}
+                    onChange={(e) => setLocState(e.target.value)}
+                    required
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -445,6 +524,7 @@ export const MissingPetReportModal: React.FC<MissingPetReportModalProps> = ({
             <button
               type="button"
               className="btn btn-ghost btn-md"
+              style={{ color: '#e2e8f0', border: '1px solid rgba(255,255,255,0.22)' }}
               onClick={onClose}
             >
               Cancel
