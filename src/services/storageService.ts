@@ -621,17 +621,6 @@ class StorageService {
           .filter((p) => !this.isReportOrPetDeleted(undefined, p.id, p.id));
       }
 
-      for (const p of this.pets) {
-        if ((p.name || '').trim().toUpperCase() === 'SONU' || (p.id || '').includes('1788871495754')) {
-          if (!p.primaryPhoto || p.primaryPhoto === abulluImg || p.primaryPhoto.includes('abullu')) {
-            p.primaryPhoto = sonuImg;
-          }
-          if (!p.photos || p.photos.length === 0 || (p.photos.length === 1 && (p.photos[0] === abulluImg || p.photos[0].includes('abullu')))) {
-            p.photos = [sonuImg];
-          }
-        }
-      }
-
       const storedSkipped = localStorage.getItem(SKIPPED_PET_KEY);
       this.skippedPetUserIds = storedSkipped ? JSON.parse(storedSkipped) : [];
 
@@ -3022,10 +3011,7 @@ class StorageService {
 
       // Map Firebase pets to DogProfile
       const mappedPets: DogProfile[] = (pets || []).map((p: any) => {
-        let photo = resolveGenericMediaUrl(p.primaryPhoto || p.photo_url);
-        if (p.id === 'pet-1788871495754' || p.id === '1788885000505' || (p.name && p.name.toUpperCase() === 'SONU')) {
-          photo = sonuImg;
-        }
+        const photo = resolveGenericMediaUrl(p.primaryPhoto || p.photo_url);
         return {
           id: p.id,
           ownerId: p.ownerId || p.user_id,
@@ -3046,17 +3032,7 @@ class StorageService {
       // Map Firebase missing_reports to LostReport
       const mappedReports: LostReport[] = (reports || []).map((r: any) => {
         const petInfo = (pets || []).find((p: any) => p.id === r.dogId || p.id === r.pet_id || p.ownerId === r.ownerId);
-        let photo = resolveGenericMediaUrl(r.petPhoto || r.pet_photo || petInfo?.primaryPhoto || petInfo?.photo_url);
-        if (
-          r.id === 'LOST-1788885000505' ||
-          r.dogId === '1788885000505' ||
-          r.pet_id === '1788885000505' ||
-          r.pet_id === 'pet-1788871495754' ||
-          (r.petName && r.petName.toUpperCase() === 'SONU') ||
-          (r.pet_name && r.pet_name.toUpperCase() === 'SONU')
-        ) {
-          photo = sonuImg;
-        }
+        const photo = resolveGenericMediaUrl(r.petPhoto || r.pet_photo || petInfo?.primaryPhoto || petInfo?.photo_url);
         const derivedOwnerId = r.ownerId || r.user_id || petInfo?.ownerId || petInfo?.user_id || '';
         return {
           id: r.reportId || r.id,
