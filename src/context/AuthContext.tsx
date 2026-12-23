@@ -187,7 +187,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setUser(mappedUser);
           storageService.migrateUserDataToAuthenticatedUser(mappedUser.id, mappedUser.email);
           refreshProgressForUser(mappedUser);
-          storageService.pullFromFirebase().then(() => {
+          storageService.pullFromFirebase(true).then(() => {
             if (isMounted) {
               const freshest = authService.getCurrentUser() || mappedUser;
               setUser(freshest);
@@ -205,7 +205,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             return;
           }
           if (cachedUser) {
-            storageService.pullFromFirebase().then(() => {
+            storageService.pullFromFirebase(true).then(() => {
               if (isMounted) {
                 const freshest = authService.getCurrentUser() || cachedUser;
                 setUser(freshest);
@@ -301,8 +301,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setAuthNotice('');
       setUser(res.user);
       storageService.migrateUserDataToAuthenticatedUser(res.user.id, res.user.email);
-      await storageService.pullFromFirebase();
-      refreshProgressForUser(res.user);
+      await storageService.pullFromFirebase(true);
+      const freshest = authService.getCurrentUser() || res.user;
+      setUser(freshest);
+      refreshProgressForUser(freshest);
       return { success: true };
     }
 
