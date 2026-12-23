@@ -816,7 +816,7 @@ export const firebaseSyncService = {
 
   /**
    * Complete Master Hard Reset for Firestore:
-   * Wipes all profiles, pets (except memorial Sonu), missing reports (except memorial Sonu),
+   * Wipes all profiles, pets, missing reports,
    * sightings, and app suggestions across all Firestore collections.
    */
   async hardResetAllFirestoreData(): Promise<boolean> {

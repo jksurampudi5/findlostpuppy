@@ -21,4 +21,3 @@ In India, lost pets face high mortality and displacement risks due to dense traf
 - **Deny-by-Default Security:** Firestore rules restrict private pet records and SAFE status to authenticated owners only.
 - **Mutual Exclusivity:** A pet can never be simultaneously `LOST` and `SAFE`.
 - **Responsive Layout Stability:** Zero horizontal scrolling, zero viewport clipping, and full keyboard/notch compatibility.
-- **Asset Integrity:** Memorial asset Sonu (`#1788885000505`) strictly preserved as `/src/assets/sonu.jpg`.
