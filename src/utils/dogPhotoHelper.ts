@@ -36,7 +36,7 @@ export const resolveGenericMediaUrl = (url?: string | null): string => {
 
   // Tier 2 — Bundled static assets
   const lower = trimmed.toLowerCase();
-  if (lower === sonuImg.toLowerCase() || lower.endsWith('/sonu.jpg') || lower === 'sonu.jpg' || lower.includes('sonu')) {
+  if (lower === sonuImg.toLowerCase() || lower.endsWith('/sonu.jpg') || lower === 'sonu.jpg') {
     return sonuImg;
   }
   if (lower === abulluImg.toLowerCase() || lower.endsWith('/abullu.jpg') || lower === 'abullu.jpg' || lower.includes('abullu')) {
