@@ -26,8 +26,6 @@ import {
   isVerifiedIndianState,
 } from '../utils/indianRegionValidator';
 
-import abulluImg from '../assets/abullu.jpg';
-import sonuImg from '../assets/sonu.jpg';
 
 const REPORTS_KEY = 'findlostpuppy_reports_v1';
 const SIGHTINGS_KEY = 'findlostpuppy_sightings_v1';
