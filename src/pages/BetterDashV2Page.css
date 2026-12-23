@@ -978,3 +978,10 @@
     padding: 0 13px;
   }
 }
+
+/* Hide MapLibre attribution bar so it never collides with bottom stats bar */
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-bottom-right,
+.maplibregl-ctrl-bottom-left {
+  display: none !important;
+}

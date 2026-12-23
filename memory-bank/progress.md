@@ -16,7 +16,6 @@
 | **App Feedback Widget** | ✅ Complete | Clean modal with star rating, feedback box, and centered submit. |
 | **PII & Privacy Hardening** | ✅ Complete | Phone and email masking; exact coordinates hidden. |
 | **Firestore Security Rules** | ✅ Complete | Deny-by-default; private pet records owner-only. |
-| **Sonu Memorial Asset** | ✅ Complete | Sonu (`#1788885000505`) strictly preserved as `/src/assets/sonu.jpg`. |
 | **Android Capacitor Build** | ✅ Complete | Backup disabled; release AAB generated and tested. |
 | **Playwright MCP Server** | ✅ Complete | 35 tools registered; live navigation & screenshot verified. |
 | **Puppeteer & Sequential Thinking** | ✅ Complete | Configured in `~/.gemini/config/mcp_config.json`. |

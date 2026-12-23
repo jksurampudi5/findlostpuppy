@@ -133,11 +133,18 @@ export const PetStatus: React.FC = () => {
     };
 
     loadDashboardData();
+    // Pull fresh data from Firebase on mount so Web & Android Beta never show stale/missing Safe Pets
+    storageService.pullFromFirebase().then(loadDashboardData).catch(() => {});
+
     window.addEventListener('findlostpuppy_reports_updated', loadDashboardData);
+    window.addEventListener('findlostpuppy_data_synced', loadDashboardData);
+    window.addEventListener('findlostpuppy_session_updated', loadDashboardData);
     window.addEventListener('findlostpuppy_adoption_pets_updated', loadDashboardData);
     window.addEventListener('storage', loadDashboardData);
     return () => {
       window.removeEventListener('findlostpuppy_reports_updated', loadDashboardData);
+      window.removeEventListener('findlostpuppy_data_synced', loadDashboardData);
+      window.removeEventListener('findlostpuppy_session_updated', loadDashboardData);
       window.removeEventListener('findlostpuppy_adoption_pets_updated', loadDashboardData);
       window.removeEventListener('storage', loadDashboardData);
     };

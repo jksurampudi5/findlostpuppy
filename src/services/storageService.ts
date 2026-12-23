@@ -328,21 +328,15 @@ class StorageService {
 
     // Invariant 2: Ensure all reports have valid photo references (never forcing abulluImg for empty/deleted photos)
     for (const r of this.reports) {
-      const isSonu = (r.dog?.name || '').toUpperCase() === 'SONU' || normalizeReportId(r.id).includes('1788885000505');
-      if (isSonu) {
-        r.dog.primaryPhoto = sonuImg;
-        r.dog.photos = [sonuImg];
-      } else {
-        const ownerClean = (r.ownerId || '').replace(/^owner-/, '');
-        const registered = this.pets.find(
-          (p) => p.ownerId === r.ownerId || p.ownerId === `owner-${ownerClean}` || p.ownerId === ownerClean
-        );
-        if (!r.dog.primaryPhoto && registered?.primaryPhoto) {
-          r.dog.primaryPhoto = registered.primaryPhoto;
-        }
-        if (!r.dog.photos || r.dog.photos.length === 0) {
-          r.dog.photos = r.dog.primaryPhoto ? [r.dog.primaryPhoto] : [];
-        }
+      const ownerClean = (r.ownerId || '').replace(/^owner-/, '');
+      const registered = this.pets.find(
+        (p) => p.ownerId === r.ownerId || p.ownerId === `owner-${ownerClean}` || p.ownerId === ownerClean
+      );
+      if (!r.dog.primaryPhoto && registered?.primaryPhoto) {
+        r.dog.primaryPhoto = registered.primaryPhoto;
+      }
+      if (!r.dog.photos || r.dog.photos.length === 0) {
+        r.dog.photos = r.dog.primaryPhoto ? [r.dog.primaryPhoto] : [];
       }
     }
 
@@ -719,40 +713,34 @@ class StorageService {
         } catch {}
       }
 
-      // 3. Clear pet profiles photos (preserving local memorial asset Sonu)
+      // 3. Clear pet profiles photos
       const storedPets = localStorage.getItem(PETS_KEY);
       if (storedPets) {
         try {
           const pets: DogProfile[] = JSON.parse(storedPets);
-          const sanitizedPets = pets.map((p) => {
-            const isSonu = (p.name || '').trim().toUpperCase() === 'SONU' || (p.id || '').includes('1788871495754');
-            return {
-              ...p,
-              primaryPhoto: isSonu ? sonuImg : '',
-              photos: isSonu ? [sonuImg] : [],
-            };
-          });
+          const sanitizedPets = pets.map((p) => ({
+            ...p,
+            primaryPhoto: '',
+            photos: [],
+          }));
           localStorage.setItem(PETS_KEY, JSON.stringify(sanitizedPets));
           this.pets = sanitizedPets;
         } catch {}
       }
 
-      // 4. Clear reports dog photos (preserving local memorial asset Sonu)
+      // 4. Clear reports dog photos
       const storedReports = localStorage.getItem(REPORTS_KEY);
       if (storedReports) {
         try {
           const reports: LostReport[] = JSON.parse(storedReports);
-          const sanitizedReports = reports.map((r) => {
-            const isSonu = (r.dog?.name || '').trim().toUpperCase() === 'SONU' || (r.dogId || '').includes('1788871495754');
-            return {
-              ...r,
-              dog: {
-                ...r.dog,
-                primaryPhoto: isSonu ? sonuImg : '',
-                photos: isSonu ? [sonuImg] : [],
-              },
-            };
-          });
+          const sanitizedReports = reports.map((r) => ({
+            ...r,
+            dog: {
+              ...r.dog,
+              primaryPhoto: '',
+              photos: [],
+            },
+          }));
           localStorage.setItem(REPORTS_KEY, JSON.stringify(sanitizedReports));
           this.reports = sanitizedReports;
         } catch {}

@@ -1496,7 +1496,7 @@ export const BetterDashV2Page: React.FC = () => {
       center: [baseCoords.lon, baseCoords.lat],
       zoom: IDLE_ZOOM,
       pitch: 30,
-      minZoom: 6,
+      minZoom: 3.5,
       maxZoom: 17,
       attributionControl: false,
     });
@@ -2007,7 +2007,7 @@ export const BetterDashV2Page: React.FC = () => {
                       setSearchQuery(e.target.value);
                       setSearchOpen(true);
                     }}
-                    placeholder={`Search location from ${baseLabel}…`}
+                    placeholder="Search destination…"
                     aria-label="Search destination location"
                   />
                   {searchQuery && (
@@ -2128,7 +2128,14 @@ export const BetterDashV2Page: React.FC = () => {
             onClick={() => {
               setOverviewMode(false);
               setFollowMode(false);
-              setZoom((z) => Math.min(basemap === 'satellite' ? 17 : 20, Math.round((z + 0.5) * 10) / 10));
+              const map = mapRef.current;
+              const currentZoom = map ? map.getZoom() : zoom;
+              const maxZoom = basemap === 'satellite' ? 17 : 20;
+              const nextZoom = Math.min(maxZoom, Math.round((currentZoom + 1) * 10) / 10);
+              setZoom(nextZoom);
+              if (map) {
+                map.easeTo({ zoom: nextZoom, bearing: 0, duration: 220 });
+              }
             }}
             aria-label="Zoom in"
             title="Zoom in (+)"
@@ -2141,7 +2148,19 @@ export const BetterDashV2Page: React.FC = () => {
             onClick={() => {
               setOverviewMode(false);
               setFollowMode(false);
-              setZoom((z) => Math.max(6, Math.round((z - 0.5) * 10) / 10));
+              const map = mapRef.current;
+              const currentZoom = map ? map.getZoom() : zoom;
+              const nextZoom = Math.max(3.5, Math.round((currentZoom - 1) * 10) / 10);
+              setZoom(nextZoom);
+              if (map) {
+                map.easeTo({
+                  zoom: nextZoom,
+                  bearing: 0,
+                  pitch: nextZoom <= 6 ? 0 : map.getPitch(),
+                  ...(nextZoom <= 4.5 ? { center: [78.9629, 22.5937] } : {}),
+                  duration: 240,
+                });
+              }
             }}
             aria-label="Zoom out"
             title="Zoom out (-)"
