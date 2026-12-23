@@ -365,7 +365,25 @@ async function secureCloudinaryUpload(
 
   const finalUrl = finalized?.secureUrl || null;
   if (!finalUrl) {
-    console.warn('[storageBucketService] Failed to finalize media upload');
+    console.warn('[storageBucketService] Failed to finalize media upload — rolling back orphaned Cloudinary asset');
+    // ACID Atomicity: rollback uploaded asset so no orphan remains in Cloudinary
+    try {
+      if (uploaded.delete_token) {
+        await fetch(
+          `https://api.cloudinary.com/v1_1/${cloudName}/delete_by_token`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: uploaded.delete_token }),
+          },
+        );
+      }
+      if (uploaded.public_id) {
+        await callMediaFunction('deleteMediaAsset', { publicId: uploaded.public_id });
+      }
+    } catch (rollbackErr) {
+      console.warn('[storageBucketService] Rollback delete failed for', uploaded.public_id, rollbackErr);
+    }
     if (!lastStorageError) lastStorageError = 'Failed to finalize media upload in Cloudinary.';
     return null;
   }

@@ -55,7 +55,12 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     isValidOwnerPhoto(initialPhoto)
   );
   const [isEditing, setIsEditing] = useState<boolean>(!isProfileFilled);
+  const isEditingRef = useRef<boolean>(!isProfileFilled);
   const initialModeSetRef = useRef(false);
+
+  useEffect(() => {
+    isEditingRef.current = isEditing;
+  }, [isEditing]);
 
   const [savedSnapshot, setSavedSnapshot] = useState({
     name: initialCleanName,
@@ -114,17 +119,14 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
 
     if (p) {
       const cleanedName = sanitizePersonName(p.fullName, currentUser.email || p.email);
-      if (cleanedName) setFullName(cleanedName);
       const resolvedPhone = p.phone || currentUser.phone || '';
-      if (resolvedPhone) setPhone(resolvedPhone);
       const effectivePhoto = (p.photo && isValidOwnerPhoto(p.photo))
         ? p.photo
         : (currentUser.avatar && isValidOwnerPhoto(currentUser.avatar))
           ? currentUser.avatar
           : '';
-      if (effectivePhoto) setPhoto(effectivePhoto);
-      if (p.preferredContact) setPreferredContact(p.preferredContact);
 
+      // Always keep the cancel snapshot fresh with latest backend data
       setSavedSnapshot({
         name: cleanedName,
         phone: resolvedPhone,
@@ -139,26 +141,38 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
         isValidOwnerPhoto(effectivePhoto)
       );
 
-      if (hasAllThree) {
-        setIsEditing(false);
-      } else if (!initialModeSetRef.current) {
+      // Only apply backend values to live form inputs when NOT actively editing
+      if (!isEditingRef.current) {
+        if (cleanedName) setFullName(cleanedName);
+        if (resolvedPhone) setPhone(resolvedPhone);
+        if (effectivePhoto) setPhoto(effectivePhoto);
+        if (p.preferredContact) setPreferredContact(p.preferredContact);
+      }
+
+      // Only auto-select view vs. edit mode once on initial load.
+      // Never force setIsEditing(false) while the user is editing —
+      // only Cancel or Save Profile may exit edit mode.
+      if (!initialModeSetRef.current) {
         initialModeSetRef.current = true;
-        setIsEditing(true);
+        setIsEditing(!hasAllThree);
       }
     } else if (currentUser) {
       const cleanedName = sanitizePersonName(currentUser.name, currentUser.email);
-      if (cleanedName) setFullName(cleanedName);
-      if (currentUser.phone) setPhone(currentUser.phone);
-      if (currentUser.avatar && isValidOwnerPhoto(currentUser.avatar)) {
-        setPhoto(currentUser.avatar);
-      }
+      const effectiveAvatar =
+        currentUser.avatar && isValidOwnerPhoto(currentUser.avatar) ? currentUser.avatar : '';
 
       setSavedSnapshot({
         name: cleanedName,
         phone: currentUser.phone || '',
-        photo: currentUser.avatar && isValidOwnerPhoto(currentUser.avatar) ? currentUser.avatar : '',
+        photo: effectiveAvatar,
         contact: 'phone',
       });
+
+      if (!isEditingRef.current) {
+        if (cleanedName) setFullName(cleanedName);
+        if (currentUser.phone) setPhone(currentUser.phone);
+        if (effectiveAvatar) setPhoto(effectiveAvatar);
+      }
 
       if (!initialModeSetRef.current) {
         initialModeSetRef.current = true;
