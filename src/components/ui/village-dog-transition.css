@@ -1,268 +1,223 @@
-/* ==========================================================================
-   Village Dog Video Transition Styles
-   Natural black Indie puppy running on soft village mud ground
-   Responsive for localhost web & Android Play Store (Capacitor)
-   ========================================================================== */
+/* ============================================================================
+ * VillageDogTransition — Interactive Minimal Paw-Wave Transition
+ * Solid opaque dark backdrop + Owner/Location violet lighting.
+ * Less text, continuous paw wave, tap anywhere to continue immediately.
+ * ============================================================================ */
 
-.flp-village-transition {
+.flp-vt-overlay {
+  --vt-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --vt-accent: #93c5fd;
+  --vt-glow: rgba(147, 197, 253, 0.2);
+
   position: fixed;
   inset: 0;
+  min-height: 100dvh;
   z-index: 99999;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background-color: #060708;
-  color: #f5f2ed;
-  overflow: hidden;
-  isolation: isolate;
-  user-select: none;
-  -webkit-user-select: none;
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  padding:
+    max(1rem, env(safe-area-inset-top))
+    max(0.75rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom))
+    max(0.75rem, env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 50% 48%, rgba(147, 197, 253, 0.08) 0%, transparent 58%),
+    #10141c;
+  cursor: pointer;
+  animation: vtOverlayIn 0.28s var(--vt-ease-out) forwards;
 }
 
-/* Responsive Video Container - Centered Mobile 9:16 Portrait Canvas */
-.flp-village-video-wrapper {
-  position: relative;
-  width: min(440px, 100vw);
-  height: 100vh;
-  max-height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.flp-vt-overlay[data-direction="backward"] {
+  --vt-accent: #93c5fd;
+  --vt-glow: rgba(147, 197, 253, 0.2);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(147, 197, 253, 0.08) 0%, transparent 58%),
+    #10141c;
 }
 
-/* Video & Animated Runner Stage */
-.flp-village-fallback-stage {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle at 50% 40%, #1e1b18 0%, #0d0e11 65%, #060708 100%);
-  overflow: hidden;
-  z-index: 1;
-  transition: opacity 0.4s ease;
-}
-
-.flp-village-fallback-stage.is-video-active {
-  opacity: 0.1;
-}
-
-.flp-village-fallback-glow {
-  position: absolute;
-  top: 35%;
-  width: 240px;
-  height: 240px;
-  background: radial-gradient(circle, rgba(249, 115, 22, 0.15) 0%, rgba(245, 158, 11, 0.05) 50%, transparent 75%);
-  filter: blur(24px);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.flp-village-fallback-path {
-  position: absolute;
-  bottom: 22%;
-  left: -20%;
-  right: -20%;
-  height: 120px;
-  background: radial-gradient(ellipse at center, rgba(62, 46, 32, 0.5) 0%, rgba(30, 22, 16, 0.2) 60%, transparent 80%);
-  border-top: 1px solid rgba(249, 115, 22, 0.12);
-  pointer-events: none;
-}
-
-.flp-village-dog-runner {
-  position: relative;
-  width: 140px;
-  height: 140px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: villageDogTrotBounce 0.42s infinite alternate ease-in-out;
-  z-index: 2;
-}
-
-.flp-village-fallback-stage[data-direction="backward"] .flp-village-dog-runner {
-  transform: scaleX(-1);
-}
-
-.flp-village-dog-sprite {
+.flp-vt-card {
   width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65));
-}
-
-.flp-village-dog-shadow {
-  position: absolute;
-  bottom: 8px;
-  width: 90px;
-  height: 16px;
-  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.75) 0%, transparent 75%);
-  border-radius: 50%;
-  animation: villageDogShadowPulse 0.42s infinite alternate ease-in-out;
-}
-
-@keyframes villageDogTrotBounce {
-  0% { transform: translateY(0) rotate(-2deg); }
-  100% { transform: translateY(-16px) rotate(2deg); }
-}
-
-@keyframes villageDogShadowPulse {
-  0% { transform: scale(1); opacity: 0.8; }
-  100% { transform: scale(0.72); opacity: 0.4; }
-}
-
-.flp-village-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  z-index: 3;
-}
-
-.flp-village-video.is-playing {
-  opacity: 1;
-}
-
-/* Soft Vignette Overlay to blend video edges into obsidian background */
-.flp-village-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at center,
-    transparent 45%,
-    rgba(6, 7, 8, 0.4) 75%,
-    rgba(6, 7, 8, 0.95) 100%
-  );
+  max-width: min(390px, calc(100vw - 24px));
+  padding: clamp(2rem, 5.5vw, 2.6rem) clamp(1.25rem, 5vw, 2.25rem);
+  border-radius: 26px;
+  background: rgba(21, 27, 38, 0.94);
+  border: 1px solid rgba(147, 197, 253, 0.28);
   box-shadow:
-    inset 0 60px 80px rgba(6, 7, 8, 0.85),
-    inset 0 -60px 80px rgba(6, 7, 8, 0.85);
-}
-
-/* Top Floating Brand Card */
-.flp-village-header {
-  position: absolute;
-  top: max(env(safe-area-inset-top, 24px), 24px);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: rgba(14, 16, 19, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f5f2ed;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-.flp-village-header__badge-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #34d399; /* Refreshing natural green pulse */
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
-  animation: villageDotPulse 1.2s infinite ease-in-out;
-}
-
-@keyframes villageDotPulse {
-  0%, 100% { opacity: 0.5; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1.15); }
-}
-
-/* Bottom Mission Floating Card */
-.flp-village-card {
-  position: absolute;
-  bottom: max(env(safe-area-inset-bottom, 24px), 24px);
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: min(400px, calc(100vw - 36px));
-  padding: 18px 20px 16px;
-  border-radius: 20px;
-  background: rgba(12, 14, 17, 0.82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 0 0 3px rgba(147, 197, 253, 0.08),
+    0 0 28px var(--vt-glow),
+    0 24px 64px -20px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   text-align: center;
+  color: #e8eef6;
+  outline: none;
+  transition: transform 0.2s var(--vt-ease-out), border-color 0.2s var(--vt-ease-out);
+  animation: vtCardInForward 0.36s var(--vt-ease-out) forwards;
 }
 
-.flp-village-message {
-  margin: 0;
-  font-size: clamp(17px, 3.8vw, 20px);
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.01em;
+.flp-vt-overlay[data-direction="backward"] .flp-vt-card {
+  background: rgba(21, 27, 38, 0.94);
+  border-color: rgba(147, 197, 253, 0.28);
+  box-shadow:
+    0 0 0 3px rgba(147, 197, 253, 0.08),
+    0 0 28px var(--vt-glow),
+    0 24px 64px -20px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation-name: vtCardInBackward;
 }
 
-.flp-village-subtext {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: #a09d98;
-  font-weight: 500;
+.flp-vt-card:hover {
+  transform: scale(1.02);
+  border-color: var(--vt-accent);
 }
 
-/* Steps Flow */
-.flp-village-steps {
+.flp-vt-card:active {
+  transform: scale(0.98);
+}
+
+/* Continuous looping paw-print wave */
+.flp-paw-trail {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-top: 14px;
-  font-size: 12px;
+  gap: clamp(0.85rem, 3.6vw, 1.45rem);
+  height: 58px;
+  margin-bottom: 1.65rem;
+}
+
+.flp-vt-overlay[data-direction="backward"] .flp-paw-trail {
+  flex-direction: row-reverse;
+}
+
+.flp-paw-step {
+  display: inline-flex;
+  width: clamp(26px, 6vw, 34px);
+  height: clamp(26px, 6vw, 34px);
+  color: var(--vt-accent);
+  opacity: 0.22;
+  transform: scale(0.88) rotate(90deg);
+  animation: vtPawWave 1.6s var(--vt-ease-out) infinite;
+}
+
+.flp-paw-step.is-low {
+  margin-top: 16px;
+}
+
+.flp-paw-step.is-high {
+  margin-bottom: 16px;
+}
+
+.flp-vt-overlay[data-direction="backward"] .flp-paw-step {
+  animation-name: vtPawWaveBack;
+}
+
+.flp-paw-svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  filter: drop-shadow(0 0 10px var(--vt-glow));
+}
+
+/* Minimal bold typography */
+.flp-vt-message {
+  margin: 0 0 0.7rem;
+  font-size: clamp(1.65rem, 5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #f8fafc;
+}
+
+.flp-vt-steps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: clamp(0.9rem, 3.2vw, 1.02rem);
   font-weight: 600;
 }
 
-.flp-village-step--from {
-  color: #8b8882;
+.flp-vt-step--from { color: #64748b; }
+.flp-vt-step--to { color: var(--vt-accent); }
+.flp-vt-arrow { color: #94a3b8; }
+
+/* Keyframes (transform + opacity only) */
+@keyframes vtOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.flp-village-arrow {
-  color: #e2dfd9;
-  font-size: 14px;
+@keyframes vtCardInForward {
+  from { opacity: 0; transform: translateX(18px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-.flp-village-step--to {
-  color: #ffffff;
+@keyframes vtCardInBackward {
+  from { opacity: 0; transform: translateX(-18px) scale(0.96); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-/* Clean Progress Bar */
-.flp-village-progress-track {
-  width: 100%;
-  height: 4px;
-  margin-top: 14px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  overflow: hidden;
+@keyframes vtPawWave {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.86) rotate(90deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.12) rotate(90deg);
+  }
+  60% {
+    opacity: 0.65;
+    transform: scale(0.98) rotate(90deg);
+  }
 }
 
-.flp-village-progress-bar {
-  height: 100%;
-  width: 100%;
-  background: linear-gradient(90deg, #e2dfd9, #ffffff);
-  border-radius: 999px;
-  transform-origin: left center;
-  transform: scaleX(var(--village-progress, 0));
-  transition: transform 0.05s linear;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+@keyframes vtPawWaveBack {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.86) rotate(-90deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.12) rotate(-90deg);
+  }
+  60% {
+    opacity: 0.65;
+    transform: scale(0.98) rotate(-90deg);
+  }
 }
 
-.flp-village-transition[data-direction="backward"] .flp-village-progress-bar {
-  transform-origin: right center;
+@media (max-width: 480px) {
+  .flp-vt-card {
+    border-radius: 22px;
+  }
+
+  .flp-paw-trail {
+    gap: 0.7rem;
+    height: 48px;
+    margin-bottom: 1.35rem;
+  }
+
+  .flp-paw-step {
+    width: 26px;
+    height: 26px;
+  }
+
+  .flp-paw-step.is-low {
+    margin-top: 12px;
+  }
+
+  .flp-paw-step.is-high {
+    margin-bottom: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flp-vt-overlay,
+  .flp-vt-card,
+  .flp-paw-step {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
