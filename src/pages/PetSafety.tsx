@@ -99,8 +99,20 @@ export const PetSafety: React.FC<PetSafetyProps> = ({
   const dogName = existingReport?.dog?.name || existingPet?.name || 'My Dog';
   const breed = existingReport?.dog?.breed || existingPet?.breed || 'Companion Pet';
 
+  const hasRegisteredPet = Boolean(existingPet || existingReport?.dogId);
+
+  const requirePetOrRedirect = (): boolean => {
+    if (!hasRegisteredPet) {
+      showToast('Please add your pet first before updating pet safety.', 'warning');
+      navigate('/pet-choice');
+      return false;
+    }
+    return true;
+  };
+
   // ACTION 1: User chooses "My Pet is Safe" -> Go to Dashboard Pets At Home tab
   const handleMarkSafe = () => {
+    if (!requirePetOrRedirect()) return;
     if (existingReport && existingReport.status === 'LOST') {
       storageService.saveReport({
         ...existingReport,
@@ -124,6 +136,7 @@ export const PetSafety: React.FC<PetSafetyProps> = ({
   // The LOST state is committed only after the form is submitted successfully.
   /** Opens the missing-report form, or shows an existing-broadcast notice when the pet is already reported missing. */
   const handleSelectMissing = () => {
+    if (!requirePetOrRedirect()) return;
     setUserSelectedChoice('missing');
     if (existingReport?.status === 'LOST') {
       setIsMissingModalOpen(false);
@@ -142,6 +155,7 @@ export const PetSafety: React.FC<PetSafetyProps> = ({
     lastKnownLocation: string;
   }) => {
     if (!user) return;
+    if (!requirePetOrRedirect()) return;
     if (existingReport?.status === 'LOST' && !isEditingExisting) {
       setIsMissingModalOpen(false);
       setShowAlreadyBroadcast(true);

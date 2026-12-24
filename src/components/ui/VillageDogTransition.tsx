@@ -14,8 +14,8 @@ export interface VillageDogTransitionProps {
   onComplete: () => void;
 }
 
-const DEFAULT_FORWARD_DURATION_MS = 15000;
-const DEFAULT_BACKWARD_DURATION_MS = 15000;
+const DEFAULT_FORWARD_DURATION_MS = 3000;
+const DEFAULT_BACKWARD_DURATION_MS = 3000;
 
 const PAW_INDICES = [0, 1, 2, 3, 4];
 

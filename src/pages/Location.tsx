@@ -21,6 +21,7 @@ import type { OwnerProfile, LocationLocality } from '../types';
 import { isValidOwnerPhoto } from '../utils/dogPhotoHelper';
 import { BackButton } from '../components/ui/back-button';
 import { VillageDogTransition } from '../components/ui/VillageDogTransition';
+import './Location.css';
 import { PermissionRationaleModal } from '../components/PermissionRationaleModal';
 import { normalizeToEnglishText, hasNonLatinScript } from '../utils/indicTransliteration';
 import { useLocationDetection, type LocationDetectionResult } from '../hooks/useLocationDetection';
@@ -947,7 +948,7 @@ export const Location: React.FC<LocationProps> = ({
               {/* 1. STATE SQUARE */}
               <button
                 type="button"
-                className="loc-grid-square loc-gsq-state"
+                className={`loc-grid-square loc-gsq-state${state ? ' is-filled' : ''}`}
                 onClick={() => setActiveLocationModal('state')}
                 title="Click to select State"
               >
@@ -965,7 +966,7 @@ export const Location: React.FC<LocationProps> = ({
               {/* 2. DISTRICT SQUARE */}
               <button
                 type="button"
-                className="loc-grid-square loc-gsq-district"
+                className={`loc-grid-square loc-gsq-district${district ? ' is-filled' : ''}`}
                 onClick={() => setActiveLocationModal('district')}
                 title="Click to select District"
               >
@@ -985,7 +986,7 @@ export const Location: React.FC<LocationProps> = ({
               {/* 3. SUB-DISTRICT (MANDAL / TEHSIL / TALUK) SQUARE */}
               <button
                 type="button"
-                className="loc-grid-square loc-gsq-mandal"
+                className={`loc-grid-square loc-gsq-mandal${mandalOrMunicipality ? ' is-filled' : ''}`}
                 onClick={() => setActiveLocationModal('mandal')}
                 title={`Click to select ${subDistrictTerm}`}
               >
@@ -1005,7 +1006,7 @@ export const Location: React.FC<LocationProps> = ({
               {/* 4. HOME BASE SQUARE */}
               <button
                 type="button"
-                className="loc-grid-square loc-gsq-home"
+                className={`loc-grid-square loc-gsq-home${city ? ' is-filled' : ''}`}
                 onClick={() => setActiveLocationModal('city')}
                 title="Click to select Home Base (City / Village)"
               >

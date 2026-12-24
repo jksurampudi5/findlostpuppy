@@ -1,0 +1,21 @@
+/* Remove red border on all Location cards (including Home Base when empty);
+   shine emerald green on ALL 4 cards when filled */
+button.loc-grid-square.loc-gsq-state,
+button.loc-grid-square.loc-gsq-district,
+button.loc-grid-square.loc-gsq-mandal,
+button.loc-grid-square.loc-gsq-home,
+button.loc-grid-square.loc-gsq-home:not(.has-dog-alert) {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+button.loc-grid-square.loc-gsq-state.is-filled,
+button.loc-grid-square.loc-gsq-district.is-filled,
+button.loc-grid-square.loc-gsq-mandal.is-filled,
+button.loc-grid-square.loc-gsq-home.is-filled,
+button.loc-grid-square.loc-gsq-home:not(.has-dog-alert).is-filled {
+  border-color: rgba(52, 211, 153, 0.65) !important;
+  box-shadow:
+    0 0 0 2px rgba(52, 211, 153, 0.14),
+    0 0 20px rgba(52, 211, 153, 0.24) !important;
+}

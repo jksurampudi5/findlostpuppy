@@ -50,6 +50,8 @@ import {
   initialBearingDeg,
 } from '../utils/geoNavigation';
 import { isPlausibleMovement, validateGpsCoordinate } from '../utils/gpsValidator';
+import { BackButton } from '../components/ui/back-button';
+import { VillageDogTransition } from '../components/ui/VillageDogTransition';
 import './BetterDashV2Page.css';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -932,6 +934,7 @@ export const BetterDashV2Page: React.FC = () => {
   const [basemap, setBasemap] = useState<BasemapMode>('satellite');
   const [navUiMode, setNavUiMode] = useState<NavUiMode>('auto');
   const [courseUp, setCourseUp] = useState<boolean>(false);
+  const [showBackTransition, setShowBackTransition] = useState<boolean>(false);
   const [followMode, setFollowMode] = useState<boolean>(true);
   const [zoom, setZoom] = useState<number>(IDLE_ZOOM);
   const [gpsMode, setGpsMode] = useState<'live' | 'sim'>('live');
@@ -1971,14 +1974,11 @@ export const BetterDashV2Page: React.FC = () => {
       <div className="bd-hud">
         <header className="bd-top-bar">
           <div className="bd-top-left">
-              <button
-                type="button"
-                className="bd-icon-btn"
-                onClick={() => navigate('/homepage')}
-                aria-label="Back to home"
-              >
-                <ArrowLeft size={19} aria-hidden="true" />
-              </button>
+              <BackButton
+                onClick={() => setShowBackTransition(true)}
+                title="Back to Home"
+                aria-label="Back to Home"
+              />
 
               {/* Google Maps-Style Destination Search Bar */}
               <div className="bd-search-wrap">
@@ -2388,6 +2388,18 @@ export const BetterDashV2Page: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+      {showBackTransition && (
+        <VillageDogTransition
+          direction="backward"
+          fromStep="Travel Tracker"
+          toStep="Home"
+          durationMs={3000}
+          onComplete={() => {
+            setShowBackTransition(false);
+            navigate('/homepage');
+          }}
+        />
       )}
     </main>
   );
