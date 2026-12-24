@@ -19,7 +19,6 @@ import { PetDetails } from './pages/PetDetails';
 import { PetSafety } from './pages/PetSafety';
 import { GuestSightingPage } from './pages/GuestSightingPage';
 import { RegisteredPet } from './pages/RegisteredPet';
-import { AdoptionDetailsPage } from './pages/AdoptionDetailsPage';
 
 // Unlocked Experience Pages
 import { DiscoveryPage } from './pages/DiscoveryPage';
@@ -208,12 +207,13 @@ function MainAppFlow() {
       />
       <Route path="/pet-choice" element={<Navigate to="/choice" replace />} />
 
-      <Route path="/adoption-details" element={<AdoptionDetailsPage />} />
-      <Route path="/adoption_details" element={<AdoptionDetailsPage />} />
-      <Route path="/add-adoption" element={<AdoptionDetailsPage />} />
-      <Route path="/add_adoption" element={<AdoptionDetailsPage />} />
-      <Route path="/adoption-pet" element={<AdoptionDetailsPage />} />
-      <Route path="/adoption_pet" element={<AdoptionDetailsPage />} />
+      {/* Adoption creation routes disabled for security (component kept for future use) */}
+      <Route path="/adoption-details" element={<Navigate to="/homepage" replace />} />
+      <Route path="/adoption_details" element={<Navigate to="/homepage" replace />} />
+      <Route path="/add-adoption" element={<Navigate to="/homepage" replace />} />
+      <Route path="/add_adoption" element={<Navigate to="/homepage" replace />} />
+      <Route path="/adoption-pet" element={<Navigate to="/homepage" replace />} />
+      <Route path="/adoption_pet" element={<Navigate to="/homepage" replace />} />
       <Route path="/adoption" element={<Navigate to="/homepage" state={{ tab: 'ADOPTION' }} replace />} />
 
       <Route
