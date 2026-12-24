@@ -931,7 +931,7 @@ export const BetterDashV2Page: React.FC = () => {
   // Dash state
   const [basemap, setBasemap] = useState<BasemapMode>('satellite');
   const [navUiMode, setNavUiMode] = useState<NavUiMode>('auto');
-  const [courseUp, setCourseUp] = useState<boolean>(true);
+  const [courseUp, setCourseUp] = useState<boolean>(false);
   const [followMode, setFollowMode] = useState<boolean>(true);
   const [zoom, setZoom] = useState<number>(IDLE_ZOOM);
   const [gpsMode, setGpsMode] = useState<'live' | 'sim'>('live');
