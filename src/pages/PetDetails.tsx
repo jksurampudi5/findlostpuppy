@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
@@ -13,6 +13,8 @@ import {
   Bone,
   Dog,
   Fingerprint,
+  Heart,
+  Home,
   Ruler,
   VenusAndMars,
   X,
@@ -30,6 +32,7 @@ import { compressImage } from '../utils/imageCompressor';
 import { applyPhotoChangeTracking, canChangePhoto } from '../utils/photoChangePolicy';
 import { BackButton } from '../components/ui/back-button';
 import { VillageDogTransition } from '../components/ui/VillageDogTransition';
+import './PawMemoriesPage.css';
 import {
   DOG_AGE_OPTIONS,
   DOG_SIZE_OPTIONS,
@@ -74,7 +77,12 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
   const petId = existingPet?.id || petDraftId;
 
   // Form Field States
+  const location = useLocation();
+  const routeState = (location.state as { defaultDestination?: 'SAFE_PETS' | 'PAW_MEMORIES' } | null) || null;
   const [dogName, setDogName] = useState(existingPet?.name || '');
+  const [destination, setDestination] = useState<'SAFE_PETS' | 'PAW_MEMORIES'>(
+    routeState?.defaultDestination || existingPet?.destination || 'SAFE_PETS'
+  );
   const [breed, setBreed] = useState(existingPet?.breed || '');
   const [gender, setGender] = useState<DogGender | ''>(existingPet?.gender || '');
   const [age, setAge] = useState(existingPet?.age || '');
@@ -551,6 +559,7 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
       collarInfo: finalCollar,
       primaryPhoto: finalPrimary || '',
       photos: finalAdditionals.filter(Boolean),
+      destination,
       createdAt: existingPet?.createdAt || new Date().toISOString(),
     };
     const photoChanged = Boolean(finalPrimary) && finalPrimary !== existingPet?.primaryPhoto;
@@ -1087,6 +1096,46 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
 
               {/* 3. Fixed Information Row System */}
               <form ref={petFormRef} onSubmit={handleSubmit} className="pet-info-form">
+                {/* Destination Selection: Safe Pets (default) vs Paw Memories */}
+                <div className="pet-destination-section" role="radiogroup" aria-label="Where would you like to save your pet?">
+                  <span className="pet-destination-title">Where would you like to save your pet?</span>
+                  <div className="pet-destination-grid">
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={destination === 'SAFE_PETS'}
+                      className={`pet-destination-card${destination === 'SAFE_PETS' ? ' is-selected' : ''}`}
+                      onClick={() => setDestination('SAFE_PETS')}
+                    >
+                      <div className="pet-destination-icon">
+                        <Home size={20} />
+                      </div>
+                      <div className="pet-destination-copy">
+                        <strong>Safe Pets</strong>
+                        <span>My pet is currently safe with me.</span>
+                      </div>
+                      {destination === 'SAFE_PETS' && <Check size={16} className="pet-destination-check" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={destination === 'PAW_MEMORIES'}
+                      className={`pet-destination-card${destination === 'PAW_MEMORIES' ? ' is-selected' : ''}`}
+                      onClick={() => setDestination('PAW_MEMORIES')}
+                    >
+                      <div className="pet-destination-icon">
+                        <Heart size={20} />
+                      </div>
+                      <div className="pet-destination-copy">
+                        <strong>Paw Memories</strong>
+                        <span>Preserve beautiful photographs and memories of my beloved companion.</span>
+                      </div>
+                      {destination === 'PAW_MEMORIES' && <Check size={16} className="pet-destination-check" />}
+                    </button>
+                  </div>
+                </div>
+
                 <div className="pet-info-rows-container">
                   {/* ROW 1: Pet Name */}
                   <div
@@ -1211,48 +1260,7 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                     </div>
                   </div>
 
-                  {/* ROW 7: Distinctive Marks */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => openTextModal('marks')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <Fingerprint size={19} />
-                    </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Distinctive Marks (Optional)
-                      </span>
-                      <span className={`pet-info-value ${!distinguishingMarks ? 'placeholder' : ''}`}>
-                        {distinguishingMarks || 'None (optional)'}
-                      </span>
-                    </div>
-                  </div>
 
-                  {/* ROW 8: Collar, Tag, or Microchip */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => setActiveModal('collar')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <Tag size={19} />
-                    </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Collar, Tag, or Microchip
-                      </span>
-                      <span className={`pet-info-value ${!collarChoice ? 'placeholder' : ''}`}>
-                        {collarChoice
-                          ? (collarChoice === 'Yes'
-                              ? (collarDetails && collarDetails.toLowerCase().trim() !== 'yes' ? `Yes (${collarDetails})` : 'Yes')
-                              : 'No')
-                          : 'Select Collar, Tag or Microchip'}
-                      </span>
-                    </div>
-                    <div className="pet-info-action">
-                      <ChevronDown size={18} />
-                    </div>
-                  </div>
 
                   {/* Optional companion detail input when Collar/Tag is Yes */}
                   {hasCollarOrChip && (

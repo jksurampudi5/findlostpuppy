@@ -118,6 +118,8 @@ export interface DogProfile {
   medicalNotes?: string;
   primaryPhoto: string;
   photos: string[];
+  destination?: 'SAFE_PETS' | 'PAW_MEMORIES';
+  memoryStory?: string;
   photoChangeMonth?: string;
   photoChangeCount?: number;
   photoLastChangedAt?: string;

@@ -8,6 +8,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   ArrowUp,
+  Camera,
   CheckCircle2,
   Car,
   Compass,
@@ -51,6 +52,7 @@ import {
 import { isPlausibleMovement, validateGpsCoordinate } from '../utils/gpsValidator';
 import { BackButton } from '../components/ui/back-button';
 import { VillageDogTransition } from '../components/ui/VillageDogTransition';
+import { travelMemoryService, type TravelMemory } from '../services/travelMemoryService';
 import './BetterDashV2Page.css';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -134,7 +136,7 @@ interface RouteProgress {
 
 const ARRIVAL_RADIUS_M = 55;
 const OFF_ROUTE_REFETCH_M = 40;
-const RIDING_ZOOM = 16.0;
+const RIDING_ZOOM = 17.2;
 const IDLE_ZOOM = 14.0;
 
 const APPLE_DARK_STYLE: maplibregl.StyleSpecification = {
@@ -934,6 +936,17 @@ export const BetterDashV2Page: React.FC = () => {
   const [navUiMode, setNavUiMode] = useState<NavUiMode>('auto');
   const [courseUp, setCourseUp] = useState<boolean>(false);
   const [showBackTransition, setShowBackTransition] = useState<boolean>(false);
+  const [travelMemories, setTravelMemories] = useState<TravelMemory[]>(() => travelMemoryService.getAll());
+  const [selectedMemory, setSelectedMemory] = useState<TravelMemory | null>(null);
+  const [showPlacesModal, setShowPlacesModal] = useState<boolean>(false);
+  const [arrivalPhotoDataUrl, setArrivalPhotoDataUrl] = useState<string | null>(null);
+  const memoryMarkersRef = useRef<maplibregl.Marker[]>([]);
+
+  useEffect(() => {
+    void travelMemoryService.pullFromFirestore().then((items) => {
+      if (items.length > 0) setTravelMemories(items);
+    });
+  }, []);
   const [followMode, setFollowMode] = useState<boolean>(true);
   const [zoom, setZoom] = useState<number>(IDLE_ZOOM);
   const [gpsMode, setGpsMode] = useState<'live' | 'sim'>('live');
@@ -1609,6 +1622,32 @@ export const BetterDashV2Page: React.FC = () => {
     }
   }, [riderFix, compassDeg]);
 
+  // Render saved trip memory photo pins on the map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    memoryMarkersRef.current.forEach((m) => m.remove());
+    memoryMarkersRef.current = travelMemories.map((mem) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'bd-memory-pin';
+      el.title = `${mem.placeName} — ${new Date(mem.dateIso).toLocaleDateString()}`;
+      el.setAttribute('aria-label', `View photo memory at ${mem.placeName}`);
+      el.textContent = '📷';
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSelectedMemory(mem);
+      });
+      return new maplibregl.Marker({ element: el, anchor: 'center' })
+        .setLngLat([mem.lon, mem.lat])
+        .addTo(map);
+    });
+    return () => {
+      memoryMarkersRef.current.forEach((m) => m.remove());
+      memoryMarkersRef.current = [];
+    };
+  }, [travelMemories]);
+
   // Debounced Google Maps-style place search (NEVER fires on GPS ticks or when closed)
   useEffect(() => {
     const q = searchQuery.trim();
@@ -1979,7 +2018,7 @@ export const BetterDashV2Page: React.FC = () => {
                 aria-label="Back to Home"
               />
 
-              {/* Google Maps-Style Destination Search Bar */}
+              {/* Google Maps-Style Destination Search Bar (always from current location) */}
               <div className="bd-search-wrap">
                 <form
                   className="bd-search-bar"
@@ -2123,6 +2162,18 @@ export const BetterDashV2Page: React.FC = () => {
         <div className="bd-right-rail">
           <button
             type="button"
+            className={`bd-icon-btn bd-places-btn ${showPlacesModal ? 'is-active' : ''}`}
+            onClick={() => setShowPlacesModal(true)}
+            aria-label="Places Visited"
+            title={`Places Visited (${travelMemories.length})`}
+          >
+            <Camera size={18} aria-hidden="true" />
+            {travelMemories.length > 0 && (
+              <span className="bd-places-badge">{travelMemories.length}</span>
+            )}
+          </button>
+          <button
+            type="button"
             className="bd-icon-btn"
             onClick={() => {
               setOverviewMode(false);
@@ -2140,6 +2191,18 @@ export const BetterDashV2Page: React.FC = () => {
             title="Zoom in (+)"
           >
             <Plus size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`bd-icon-btn bd-places-btn ${showPlacesModal ? 'is-active' : ''}`}
+            onClick={() => setShowPlacesModal(true)}
+            aria-label="Places Visited"
+            title={`Places Visited (${travelMemories.length})`}
+          >
+            <Camera size={18} aria-hidden="true" />
+            {travelMemories.length > 0 && (
+              <span className="bd-places-badge">{travelMemories.length}</span>
+            )}
           </button>
           <button
             type="button"
@@ -2366,11 +2429,41 @@ export const BetterDashV2Page: React.FC = () => {
                 <strong>{formatDistance(arrivalModal.maxFromBaseM)}</strong>
               </div>
             </div>
+            <div className="bd-memory-upload">
+              <label className="bd-memory-upload-btn">
+                <Camera size={16} aria-hidden="true" />
+                <span>{arrivalPhotoDataUrl ? 'Change Trip Photo' : 'Upload Trip Photo'}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === 'string') {
+                        setArrivalPhotoDataUrl(reader.result);
+                      }
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </label>
+              {arrivalPhotoDataUrl && (
+                <img
+                  src={arrivalPhotoDataUrl}
+                  alt="Trip memory preview"
+                  className="bd-memory-preview"
+                />
+              )}
+            </div>
             <div className="bd-modal-actions">
               <button
                 type="button"
                 className="bd-modal-secondary"
                 onClick={() => {
+                  setArrivalPhotoDataUrl(null);
                   setArrivalModal(null);
                   void handleReset();
                 }}
@@ -2380,10 +2473,147 @@ export const BetterDashV2Page: React.FC = () => {
               <button
                 type="button"
                 className="bd-modal-primary"
-                onClick={() => setArrivalModal(null)}
+                onClick={() => {
+                  if (arrivalModal) {
+                    const coords = riderFix ?? baseCoords;
+                    const saved = travelMemoryService.add({
+                      userId: user?.id,
+                      placeName: arrivalModal.destinationName,
+                      lat: coords.lat,
+                      lon: coords.lon,
+                      photoDataUrl: arrivalPhotoDataUrl || '',
+                      dateIso: new Date().toISOString(),
+                      travelledM: arrivalModal.travelledM,
+                      durationSec: arrivalModal.durationSec,
+                    });
+                    setTravelMemories((prev) => [saved, ...prev]);
+                  }
+                  setArrivalPhotoDataUrl(null);
+                  setArrivalModal(null);
+                }}
               >
-                OK, Done
+                {arrivalPhotoDataUrl ? 'Save Memory' : 'OK, Done'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showPlacesModal && (
+        <div
+          className="bd-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Places Visited"
+          onClick={() => setShowPlacesModal(false)}
+        >
+          <div className="bd-modal-card bd-places-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="bd-memory-close"
+              aria-label="Close Places Visited"
+              onClick={() => setShowPlacesModal(false)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            <h2 className="bd-places-title">Places Visited</h2>
+            <p className="bd-places-subtitle">
+              Saved to <code>places_visited</code> (Cloudinary &amp; Firestore)
+            </p>
+            {travelMemories.length === 0 ? (
+              <div className="bd-places-empty">
+                No places visited yet. Reach a destination to save your first visit!
+              </div>
+            ) : (
+              <div className="bd-places-list">
+                {travelMemories.map((mem) => (
+                  <div key={mem.id} className="bd-place-card">
+                    <div
+                      className="bd-place-thumb-wrap"
+                      onClick={() => {
+                        setShowPlacesModal(false);
+                        setSelectedMemory(mem);
+                        mapRef.current?.flyTo({ center: [mem.lon, mem.lat], zoom: 16 });
+                      }}
+                    >
+                      {mem.photoDataUrl ? (
+                        <img src={mem.photoDataUrl} alt={mem.placeName} className="bd-place-thumb" />
+                      ) : (
+                        <div className="bd-place-placeholder">
+                          <Camera size={22} aria-hidden="true" />
+                          <span>No photo</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="bd-place-info">
+                      <strong>{mem.placeName}</strong>
+                      <span>{new Date(mem.dateIso).toLocaleString()}</span>
+                      <span className="bd-place-meta">
+                        {formatDistance(mem.travelledM)} · {formatDuration(mem.durationSec)}
+                      </span>
+                    </div>
+                    <label className="bd-place-upload-btn" title={mem.photoDataUrl ? 'Replace photo' : 'Upload photo'}>
+                      <Camera size={15} aria-hidden="true" />
+                      <span>{mem.photoDataUrl ? 'Edit' : 'Upload'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              const updated = travelMemoryService.updatePhoto(mem.id, reader.result);
+                              setTravelMemories(updated);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {selectedMemory && (
+        <div
+          className="bd-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Trip memory at ${selectedMemory.placeName}`}
+          onClick={() => setSelectedMemory(null)}
+        >
+          <div className="bd-modal-card bd-memory-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="bd-memory-close"
+              aria-label="Close memory popup"
+              onClick={() => setSelectedMemory(null)}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+            <img
+              src={selectedMemory.photoDataUrl}
+              alt={selectedMemory.placeName}
+              className="bd-memory-full-img"
+            />
+            <h3>{selectedMemory.placeName}</h3>
+            <p className="bd-memory-date">
+              {new Date(selectedMemory.dateIso).toLocaleString()}
+            </p>
+            <div className="bd-modal-stats">
+              <div className="bd-modal-stat">
+                <span>Travelled</span>
+                <strong>{formatDistance(selectedMemory.travelledM)}</strong>
+              </div>
+              <div className="bd-modal-stat">
+                <span>Duration</span>
+                <strong>{formatDuration(selectedMemory.durationSec)}</strong>
+              </div>
             </div>
           </div>
         </div>
