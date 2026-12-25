@@ -15,6 +15,7 @@ import { ConsentPage } from './pages/ConsentPage';
 import { EmailAuthPage } from './pages/EmailAuthPage';
 import { OwnerProfile } from './pages/OwnerProfile';
 import { Location } from './pages/Location';
+import { PawMemoriesPage } from './pages/PawMemoriesPage';
 import { PetDetails } from './pages/PetDetails';
 import { PetSafety } from './pages/PetSafety';
 import { GuestSightingPage } from './pages/GuestSightingPage';
@@ -214,6 +215,7 @@ function MainAppFlow() {
       <Route path="/add_adoption" element={<Navigate to="/homepage" replace />} />
       <Route path="/adoption-pet" element={<Navigate to="/homepage" replace />} />
       <Route path="/adoption_pet" element={<Navigate to="/homepage" replace />} />
+      <Route path="/paw-memories" element={<PawMemoriesPage />} />
       <Route path="/adoption" element={<Navigate to="/homepage" state={{ tab: 'ADOPTION' }} replace />} />
 
       <Route

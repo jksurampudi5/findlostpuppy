@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, ArrowRight, Share2, Lock } from 'lucide-react';
+import { AlertTriangle, Calendar, Camera, Check, Dog, Eye, Heart, Home, MapPin, Navigation, RotateCcw, ShieldCheck, Sparkles, Trash2, X, ArrowRight, Share2, Lock } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { admobService } from '../services/admobService';
 import { useAuth } from '../context/AuthContext';
@@ -667,7 +667,7 @@ export const PetStatus: React.FC = () => {
             </button>
           </div>
 
-          <p className="dashboard-status-choice-hint">Pick one status below to view sightings, safe pets, missing pets, or open travel tracker.</p>
+          <p className="dashboard-status-choice-hint">Pick one status below to view sightings, safe pets, missing pets, or paw memories.</p>
 
           <div className="dashboard-status-filter-buttons dashboard-2x2-status-grid loc-grid-2x2" role="tablist" aria-label="Pet safety and adoption status filter">
             {/* 1. SIGHTINGS (Top Left) */}
@@ -759,47 +759,47 @@ export const PetStatus: React.FC = () => {
               </div>
             </div>
 
-            {/* 5. TRAVEL TRACKER (Bottom Right) */}
+            {/* 4. PAW MEMORIES (Bottom Right) */}
             <div
               className="dashboard-status-filter-btn"
-              onClick={() => navigate('/tracko-v2')}
+              onClick={() => navigate('/paw-memories')}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
-                  navigate('/tracko-v2');
+                  navigate('/paw-memories');
                 }
               }}
               style={{
-                borderColor: 'rgba(56, 189, 248, 0.35)',
-                background: 'radial-gradient(circle at top center, rgba(14, 165, 233, 0.16), rgba(15, 23, 42, 0.72))',
+                borderColor: 'rgba(255, 121, 0, 0.42)',
+                background: 'radial-gradient(circle at top center, rgba(255, 121, 0, 0.16), rgba(18, 18, 22, 0.82))',
               }}
             >
               <div className="dashboard-status-card-top">
                 <div
                   className="dashboard-status-card-icon-badge"
                   style={{
-                    backgroundColor: 'rgba(14, 165, 233, 0.16)',
-                    color: '#38BDF8',
-                    borderColor: 'rgba(56, 189, 248, 0.35)',
+                    backgroundColor: 'rgba(255, 121, 0, 0.16)',
+                    color: '#FF7900',
+                    borderColor: 'rgba(255, 121, 0, 0.4)',
                   }}
                 >
-                  <MapPin size={22} />
+                  <Heart size={22} />
                 </div>
               </div>
               <div className="dashboard-status-card-copy">
-                <strong>Travel Tracker</strong>
+                <strong>Paw Memories</strong>
               </div>
               <div className="dashboard-status-card-bottom-action">
                 <span
                   className="dashboard-card-action-btn"
                   style={{
-                    backgroundColor: 'rgba(14, 165, 233, 0.16)',
-                    color: '#7DD3FC',
-                    borderColor: 'rgba(56, 189, 248, 0.3)',
+                    backgroundColor: 'rgba(255, 121, 0, 0.16)',
+                    color: '#FF9A3C',
+                    borderColor: 'rgba(255, 121, 0, 0.35)',
                   }}
                 >
-                  <span>Open Travel Tracker</span>
+                  <span>View Memories</span>
                   <ArrowRight size={13} />
                 </span>
               </div>

@@ -3010,19 +3010,22 @@ class StorageService {
       // Map Firebase pets to DogProfile
       const mappedPets: DogProfile[] = (pets || []).map((p: any) => {
         const photo = resolveGenericMediaUrl(p.primaryPhoto || p.photo_url);
+        const existingLocal = this.pets.find((lp) => lp.id === p.id);
         return {
           id: p.id,
           ownerId: p.ownerId || p.user_id,
           name: p.name,
           breed: p.breed || 'Companion Pet',
           gender: p.gender || 'Male',
-          age: '2 years',
-          size: 'Medium (10-25kg)',
+          age: p.age || existingLocal?.age || '2 years',
+          size: p.size || existingLocal?.size || 'Medium (10-25kg)',
           color: p.color || '',
           distinguishingMarks: p.distinguishingMarks || p.markings || '',
           collarInfo: p.collarInfo || '',
           primaryPhoto: photo,
           photos: p.photos && p.photos.length > 0 ? p.photos : (photo ? [photo] : []),
+          destination: p.destination || existingLocal?.destination || (String(p.id || '').startsWith('memory-') ? 'PAW_MEMORIES' : 'SAFE_PETS'),
+          memoryStory: p.memoryStory ?? existingLocal?.memoryStory,
           createdAt: p.createdAt || p.created_at || new Date().toISOString(),
         };
       });
