@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Optional Facebook Auth SDK referenced by @capacitor-firebase/authentication (not used in this app)
+-dontwarn com.facebook.**
+-keep class com.getcapacitor.** { *; }
+-keep class io.capawesome.capacitorjs.plugins.firebase.authentication.** { *; }

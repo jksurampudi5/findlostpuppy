@@ -12,7 +12,7 @@ import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
 import type { SuggestionCategory } from '../types';
 
-export const PLAY_STORE_DETAILS_URL = 'https://play.google.com/store/apps/details?id=om.findlostpuppy.app&hl=en-US&ah=6AkRSsY1key8_VyeUYB02AhzUpg';
+export const PLAY_STORE_DETAILS_URL = 'https://play.google.com/store/apps/details?id=om.findlostpuppy.app&hl=en-US';
 export const PLAY_STORE_TESTING_URL = 'https://play.google.com/apps/testing/om.findlostpuppy.app';
 export const PLAY_STORE_REVIEW_URL =
   import.meta.env.VITE_PLAY_STORE_URL || PLAY_STORE_DETAILS_URL;
@@ -297,7 +297,7 @@ export const PlayStoreEarlyAccessButton: React.FC<{ className?: string }> = ({ c
 
   const handleOpenEarlyAccess = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.stopPropagation();
-    showToast('⭐ Opening Google Play Early Access...', 'info');
+    showToast('⭐ Opening Google Play Store...', 'info');
   };
 
   return (
@@ -307,7 +307,7 @@ export const PlayStoreEarlyAccessButton: React.FC<{ className?: string }> = ({ c
       rel="noopener noreferrer"
       className={`playstore-early-access-btn ${className}`.trim()}
       onClick={handleOpenEarlyAccess}
-      aria-label="Rate FindLostPuppy on Google Play Early Access"
+      aria-label="Rate FindLostPuppy on Google Play Store"
     >
       <Star size={18} fill="#FFB800" stroke="#FFB800" />
       <span>Rate on Play Store</span>
