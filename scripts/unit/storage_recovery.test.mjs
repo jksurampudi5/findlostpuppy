@@ -24,7 +24,13 @@ async function fixture(seed = {}) {
       './authService': { authService: { getCurrentUser: () => null } },
       './firebaseSyncService': { firebaseSyncService: sync },
       './storageBucketService': { storageBucketService: media },
-      '../utils/dogPhotoHelper': { resolveGenericMediaUrl: (url) => url, isPetPhotoUrl: () => false },
+      '../utils/dogPhotoHelper': { resolveGenericMediaUrl: (url) => url, isPetPhotoUrl: () => false, isValidOwnerPhoto: () => true },
+      '../utils/indianRegionValidator': {
+        evaluateUserIndianResidency: () => ({ allowed: true, reason: 'ok' }),
+        isCoordinatesInsideIndia: () => true,
+        isKnownNonIndianLocation: () => false,
+        isVerifiedIndianState: () => true,
+      },
       '../assets/abullu.jpg': 'synthetic-other.jpg', '../assets/sonu.jpg': 'synthetic-memorial.jpg',
     }, globals: { localStorage: storage, window, navigator: { onLine: true }, setInterval: interval },
   }).storageService;
