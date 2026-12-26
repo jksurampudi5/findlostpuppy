@@ -55,7 +55,6 @@ export const PetStatus: React.FC = () => {
 
   const isDashboardAdmin = Boolean(
     user?.isAdmin ||
-    user?.email?.toLowerCase().trim() === 'jksurmpudi5@gmail.com' ||
     user?.email?.toLowerCase().trim() === 'jksurampudi5@gmail.com'
   );
 
