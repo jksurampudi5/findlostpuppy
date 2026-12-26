@@ -43,16 +43,14 @@ export const PawMemoriesPage: React.FC = () => {
 
   const loadMemories = () => {
     const all = storageService.getAllPets();
-    const mine = all.filter((p) => {
+    const visibleMemories = all.filter((p) => {
       const isMemory = p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-');
       if (!isMemory) return false;
-      if (!user) return false;
-      if (user.isAdmin) return true;
-      return p.ownerId === user.id || p.ownerId === `owner-${user.id}`;
+      return Boolean(user);
     });
-    setPets(mine);
+    setPets(visibleMemories);
     if (viewerPet) {
-      const updated = mine.find((p) => p.id === viewerPet.id) || null;
+      const updated = visibleMemories.find((p) => p.id === viewerPet.id) || null;
       setViewerPet(updated);
     }
   };

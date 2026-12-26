@@ -776,16 +776,28 @@ export const firebaseSyncService = {
           where('latitude', '==', null),
           where('longitude', '==', null),
         );
-        const [profileSnap, petSnap, ownReportSnap, publicReportsSnap, sightingsSnap] = await Promise.all([
+        const publicPawMemoriesQuery = query(
+          collection(db, 'pets'),
+          where('destination', '==', 'PAW_MEMORIES'),
+        );
+        const [profileSnap, petSnap, publicMemoriesSnap, ownReportSnap, publicReportsSnap, sightingsSnap] = await Promise.all([
           getDoc(doc(db, 'profiles', currentUser.uid)),
           getDoc(doc(db, 'pets', currentUser.uid)),
+          getDocs(publicPawMemoriesQuery).catch(() => ({ docs: [] } as any)),
           getDoc(doc(db, 'missing_reports', currentUser.uid)),
           getDocs(publicLostReportsQuery),
           getDocs(publicSightingsQuery),
         ]);
 
         profiles = profileSnap.exists() ? [{ id: profileSnap.id, ...profileSnap.data() }] : [];
-        pets = petSnap.exists() ? [{ id: petSnap.id, ...petSnap.data() }] : [];
+        const petsById = new Map<string, any>();
+        for (const d of publicMemoriesSnap.docs || []) {
+          petsById.set(d.id, { id: d.id, ...d.data() });
+        }
+        if (petSnap.exists()) {
+          petsById.set(petSnap.id, { id: petSnap.id, ...petSnap.data() });
+        }
+        pets = [...petsById.values()];
         const reportsById = new Map(
           publicReportsSnap.docs.map((d) => [d.id, { id: d.id, ...d.data() }]),
         );

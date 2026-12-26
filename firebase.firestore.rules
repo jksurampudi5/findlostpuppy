@@ -42,7 +42,7 @@ service cloud.firestore {
     }
 
     match /pets/{userId} {
-      allow read: if owns(userId) || isAdmin();
+      allow read: if owns(userId) || isAdmin() || (signedIn() && resource.data.destination == 'PAW_MEMORIES');
       allow create, update: if owns(userId) && request.resource.data.ownerId == request.auth.uid;
       allow delete: if owns(userId) || isAdmin();
     }
