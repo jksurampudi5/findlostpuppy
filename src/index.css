@@ -262,6 +262,141 @@
   .network-status-banner button { margin-left: 1.75rem; }
 }
 
+/* Full-screen centered connectivity recovery overlay (preserves mounted form DOM underneath). */
+.network-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  background: rgba(9, 11, 16, 0.94);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  animation: networkOverlayFade 0.2s ease-out;
+}
+
+.network-overlay-card {
+  width: 100%;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2.25rem 1.75rem;
+  border-radius: 1.75rem;
+  background: linear-gradient(180deg, rgba(24, 27, 34, 0.96), rgba(15, 17, 23, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  animation: networkCardPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.network-overlay-icon {
+  width: 4.75rem;
+  height: 4.75rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 1.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.network-overlay.is-offline .network-overlay-icon {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(248, 113, 113, 0.28);
+  box-shadow: 0 0 36px rgba(239, 68, 68, 0.16);
+}
+
+.network-overlay.is-reconnecting .network-overlay-icon {
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(251, 146, 60, 0.3);
+  box-shadow: 0 0 36px rgba(249, 115, 22, 0.16);
+}
+
+.network-overlay.is-warning .network-overlay-icon {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(251, 191, 36, 0.28);
+  box-shadow: 0 0 36px rgba(245, 158, 11, 0.16);
+}
+
+.network-overlay.is-online .network-overlay-icon {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(74, 222, 128, 0.32);
+  box-shadow: 0 0 40px rgba(34, 197, 94, 0.2);
+}
+
+.network-overlay-title {
+  margin: 0 0 0.55rem;
+  color: #f9fafb;
+  font-size: clamp(1.2rem, 4.2vw, 1.375rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.network-overlay-message {
+  margin: 0;
+  max-width: 19rem;
+  color: rgba(229, 231, 235, 0.72);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.network-overlay-retry {
+  margin-top: 1.5rem;
+  min-height: 2.9rem;
+  padding: 0.65rem 1.65rem;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  box-shadow: 0 10px 26px rgba(234, 88, 12, 0.32);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.network-overlay-retry:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.network-overlay-retry:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.network-overlay-retry:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@keyframes networkOverlayFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes networkCardPop {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-overlay,
+  .network-overlay-card {
+    animation: none;
+  }
+}
+
 /* Shared recovery states: intentionally lightweight for Android WebView. */
 .fallback-shell {
   width: 100%;
