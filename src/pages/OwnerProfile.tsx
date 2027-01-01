@@ -17,6 +17,7 @@ import { applyPhotoChangeTracking, canChangePhoto } from '../utils/photoChangePo
 import { CameraModal } from '../components/CameraModal';
 import { BackButton } from '../components/ui/back-button';
 import { VillageDogTransition } from '../components/ui/VillageDogTransition';
+import { clearCrashSafeDraft, readCrashSafeDraft, useCrashSafeDraft } from '../hooks/useCrashSafeDraft';
 
 interface OwnerProfileProps {
   onSuccess?: () => void;
@@ -61,6 +62,23 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
   useEffect(() => {
     isEditingRef.current = isEditing;
   }, [isEditing]);
+
+  // Crash-safe local draft for unfinished text inputs only (never stores server data)
+  const ownerDraftKey = `findlostpuppy_draft_owner_${user?.id || 'anon'}`;
+  useCrashSafeDraft(
+    ownerDraftKey,
+    { fullName, phone, preferredContact },
+    Boolean(user && isEditing)
+  );
+  useEffect(() => {
+    if (!user || !isEditing) return;
+    const draft = readCrashSafeDraft<{ fullName?: string; phone?: string; preferredContact?: ContactMethod }>(ownerDraftKey);
+    if (!draft) return;
+    if (!fullName && draft.fullName) setFullName(draft.fullName);
+    if (!phone && draft.phone) setPhone(draft.phone);
+    if (draft.preferredContact) setPreferredContact(draft.preferredContact);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownerDraftKey]);
 
   const [savedSnapshot, setSavedSnapshot] = useState({
     name: initialCleanName,
@@ -558,6 +576,7 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     };
 
     storageService.saveOwnerProfile(profile, false);
+    clearCrashSafeDraft(ownerDraftKey);
     authService.updateCurrentUser({
       name: fullName.trim(),
       phone: cleanPhoneNumber,

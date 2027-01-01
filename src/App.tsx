@@ -25,7 +25,6 @@ import { RegisteredPet } from './pages/RegisteredPet';
 import { DiscoveryPage } from './pages/DiscoveryPage';
 import { DogDetailPage } from './pages/DogDetailPage';
 import { PetStatus } from './pages/PetStatus';
-import { AdminTravelTracker } from './pages/AdminTravelTracker';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { CapturePetPage } from './pages/CapturePetPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
@@ -93,7 +92,6 @@ function MainAppFlow() {
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/navigate" element={<DogNavigationPage />} />
       <Route path="/navigate/:id" element={<DogNavigationPage />} />
-      <Route path="/travel-tracker" element={<BetterDashV2Page />} />
       <Route path="/better-dash" element={<BetterDashV2Page />} />
       <Route path="/better-dash-v2" element={<BetterDashV2Page />} />
       <Route path="/tracko-v2" element={<BetterDashV2Page />} />
@@ -108,16 +106,6 @@ function MainAppFlow() {
             <Navigate to="/owner" replace />
           ) : (
             <PetStatus />
-          )
-        }
-      />
-      <Route
-        path="/travel-tracker"
-        element={
-          user?.email?.toLowerCase() === 'jksurampudi5@gmail.com' ? (
-            <AdminTravelTracker />
-          ) : (
-            <Navigate to="/homepage" replace />
           )
         }
       />
@@ -401,7 +389,6 @@ function AppShell() {
   const location = useLocation();
   const isFullScreenNav =
     location.pathname.startsWith('/navigate') ||
-    location.pathname.startsWith('/travel-tracker') ||
     location.pathname.startsWith('/better-dash') ||
     location.pathname.startsWith('/tracko-v2');
 

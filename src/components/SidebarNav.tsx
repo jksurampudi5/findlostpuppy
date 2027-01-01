@@ -13,7 +13,6 @@ import {
   Lightbulb,
   ShieldCheck,
   Camera,
-  Car,
 } from 'lucide-react';
 import { AlignJustifyIcon } from './ui/align-justify-icon';
 import { useAuth, type OnboardingTab } from '../context/AuthContext';
@@ -170,10 +169,6 @@ export const SidebarNav: React.FC = () => {
   const isAdminActive = location.pathname === '/admin';
   const isCaptureActive = location.pathname === '/capture';
   const isLiveMapActive = location.pathname.startsWith('/navigate');
-  const isTrackoV2Active =
-    location.pathname.startsWith('/travel-tracker') ||
-    location.pathname.startsWith('/tracko-v2') ||
-    location.pathname.startsWith('/better-dash');
 
   // =========================================================================
   // SINGLE SOURCE OF TRUTH: NAVIGATION ITEMS CONFIGURATION
@@ -304,17 +299,6 @@ export const SidebarNav: React.FC = () => {
       drawerIcon: <Camera size={18} className="text-amber-500" />,
       onClick: () => handleTabClick('dashboard', '/capture'),
     },
-    // 6d. Travel Tracker (BetterDash V2 — Crisp Satellite Hybrid)
-    {
-      id: 'travel-tracker',
-      title: 'Travel Tracker',
-      subtitle: 'Satellite & Auto Nav',
-      isActive: isTrackoV2Active,
-      circleClass: 'circle-location',
-      icon: <Car size={20} className="text-emerald-500" />,
-      drawerIcon: <Car size={18} className="text-emerald-500" />,
-      onClick: () => handleTabClick('dashboard', '/travel-tracker'),
-    },
     // 7. Admin Portal (rendered if user is Admin)
     ...(isUserAdmin ? [{
       id: 'admin',
@@ -349,7 +333,6 @@ export const SidebarNav: React.FC = () => {
     isAdminActive,
     isCaptureActive,
     isLiveMapActive,
-    isTrackoV2Active,
     hasCompletedOwner,
     hasCompletedLocation,
     hasCompletedDog,
@@ -765,20 +748,6 @@ export const SidebarNav: React.FC = () => {
                 <Radio size={19} />
               </div>
               <span className="dock-label">Pet Status</span>
-            </button>
-
-            {/* 6. Travel Tracker */}
-            <button
-              type="button"
-              className={`dock-tab-btn ${isTrackoV2Active ? 'active' : ''}`}
-              style={isAuthenticated && !hasCompletedOwner ? { opacity: 0.45 } : undefined}
-              onClick={() => handleTabClick('dashboard', '/travel-tracker')}
-              title="Travel Tracker"
-            >
-              <div className="dock-icon-wrap">
-                <Car size={19} />
-              </div>
-              <span className="dock-label">Travel Tracker</span>
             </button>
 
             {/* 7. Logout */}
