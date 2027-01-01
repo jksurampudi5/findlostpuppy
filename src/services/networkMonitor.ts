@@ -19,7 +19,7 @@ export interface NetworkSnapshot {
 
 type NetworkListener = (snapshot: NetworkSnapshot) => void;
 
-const PROBE_URL = 'https://firestore.googleapis.com/';
+const PROBE_URL = 'https://www.gstatic.com/generate_204';
 const PROBE_TIMEOUT_MS = 4500;
 const BACK_ONLINE_DISPLAY_MS = 2800;
 const MIN_RESUME_PROBE_GAP_MS = 1500;
