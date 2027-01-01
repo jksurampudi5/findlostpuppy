@@ -4,6 +4,34 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 
+/** Records a sanitized runtime error marker locally without exposing stack traces to users. */
+function recordRuntimeError(kind: 'error' | 'unhandledrejection', reason: unknown): void {
+  try {
+    const message =
+      reason instanceof Error
+        ? reason.name || 'Error'
+        : typeof reason === 'string'
+          ? reason.slice(0, 120)
+          : 'Unknown runtime error';
+    window.localStorage.setItem(
+      'findlostpuppy_last_runtime_error',
+      JSON.stringify({ kind, message, at: new Date().toISOString() })
+    );
+  } catch {}
+  if (import.meta.env.DEV) {
+    console.error(`[FindLostPuppy] Unhandled ${kind}:`, reason);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', (event) => {
+    recordRuntimeError('error', event.error || event.message);
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    recordRuntimeError('unhandledrejection', event.reason);
+  });
+}
+
 // Direct Cloud/Firestore source of truth: purge offline media queue so base64 images are never stored
 if (typeof window !== 'undefined' && window.localStorage) {
   try {

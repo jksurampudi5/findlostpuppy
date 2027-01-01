@@ -27,11 +27,13 @@ function corsHeaders(request: Request, env: WorkerEnv): HeadersInit {
   };
 }
 
-/** Restricts destructive Cloudinary deletion to the GitHub Pages deployment and Capacitor Android app. */
+/** Restricts destructive Cloudinary deletion to trusted web deployments and the Capacitor Android app. */
 function isAllowedDeletionOrigin(origin: string): boolean {
   return (
     origin === 'https://jksurampudi5.github.io' ||
     (origin.startsWith('https://') && origin.endsWith('.github.io')) ||
+    origin === 'https://findlostpuppy.web.app' ||
+    origin === 'https://findlostpuppy.firebaseapp.com' ||
     origin === 'https://localhost' ||
     origin === 'http://localhost' ||
     origin === 'capacitor://localhost'

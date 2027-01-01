@@ -12,10 +12,12 @@ export class AppErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
-  /** Best-effort records a crash timestamp in session storage and logs error details only in development. */
+  /** Best-effort records a crash timestamp persistently in localStorage and logs details only in development. */
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     try {
-      sessionStorage.setItem('findlostpuppy_last_crash', new Date().toISOString());
+      const stamp = new Date().toISOString();
+      localStorage.setItem('findlostpuppy_last_crash', stamp);
+      sessionStorage.setItem('findlostpuppy_last_crash', stamp);
     } catch {}
     if (import.meta.env.DEV) {
       console.error('[FindLostPuppy] Component error:', error, errorInfo);
