@@ -23,6 +23,8 @@ import { BackButton } from '../components/ui/back-button';
 import './PawMemoriesPage.css';
 
 export const PawMemoriesPage: React.FC = () => {
+  const MAX_MEMORY_PHOTOS = 3;
+  const MAX_MEMORIES_PER_USER = 2;
   const { user } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -106,7 +108,16 @@ export const PawMemoriesPage: React.FC = () => {
 
   const handleSelectNewFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const arr = Array.from(files);
+    const remainingSlots = MAX_MEMORY_PHOTOS - newFiles.length;
+    if (remainingSlots <= 0) {
+      showToast(`Maximum ${MAX_MEMORY_PHOTOS} photos allowed per Paw Memory.`, 'warning');
+      return;
+    }
+    const incoming = Array.from(files);
+    const arr = incoming.slice(0, remainingSlots);
+    if (incoming.length > remainingSlots) {
+      showToast(`Only ${MAX_MEMORY_PHOTOS} photos max per Paw Memory. Added first ${arr.length}.`, 'warning');
+    }
     setNewFiles((prev) => [...prev, ...arr]);
     arr.forEach((file) => {
       const reader = new FileReader();
@@ -130,6 +141,21 @@ export const PawMemoriesPage: React.FC = () => {
   const handleCreateMemory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    const cleanUser = (user.id || '').replace(/^owner-/, '');
+    const userPets = storageService.getAllPets().filter(
+      (p) => (p.ownerId || '').replace(/^owner-/, '') === cleanUser,
+    );
+    if (userPets.length >= 5) {
+      showToast('Maximum 5 pets total allowed per account (3 Safe/Missing + 2 Paw Memories).', 'warning');
+      return;
+    }
+    const userMemoryCount = userPets.filter(
+      (p) => p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-'),
+    ).length;
+    if (userMemoryCount >= MAX_MEMORIES_PER_USER) {
+      showToast(`Maximum ${MAX_MEMORIES_PER_USER} Paw Memories allowed per account.`, 'warning');
+      return;
+    }
     const trimmed = newName.trim();
     if (!trimmed) {
       showToast('Please enter your pet name.', 'warning');
@@ -144,8 +170,8 @@ export const PawMemoriesPage: React.FC = () => {
     try {
       const petId = `memory-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const uploadedUrls: string[] = [];
-      for (const file of newFiles) {
-        const url = await uploadToCloudinaryOrCompress(petId, file);
+      for (let i = 0; i < Math.min(newFiles.length, MAX_MEMORY_PHOTOS); i++) {
+        const url = await uploadToCloudinaryOrCompress(petId, newFiles[i], i);
         if (url) uploadedUrls.push(url);
       }
 
@@ -185,32 +211,50 @@ export const PawMemoriesPage: React.FC = () => {
 
   const handleAddMorePhotos = async (pet: DogProfile, files: FileList | null) => {
     if (!files || files.length === 0) return;
-    showToast('Uploading photos...', 'info');
+    const existingPhotos = getPetPhotos(pet);
+    const remainingSlots = MAX_MEMORY_PHOTOS - existingPhotos.length;
+    if (remainingSlots <= 0) {
+      showToast(`Maximum ${MAX_MEMORY_PHOTOS} photos allowed per Paw Memory.`, 'warning');
+      return;
+    }
+    const incoming = Array.from(files);
+    const filesToUpload = incoming.slice(0, remainingSlots);
+    if (incoming.length > remainingSlots) {
+      showToast(`Only ${MAX_MEMORY_PHOTOS} photos max per Paw Memory. Uploading ${filesToUpload.length}.`, 'warning');
+    }
+    showToast('Uploading photos to Cloudinary...', 'info');
     const added: string[] = [];
-    for (const file of Array.from(files)) {
-      const url = await uploadToCloudinaryOrCompress(pet.id, file);
+    for (let i = 0; i < filesToUpload.length; i++) {
+      const nextIndex = existingPhotos.length + i;
+      const url = await uploadToCloudinaryOrCompress(pet.id, filesToUpload[i], nextIndex);
       if (url) added.push(url);
     }
     if (added.length === 0) {
       showToast('Could not upload selected photo(s).', 'warning');
       return;
     }
+    const updatedPhotos = [...existingPhotos, ...added].slice(0, MAX_MEMORY_PHOTOS);
     const updated: DogProfile = {
       ...pet,
-      photos: [...getPetPhotos(pet), ...added],
-      primaryPhoto: pet.primaryPhoto || added[0],
+      photos: updatedPhotos,
+      primaryPhoto: pet.primaryPhoto || updatedPhotos[0],
       updatedAt: new Date().toISOString(),
     };
     storageService.savePetProfile(updated);
     await firebaseSyncService.syncPet(updated).catch(() => {});
     loadMemories();
-    showToast(`Added ${added.length} more photo${added.length > 1 ? 's' : ''}!`, 'success');
+    showToast(`Added ${added.length} more photo${added.length > 1 ? 's' : ''}! (${updatedPhotos.length}/${MAX_MEMORY_PHOTOS})`, 'success');
   };
 
   const handleDeletePhoto = async (pet: DogProfile, photoUrl: string) => {
+    const currentPhotos = getPetPhotos(pet);
+    if (currentPhotos.length <= 1) {
+      showToast('At least 1 photo is required for a Paw Memory.', 'warning');
+      return;
+    }
     const ok = window.confirm('Delete this memory photo? This cannot be undone.');
     if (!ok) return;
-    const remaining = getPetPhotos(pet).filter((p) => p !== photoUrl);
+    const remaining = currentPhotos.filter((p) => p !== photoUrl);
     const updated: DogProfile = {
       ...pet,
       photos: remaining,
@@ -246,14 +290,52 @@ export const PawMemoriesPage: React.FC = () => {
             <h1>Paw Memories</h1>
             <p className="pm-subtitle">Every little paw leaves a beautiful memory.</p>
           </div>
-          <button
-            type="button"
-            className="pm-add-btn"
-            onClick={() => setShowAddModal(true)}
-          >
-            <Plus size={17} />
-            <span>Add Memory</span>
-          </button>
+          {(() => {
+            const cleanUser = (user?.id || '').replace(/^owner-/, '');
+            const allMyPets = user
+              ? storageService.getAllPets().filter((p) => (p.ownerId || '').replace(/^owner-/, '') === cleanUser)
+              : [];
+            const myMemoryCount = allMyPets.filter(
+              (p) => p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-'),
+            ).length;
+            const atTotalLimit = allMyPets.length >= 5;
+            const atLimit = atTotalLimit || myMemoryCount >= MAX_MEMORIES_PER_USER;
+            return (
+              <button
+                type="button"
+                className="pm-add-btn"
+                disabled={atLimit}
+                title={
+                  atTotalLimit
+                    ? 'Maximum 5 pets total allowed per account'
+                    : atLimit
+                      ? `Maximum ${MAX_MEMORIES_PER_USER} Paw Memories per account`
+                      : 'Add a new Paw Memory'
+                }
+                style={atLimit ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                onClick={() => {
+                  if (atTotalLimit) {
+                    showToast('Maximum 5 pets total allowed per account (3 Safe/Missing + 2 Paw Memories).', 'warning');
+                    return;
+                  }
+                  if (atLimit) {
+                    showToast(`Maximum ${MAX_MEMORIES_PER_USER} Paw Memories allowed per account.`, 'warning');
+                    return;
+                  }
+                  setShowAddModal(true);
+                }}
+              >
+                <Plus size={17} />
+                <span>
+                  {atTotalLimit
+                    ? '5/5 Max'
+                    : atLimit
+                      ? `${myMemoryCount}/${MAX_MEMORIES_PER_USER} Max`
+                      : `Add Memory (${myMemoryCount}/${MAX_MEMORIES_PER_USER})`}
+                </span>
+              </button>
+            );
+          })()}
         </header>
 
         {pets.length === 0 ? (
@@ -266,72 +348,67 @@ export const PawMemoriesPage: React.FC = () => {
             <table className="pm-table">
               <thead>
                 <tr>
-                  <th>Memory</th>
+                  <th>Owner Name</th>
                   <th>Pet Name</th>
-                  <th>Photos</th>
-                  <th>Added</th>
-                  <th>Actions</th>
+                  <th>Album (1–3 Photos)</th>
                 </tr>
               </thead>
               <tbody>
                 {pets.map((pet) => {
-                  const photos = getPetPhotos(pet);
-                  const cover = resolveGenericMediaUrl(photos[0]);
+                  const photos = getPetPhotos(pet).slice(0, MAX_MEMORY_PHOTOS);
+                  const ownerProfile = storageService.getOwnerProfileByUserId(pet.ownerId);
+                  const ownerName = ownerProfile?.fullName || (pet.ownerId === user?.id ? user?.name : '') || 'Pet Owner';
                   return (
                     <tr key={pet.id} className="pm-table-row">
                       <td>
-                        <button
-                          type="button"
-                          className="pm-thumb-btn"
-                          onClick={() => {
-                            setViewerPet(pet);
-                            setViewerIndex(0);
-                          }}
-                          title={`Open ${pet.name}'s gallery`}
-                        >
-                          {cover ? (
-                            <img src={cover} alt={pet.name} onError={(e) => handleDogImageError(e)} />
-                          ) : (
-                            <Images size={22} />
-                          )}
-                        </button>
+                        <strong className="pm-row-name">{ownerName}</strong>
                       </td>
                       <td>
                         <strong className="pm-row-name">{pet.name}</strong>
-                        {pet.memoryStory && <p className="pm-row-story">{pet.memoryStory}</p>}
                       </td>
                       <td>
-                        <span className="pm-count-pill">
-                          <Images size={13} />
-                          {photos.length}
-                        </span>
-                      </td>
-                      <td className="pm-date-cell">
-                        {new Date(pet.createdAt).toLocaleDateString()}
-                      </td>
-                      <td>
-                        <div className="pm-row-actions">
-                          <button
-                            type="button"
-                            className="pm-view-btn-sm"
-                            onClick={() => {
-                              setViewerPet(pet);
-                              setViewerIndex(0);
-                            }}
-                          >
-                            View Gallery
-                          </button>
-                          <label className="pm-upload-label" title="Add more photos">
-                            <Camera size={14} />
-                            <span>Add</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              multiple
-                              hidden
-                              onChange={(e) => void handleAddMorePhotos(pet, e.target.files)}
-                            />
-                          </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          {photos.map((photo, idx) => {
+                            const url = resolveGenericMediaUrl(photo);
+                            return (
+                              <button
+                                key={`${pet.id}-photo-${idx}`}
+                                type="button"
+                                className="pm-thumb-btn"
+                                onClick={() => {
+                                  setViewerPet(pet);
+                                  setViewerIndex(idx);
+                                }}
+                                title={`View photo ${idx + 1} of ${photos.length}`}
+                              >
+                                {url ? (
+                                  <img src={url} alt={`${pet.name} ${idx + 1}`} onError={(e) => handleDogImageError(e)} />
+                                ) : (
+                                  <Images size={20} />
+                                )}
+                              </button>
+                            );
+                          })}
+                          {photos.length < MAX_MEMORY_PHOTOS && (
+                            <label
+                              className="pm-upload-label"
+                              title={`Add photo (${photos.length}/${MAX_MEMORY_PHOTOS})`}
+                            >
+                              <Camera size={14} />
+                              <span>Add ({photos.length}/{MAX_MEMORY_PHOTOS})</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                hidden
+                                onChange={(e) => {
+                                  const selected = e.target.files;
+                                  void handleAddMorePhotos(pet, selected);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          )}
                         </div>
                       </td>
                     </tr>

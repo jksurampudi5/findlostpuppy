@@ -286,6 +286,13 @@ export const PetStatus: React.FC = () => {
           const pOwner = (p.ownerId || '').toLowerCase().replace(/^(owner-)/, '').trim();
           return (pId && pId === cleanPetId) || (pOwner && pOwner === cleanOwnerId);
         });
+        if (
+          matchedPet?.destination === 'PAW_MEMORIES' ||
+          report.dog?.destination === 'PAW_MEMORIES' ||
+          String(matchedPet?.id || report.dogId || '').startsWith('memory-')
+        ) {
+          return;
+        }
 
         const key = getPetKey(
           report.dogId || report.dog?.id || matchedPet?.id,
@@ -308,6 +315,7 @@ export const PetStatus: React.FC = () => {
 
     // 3. Include all registered companion pets from allPets that are safe at home
     allPets.forEach((pet) => {
+      if (pet.destination === 'PAW_MEMORIES' || String(pet.id || '').startsWith('memory-')) return;
       const cleanPetId = (pet.id || '').toLowerCase().replace(/^(pet-|dog-)/, '').trim();
       const cleanOwnerId = (pet.ownerId || '').toLowerCase().replace(/^(owner-)/, '').trim();
       if (activeLostPetIds.has(cleanPetId) || activeLostOwnerIds.has(cleanOwnerId)) return;

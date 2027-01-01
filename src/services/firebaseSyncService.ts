@@ -299,9 +299,11 @@ export const firebaseSyncService = {
       }
       pet.photos = syncedPhotos;
 
-      const docRef = doc(db, 'pets', cleanOwnerId || cleanPetId);
+      const isMemory = pet.destination === 'PAW_MEMORIES' || cleanPetId.startsWith('memory-');
+      const docId = isMemory ? cleanPetId : (cleanOwnerId || cleanPetId);
+      const docRef = doc(db, 'pets', docId);
       const payload: Record<string, any> = {
-        id: cleanOwnerId || cleanPetId,
+        id: docId,
         petId: cleanPetId,
         ownerId: cleanOwnerId,
         name: pet.name,
@@ -314,6 +316,8 @@ export const firebaseSyncService = {
         collarInfo: pet.collarInfo || '',
         primaryPhoto: cloudPhotoOrEmpty(primaryPhoto),
         photos: syncedPhotos,
+        destination: pet.destination || 'SAFE_PETS',
+        memoryStory: pet.memoryStory || '',
         photoChangeMonth: pet.photoChangeMonth || null,
         photoChangeCount: pet.photoChangeCount || 0,
         photoLastChangedAt: pet.photoLastChangedAt || null,

@@ -20,6 +20,9 @@
 | **Playwright MCP Server** | ✅ Complete | 35 tools registered; live navigation & screenshot verified. |
 | **Puppeteer & Sequential Thinking** | ✅ Complete | Configured in `~/.gemini/config/mcp_config.json`. |
 | **Memory Bank Documentation** | ✅ Complete | 6 core documents established in `/memory-bank/`. |
+| **Firebase Hosting & AdSense** | ✅ Complete | Deployed to `findlostpuppy.web.app` with `ads.txt`, `app-ads.txt`, and security headers (2026-12-28 / 2027-01-01). |
+| **Security Hardening (T1–T5)** | ✅ Complete | `isAdmin()` requires `email_verified`, disabled adoption locked to admin, bounded `app_suggestions`, Hosting headers live (2027-01-01). |
+| **Paw Memories & Pet Limits** | ✅ Complete | Minimal form, photo required, color-coded UI, direct dashboard routing, max 3 photos/memory, unique Cloudinary index, max 5 pets/user (3 Safe/Missing + 2 Paw Memories) (2027-01-01). |
 
 ## 2. Test Verification History
 
@@ -47,3 +50,8 @@
 - [x] Only one modal visible on Dashboard at any time.
 - [x] Village must never equal the selected mandal.
 - [x] Changing parent location resets child fields without auto-selection.
+- [x] Max 5 pets per account total (up to 3 Safe/Missing + up to 2 Paw Memories).
+- [x] Paw Memories never appear in Safe Pets or count as `"My Pet is Safe"`.
+- [x] Paw Memories allow 1–3 photos each with unique Cloudinary upload index per photo.
+- [x] Pet photo upload is required for both Safe Pets and Paw Memories.
+- [x] `isAdmin()` requires `email_verified == true` in Firestore and Storage rules.

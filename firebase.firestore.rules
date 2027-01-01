@@ -68,10 +68,13 @@ service cloud.firestore {
       allow delete: if owns(userId) || isAdmin();
     }
 
-    match /pets/{userId} {
-      allow read: if owns(userId) || isAdmin() || (signedIn() && resource.data.destination == 'PAW_MEMORIES');
-      allow create, update: if owns(userId) && request.resource.data.ownerId == request.auth.uid;
-      allow delete: if owns(userId) || isAdmin();
+    match /pets/{petId} {
+      allow read: if owns(petId) || isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid) || (signedIn() && resource.data.destination == 'PAW_MEMORIES');
+      allow create: if (owns(petId) && request.resource.data.ownerId == request.auth.uid)
+        || (signedIn() && request.resource.data.destination == 'PAW_MEMORIES' && request.resource.data.ownerId == request.auth.uid);
+      allow update: if (owns(petId) && request.resource.data.ownerId == request.auth.uid)
+        || (signedIn() && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == request.auth.uid && request.resource.data.destination == 'PAW_MEMORIES');
+      allow delete: if owns(petId) || isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
     }
 
     // Cloudinary ownership registry is server-managed through Firebase Admin SDK.

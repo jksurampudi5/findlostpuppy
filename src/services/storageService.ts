@@ -1554,9 +1554,31 @@ class StorageService {
         (id) => id !== pet.ownerId && id !== `owner-${rawUserId}` && id !== rawUserId
       );
 
-      // Invariant: Exactly one pet profile per owner. If one already exists, edit/update it.
+      const isMemory = pet.destination === 'PAW_MEMORIES' || String(pet.id || '').startsWith('memory-');
+
+      if (isMemory) {
+        // Allow multiple Paw Memories per owner — match strictly by id so saving never overwrites another memory or Safe Pet.
+        const existingMemoryIndex = this.pets.findIndex((p) => p.id === pet.id);
+        const canonicalMemory: DogProfile = {
+          ...pet,
+          ownerId: rawUserId,
+          destination: 'PAW_MEMORIES',
+        };
+        if (existingMemoryIndex >= 0) {
+          this.pets[existingMemoryIndex] = canonicalMemory;
+        } else {
+          this.pets.push(canonicalMemory);
+        }
+        return canonicalMemory;
+      }
+
+      // Invariant: Exactly one Safe Pet profile per owner (never overwrite Paw Memories).
+      const isSafePetRecord = (p: DogProfile) =>
+        p.destination !== 'PAW_MEMORIES' && !String(p.id || '').startsWith('memory-');
       const existingPetIndex = this.pets.findIndex(
-        (p) => p.id === pet.id || p.ownerId === pet.ownerId || p.ownerId === `owner-${rawUserId}` || p.ownerId === rawUserId
+        (p) =>
+          isSafePetRecord(p) &&
+          (p.id === pet.id || p.ownerId === pet.ownerId || p.ownerId === `owner-${rawUserId}` || p.ownerId === rawUserId)
       );
       const targetPetId = existingPetIndex >= 0 ? this.pets[existingPetIndex].id : pet.id;
       const canonicalPet: DogProfile = {
@@ -1565,13 +1587,14 @@ class StorageService {
         ownerId: rawUserId,
       };
 
-      // Filter out any other entries for this owner, keeping strictly 1 pet
+      // Filter out any other Safe Pet entries for this owner while preserving all Paw Memories
       this.pets = this.pets.filter(
         (p) =>
-          p.id !== targetPetId &&
-          p.ownerId !== pet.ownerId &&
-          p.ownerId !== `owner-${rawUserId}` &&
-          p.ownerId !== rawUserId
+          !isSafePetRecord(p) ||
+          (p.id !== targetPetId &&
+            p.ownerId !== pet.ownerId &&
+            p.ownerId !== `owner-${rawUserId}` &&
+            p.ownerId !== rawUserId)
       );
       this.pets.push(canonicalPet);
 
@@ -1616,7 +1639,7 @@ class StorageService {
           existingReport.lastKnownLocation = existingReport.lastKnownLocation || approxLoc;
         }
         existingReport.updatedAt = new Date().toISOString();
-      } else {
+      } else if (canonicalPet.destination !== 'PAW_MEMORIES') {
         // Auto-create a synchronized Safe at Home report so the newly registered pet immediately appears in the community dashboard
         const reportId = `LOST-${targetPetId.replace(/^pet-/, '').replace(/^dog-/, '')}`;
         if (!this.isReportOrPetDeleted(reportId, targetPetId)) {
@@ -1945,6 +1968,10 @@ class StorageService {
 
   getPetSafetyStatus(userId: string, email?: string): 'SAFE' | 'LOST' | 'UNDECIDED' {
     if (!userId && !email) return 'UNDECIDED';
+    const pet = this.getPetProfileByUserId(userId, email);
+    if (pet && (pet.destination === 'PAW_MEMORIES' || String(pet.id || '').startsWith('memory-'))) {
+      return 'UNDECIDED';
+    }
     const rep = this.getLatestReportByUserId(userId, email);
     if (rep) {
       if (rep.status === 'LOST') return 'LOST';
@@ -1956,6 +1983,10 @@ class StorageService {
 
   isPetSafe(userId: string, email?: string): boolean {
     if (!userId && !email) return false;
+    const pet = this.getPetProfileByUserId(userId, email);
+    if (pet && (pet.destination === 'PAW_MEMORIES' || String(pet.id || '').startsWith('memory-'))) {
+      return false;
+    }
     const rep = this.getLatestReportByUserId(userId, email);
     if (rep) {
       if (rep.status === 'LOST') return false;
@@ -2822,11 +2853,13 @@ class StorageService {
               pMap.set(p.id, p);
             }
           }
-          // Retain un-synced user pets
+          // Retain un-synced local pets (especially freshly saved Paw Memories for Firebase UIDs)
           for (const p of this.pets) {
             if (!pMap.has(p.id) && !this.isReportOrPetDeleted(undefined, p.id, p.id)) {
               const cleanOwner = (p.ownerId || '').replace(/^owner-/, '');
-              if (cleanOwner.startsWith('user-') || cleanOwner.startsWith('parent-')) {
+              const isLocalPrefix = cleanOwner.startsWith('user-') || cleanOwner.startsWith('parent-');
+              const isMemory = p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-');
+              if (isLocalPrefix || isMemory) {
                 pMap.set(p.id, p);
               }
             }
@@ -3010,10 +3043,16 @@ class StorageService {
       // Map Firebase pets to DogProfile
       const mappedPets: DogProfile[] = (pets || []).map((p: any) => {
         const photo = resolveGenericMediaUrl(p.primaryPhoto || p.photo_url);
-        const existingLocal = this.pets.find((lp) => lp.id === p.id);
+        const remoteOwnerId = p.ownerId || p.user_id;
+        const existingLocal = this.pets.find(
+          (lp) =>
+            lp.id === p.id ||
+            (p.petId && lp.id === p.petId) ||
+            (remoteOwnerId && lp.ownerId === remoteOwnerId),
+        );
         return {
           id: p.id,
-          ownerId: p.ownerId || p.user_id,
+          ownerId: remoteOwnerId,
           name: p.name,
           breed: p.breed || 'Companion Pet',
           gender: p.gender || 'Male',
@@ -3024,7 +3063,10 @@ class StorageService {
           collarInfo: p.collarInfo || '',
           primaryPhoto: photo,
           photos: p.photos && p.photos.length > 0 ? p.photos : (photo ? [photo] : []),
-          destination: p.destination || existingLocal?.destination || (String(p.id || '').startsWith('memory-') ? 'PAW_MEMORIES' : 'SAFE_PETS'),
+          destination:
+            p.destination ||
+            existingLocal?.destination ||
+            (String(p.petId || p.id || '').startsWith('memory-') ? 'PAW_MEMORIES' : 'SAFE_PETS'),
           memoryStory: p.memoryStory ?? existingLocal?.memoryStory,
           createdAt: p.createdAt || p.created_at || new Date().toISOString(),
         };
