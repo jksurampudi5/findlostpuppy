@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import { FallbackShell } from './FallbackShell';
+import { telemetryService } from '../../services/telemetryService';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
@@ -13,13 +14,14 @@ export class AppErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
-  /** Best-effort records a crash timestamp persistently in localStorage and logs details only in development. */
+  /** Best-effort records a crash timestamp persistently in localStorage and logs via telemetryService. */
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     try {
       const stamp = new Date().toISOString();
       localStorage.setItem('findlostpuppy_last_crash', stamp);
       sessionStorage.setItem('findlostpuppy_last_crash', stamp);
     } catch {}
+    telemetryService.recordError('react.error_boundary', error);
     if (import.meta.env.DEV) {
       console.error('[FindLostPuppy] Component error:', error, errorInfo);
     }

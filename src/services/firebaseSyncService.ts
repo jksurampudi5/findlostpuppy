@@ -7,6 +7,7 @@ import {
   deleteDoc,
   query,
   where,
+  limit,
 } from 'firebase/firestore';
 import {
   ref as storageRef,
@@ -777,6 +778,7 @@ export const firebaseSyncService = {
           where('contactMechanism.contactNote', '==', ''),
           where('lastKnownLatitude', '==', null),
           where('lastKnownLongitude', '==', null),
+          limit(200),
         );
         const publicSightingsQuery = query(
           collection(db, 'sightings'),
@@ -784,10 +786,12 @@ export const firebaseSyncService = {
           where('reporterEmail', '==', null),
           where('latitude', '==', null),
           where('longitude', '==', null),
+          limit(300),
         );
         const publicPawMemoriesQuery = query(
           collection(db, 'pets'),
           where('destination', '==', 'PAW_MEMORIES'),
+          limit(100),
         );
         const [profileSnap, petSnap, publicMemoriesSnap, ownReportSnap, publicReportsSnap, sightingsSnap] =
           await withRetry(
