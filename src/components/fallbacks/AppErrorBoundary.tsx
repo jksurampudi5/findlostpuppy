@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
 import { FallbackShell } from './FallbackShell';
 
 interface Props { children: ReactNode }
@@ -42,11 +43,16 @@ export class AppErrorBoundary extends Component<Props, State> {
     return (
       <FallbackShell
         fullScreen
-        title="Something went wrong. Please try again."
-        message="Your saved information remains on this device. You can retry or return to the dashboard."
+        icon={<AlertTriangle size={36} strokeWidth={1.9} />}
+        title="Something went wrong"
+        message="Your saved information remains safe on this device. You can try again or return home."
       >
-        <button type="button" className="fallback-button fallback-button--primary" onClick={this.retry}>Retry</button>
-        <button type="button" className="fallback-button" onClick={this.goHome}>Go to Home</button>
+        <button type="button" className="fallback-button fallback-button--primary" onClick={this.retry}>
+          <RefreshCw size={16} /> Retry
+        </button>
+        <button type="button" className="fallback-button" onClick={this.goHome}>
+          <Home size={16} /> Go to Home
+        </button>
       </FallbackShell>
     );
   }
