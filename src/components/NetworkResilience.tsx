@@ -1,63 +1,103 @@
-import { useEffect, useRef, useState } from 'react';
-import { Wifi, WifiOff } from 'lucide-react';
-import { storageBucketService } from '../services/storageBucketService';
+import { useEffect, useRef } from 'react';
+import { CheckCircle2, CloudOff, RefreshCw, WifiOff } from 'lucide-react';
 import { storageService } from '../services/storageService';
-import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useNetworkStatus } from '../hooks/useOnlineStatus';
 
-/** Shows connectivity recovery UI and retries queued media and cloud pulls after reconnection. */
+/**
+ * Full-screen centered connectivity overlay that preserves the underlying
+ * page/form DOM so user input is never lost during temporary disconnects.
+ */
 export function NetworkResilience() {
-  const online = useOnlineStatus();
-  const [reconnected, setReconnected] = useState(false);
-  const wasOffline = useRef(!navigator.onLine);
+  const { state, isChecking, checkNow } = useNetworkStatus();
+  const recoveryTriggeredForState = useRef(false);
 
   useEffect(() => {
-    let hideTimer: number | undefined;
-
-    /** Marks the connection as lost and hides the reconnection notice. */
-    const handleOffline = () => {
-      wasOffline.current = true;
-      setReconnected(false);
-    };
-
-    /** After an offline period, retries queued uploads and cloud synchronization, then schedules notice dismissal. */
-    const handleOnline = async () => {
-      if (wasOffline.current) {
-        setReconnected(true);
-        wasOffline.current = false;
-        await storageBucketService.flushQueue().catch(() => ({ uploaded: 0, pending: storageBucketService.getQueue().length }));
-        await storageService.pullFromFirebase().catch(() => undefined);
-        hideTimer = window.setTimeout(() => setReconnected(false), 4500);
-      }
-    };
-
-    window.addEventListener('offline', handleOffline);
-    window.addEventListener('online', handleOnline);
-    if (navigator.onLine && storageBucketService.getQueue().length > 0) {
-      storageBucketService.flushQueue().catch(() => undefined);
+    if (state === 'back_online' && !recoveryTriggeredForState.current) {
+      recoveryTriggeredForState.current = true;
+      void storageService.pullFromFirebase().catch(() => undefined);
+      return;
     }
 
-    return () => {
-      window.removeEventListener('offline', handleOffline);
-      window.removeEventListener('online', handleOnline);
-      if (hideTimer) window.clearTimeout(hideTimer);
+    if (state === 'offline' || state === 'server_unavailable') {
+      recoveryTriggeredForState.current = false;
+    }
+  }, [state]);
+
+  if (state === 'online') return null;
+
+  const content = (() => {
+    if (state === 'offline') {
+      return {
+        tone: 'is-offline',
+        role: 'alert' as const,
+        icon: <WifiOff size={34} strokeWidth={1.9} />,
+        title: 'You are currently offline.',
+        message: 'Please turn on Wi-Fi or mobile data to continue.',
+        showRetry: true,
+        retryLabel: 'Retry',
+      };
+    }
+
+    if (state === 'reconnecting') {
+      return {
+        tone: 'is-reconnecting',
+        role: 'status' as const,
+        icon: <RefreshCw size={32} strokeWidth={2} className="spin" />,
+        title: 'Reconnecting…',
+        message: 'Checking your connection to FindLostPuppy.',
+        showRetry: false,
+        retryLabel: 'Retry',
+      };
+    }
+
+    if (state === 'server_unavailable') {
+      return {
+        tone: 'is-warning',
+        role: 'alert' as const,
+        icon: <CloudOff size={34} strokeWidth={1.9} />,
+        title: 'Server temporarily unavailable',
+        message: 'We could not reach our server right now. Please try again.',
+        showRetry: true,
+        retryLabel: 'Try Again',
+      };
+    }
+
+    return {
+      tone: 'is-online',
+      role: 'status' as const,
+      icon: <CheckCircle2 size={36} strokeWidth={1.9} />,
+      title: "You're back online!",
+      message: 'Your internet connection has been restored.',
+      showRetry: false,
+      retryLabel: 'Retry',
     };
-  }, []);
-
-  if (!online) {
-    return (
-      <div className="network-status-banner is-offline" role="status" aria-live="polite">
-        <WifiOff size={18} />
-        <span>Connection looks unstable. The app will keep trying in the background.</span>
-      </div>
-    );
-  }
-
-  if (!reconnected) return null;
+  })();
 
   return (
-    <div className="network-status-banner is-online" role="status" aria-live="polite">
-      <Wifi size={18} />
-      <span>Connection restored. Saved changes and images are being retried.</span>
+    <div
+      className={`network-overlay ${content.tone}`}
+      role={content.role}
+      aria-live="polite"
+      aria-modal="true"
+    >
+      <div className="network-overlay-card">
+        <div className="network-overlay-icon" aria-hidden="true">
+          {content.icon}
+        </div>
+        <h2 className="network-overlay-title">{content.title}</h2>
+        <p className="network-overlay-message">{content.message}</p>
+        {content.showRetry && (
+          <button
+            type="button"
+            className="network-overlay-retry"
+            onClick={() => void checkNow()}
+            disabled={isChecking}
+          >
+            <RefreshCw size={16} className={isChecking ? 'spin' : ''} />
+            <span>{isChecking ? 'Checking…' : content.retryLabel}</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
