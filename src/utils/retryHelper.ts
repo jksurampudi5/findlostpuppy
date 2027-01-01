@@ -51,7 +51,8 @@ export function isTransientNetworkError(error: unknown): boolean {
     }
 
     const name = String(err.name || '');
-    if (name === 'AbortError' || name === 'TimeoutError') return true;
+    if (name === 'TimeoutError') return true;
+    if (name === 'AbortError') return false;
     if (name === 'TypeError' && /fetch|network/i.test(String(err.message || ''))) return true;
   }
 
