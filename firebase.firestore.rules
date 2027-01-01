@@ -7,7 +7,34 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'jksurampudi5@gmail.com';
+      return signedIn()
+        && request.auth.token.email == 'jksurampudi5@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidSuggestion(data, suggestionId) {
+      return data.keys().size() <= 20
+        && (!('id' in data) || (data.id is string && data.id == suggestionId))
+        && (!('userId' in data) || data.userId == request.auth.uid)
+        && (!('status' in data) || data.status == 'NEW')
+        && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && isOptionalBoundedString(data, 'category', 50)
+        && isOptionalBoundedString(data, 'title', 200)
+        && isOptionalBoundedString(data, 'description', 2000)
+        && isOptionalBoundedString(data, 'pageUrl', 500)
+        && isOptionalBoundedString(data, 'userName', 150)
+        && isOptionalBoundedString(data, 'userEmail', 254)
+        && isOptionalBoundedString(data, 'userPhone', 40)
+        && isOptionalBoundedString(data, 'deviceInfo', 300)
+        && isOptionalBoundedString(data, 'screenshotData', 2000)
+        && isOptionalBoundedString(data, 'createdAt', 64)
+        && isOptionalBoundedString(data, 'updatedAt', 64);
     }
 
     function owns(userId) {
@@ -41,10 +68,13 @@ service cloud.firestore {
       allow delete: if owns(userId) || isAdmin();
     }
 
-    match /pets/{userId} {
-      allow read: if owns(userId) || isAdmin() || (signedIn() && resource.data.destination == 'PAW_MEMORIES');
-      allow create, update: if owns(userId) && request.resource.data.ownerId == request.auth.uid;
-      allow delete: if owns(userId) || isAdmin();
+    match /pets/{petId} {
+      allow read: if owns(petId) || isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid) || (signedIn() && resource.data.destination == 'PAW_MEMORIES');
+      allow create: if (owns(petId) && request.resource.data.ownerId == request.auth.uid)
+        || (signedIn() && request.resource.data.destination == 'PAW_MEMORIES' && request.resource.data.ownerId == request.auth.uid);
+      allow update: if (owns(petId) && request.resource.data.ownerId == request.auth.uid)
+        || (signedIn() && resource.data.ownerId == request.auth.uid && request.resource.data.ownerId == request.auth.uid && request.resource.data.destination == 'PAW_MEMORIES');
+      allow delete: if owns(petId) || isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
     }
 
     // Cloudinary ownership registry is server-managed through Firebase Admin SDK.
@@ -77,14 +107,13 @@ service cloud.firestore {
     }
 
     match /app_suggestions/{suggestionId} {
-      allow create: if signedIn();
+      allow create: if signedIn() && isValidSuggestion(request.resource.data, suggestionId);
       allow read, update, delete: if isAdmin();
     }
 
+    // Adoption feature is currently disabled in App.tsx (Option A lockdown).
     match /adoption_pets/{petId} {
-      allow read: if true;
-      allow create, update: if signedIn() || isAdmin();
-      allow delete: if isAdmin() || (signedIn() && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid));
+      allow read, write: if isAdmin();
     }
 
     match /{document=**} {

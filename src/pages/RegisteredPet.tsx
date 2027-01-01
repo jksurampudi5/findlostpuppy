@@ -25,7 +25,6 @@ export const RegisteredPet: React.FC = () => {
 
   const existingPet = user ? storageService.getPetProfileByUserId(user.id, user.email) : null;
   const hasExistingPet = Boolean(existingPet?.id && (existingPet?.name || existingPet?.breed));
-  const petPhotoUrl = existingPet ? getDogPhotoUrl(existingPet) : '';
 
   // Existing adoption pet lookup
   const userAdoptionPets = user ? storageService.getAdoptionPetsByUserId(user.id, user.email, user.phone) : [];
@@ -155,67 +154,257 @@ export const RegisteredPet: React.FC = () => {
           )}
 
           <div className="onboarding-choice-grid">
-            {/* 1. ADD MY PET / EXISTING PET */}
-            {hasExistingPet && existingPet ? (
-              <button
-                type="button"
-                className="onboarding-choice-option pet-option existing-pet-active-option"
-                onClick={goToPetDetails}
-              >
-                <span className="choice-icon-wrap choice-pet-avatar-wrap">
-                  {petPhotoUrl ? (
-                    <img
-                      src={petPhotoUrl}
-                      alt={existingPet.name}
-                      className="choice-pet-avatar-img"
-                    />
-                  ) : (
-                    <Dog size={30} />
-                  )}
-                </span>
-                <span className="choice-copy">
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <strong>My Pet: {existingPet.name}</strong>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '2px 8px',
-                        borderRadius: '999px',
-                        fontSize: '0.72rem',
-                        fontWeight: 700,
-                        letterSpacing: '0.02em',
-                        background: 'rgba(16, 185, 129, 0.16)',
-                        border: '1px solid rgba(52, 211, 153, 0.4)',
-                        color: '#34D399',
-                      }}
-                    >
-                      Registered
+            {/* 1. REGISTERED PET(S) — show Safe/Missing pet AND Paw Memories with distinct colors */}
+            {(() => {
+              const allUserPets = user
+                ? storageService.getAllPets().filter((p) => {
+                    const cleanOwner = (p.ownerId || '').replace(/^owner-/, '');
+                    const cleanUser = (user.id || '').replace(/^owner-/, '');
+                    return cleanOwner === cleanUser;
+                  })
+                : [];
+              const livePets = allUserPets.filter(
+                (p) => p.destination !== 'PAW_MEMORIES' && !String(p.id || '').startsWith('memory-'),
+              );
+              const safeOrMissingPet = livePets[0] || null;
+              const memoryPets = allUserPets.filter(
+                (p) => p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-'),
+              );
+              const MAX_LIVE_PETS = 3;
+              const MAX_MEMORY_PETS = 2;
+              const MAX_TOTAL_PETS = 5;
+              const canAddMorePets =
+                allUserPets.length < MAX_TOTAL_PETS &&
+                (livePets.length < MAX_LIVE_PETS || memoryPets.length < MAX_MEMORY_PETS);
+              const safetyStatus = user ? storageService.getPetSafetyStatus(user.id, user.email) : 'UNDECIDED';
+              const isLost = Boolean(safeOrMissingPet) && safetyStatus === 'LOST';
+
+              const safeCardStyle: React.CSSProperties = isLost
+                ? {
+                    borderColor: 'rgba(239, 68, 68, 0.72)',
+                    background: 'linear-gradient(145deg, rgba(56, 22, 26, 0.94), rgba(28, 14, 18, 0.98))',
+                    boxShadow: '0 0 20px rgba(239, 68, 68, 0.22), inset 0 1px 0 rgba(254, 202, 202, 0.14)',
+                  }
+                : {
+                    borderColor: 'rgba(34, 197, 94, 0.65)',
+                    background: 'linear-gradient(145deg, rgba(18, 42, 32, 0.94), rgba(14, 24, 22, 0.98))',
+                    boxShadow: '0 0 20px rgba(34, 197, 94, 0.20), inset 0 1px 0 rgba(134, 239, 172, 0.14)',
+                  };
+
+              const safeBadgeStyle: React.CSSProperties = isLost
+                ? {
+                    background: 'rgba(239, 68, 68, 0.18)',
+                    border: '1px solid rgba(248, 113, 113, 0.45)',
+                    color: '#fca5a5',
+                  }
+                : {
+                    background: 'rgba(34, 197, 94, 0.16)',
+                    border: '1px solid rgba(52, 211, 153, 0.4)',
+                    color: '#4ade80',
+                  };
+
+              const memoryCardStyle: React.CSSProperties = {
+                borderColor: 'rgba(167, 139, 250, 0.72)',
+                background: 'linear-gradient(145deg, rgba(36, 28, 56, 0.94), rgba(20, 18, 32, 0.98))',
+                boxShadow: '0 0 20px rgba(167, 139, 250, 0.22), inset 0 1px 0 rgba(221, 214, 254, 0.16)',
+              };
+
+              const memoryBadgeStyle: React.CSSProperties = {
+                background: 'rgba(167, 139, 250, 0.18)',
+                border: '1px solid rgba(167, 139, 250, 0.45)',
+                color: '#ddd6fe',
+              };
+
+              if (!safeOrMissingPet && memoryPets.length === 0 && (!hasExistingPet || !existingPet)) {
+                return (
+                  <button
+                    type="button"
+                    className="onboarding-choice-option pet-option"
+                    onClick={goToPetDetails}
+                  >
+                    <span className="choice-icon-wrap">
+                      <Dog size={30} />
                     </span>
-                  </div>
-                  <small>
-                    {existingPet.breed ? `${existingPet.breed} • ` : ''}View or update registered pet profile.
-                  </small>
-                </span>
-                <ArrowRight size={20} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="onboarding-choice-option pet-option"
-                onClick={goToPetDetails}
-              >
-                <span className="choice-icon-wrap">
-                  <Dog size={30} />
-                </span>
-                <span className="choice-copy">
-                  <strong>Add My Pet</strong>
-                  <small>Create or update your personal pet details and photo.</small>
-                </span>
-                <ArrowRight size={20} />
-              </button>
-            )}
+                    <span className="choice-copy">
+                      <strong>Add My Pet</strong>
+                      <small>Create or update your personal pet details and photo.</small>
+                    </span>
+                    <ArrowRight size={20} />
+                  </button>
+                );
+              }
+
+              const livePet = safeOrMissingPet || (
+                existingPet &&
+                existingPet.destination !== 'PAW_MEMORIES' &&
+                !String(existingPet.id || '').startsWith('memory-')
+                  ? existingPet
+                  : null
+              );
+              const livePhoto = livePet ? getDogPhotoUrl(livePet) : '';
+              const memCover = memoryPets[0] ? getDogPhotoUrl(memoryPets[0]) : '';
+
+              return (
+                <>
+                  {livePet && (
+                    <button
+                      type="button"
+                      className="onboarding-choice-option pet-option existing-pet-active-option"
+                      style={safeCardStyle}
+                      onClick={goToPetDetails}
+                    >
+                      <span className="choice-icon-wrap choice-pet-avatar-wrap">
+                        {livePhoto ? (
+                          <img src={livePhoto} alt={livePet.name} className="choice-pet-avatar-img" />
+                        ) : (
+                          <Dog size={30} />
+                        )}
+                      </span>
+                      <span className="choice-copy">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong>My Pet: {livePet.name}</strong>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                              ...safeBadgeStyle,
+                            }}
+                          >
+                            {isLost ? 'Missing' : 'Safe at Home'}
+                          </span>
+                        </div>
+                        <small>
+                          {isLost
+                            ? 'Active missing alert · View or update report.'
+                            : `${livePet.breed ? `${livePet.breed} · ` : ''}Alive and safe at home · View or update profile.`}
+                        </small>
+                      </span>
+                      <ArrowRight size={20} />
+                    </button>
+                  )}
+
+                  {livePet && !isLost && (
+                    <button
+                      type="button"
+                      className="onboarding-choice-option pet-option"
+                      style={{
+                        borderColor: 'rgba(239, 68, 68, 0.50)',
+                        background: 'linear-gradient(145deg, rgba(46, 20, 24, 0.88), rgba(24, 14, 18, 0.96))',
+                        boxShadow: '0 0 14px rgba(239, 68, 68, 0.14)',
+                      }}
+                      onClick={() => navigate('/report')}
+                    >
+                      <span className="choice-icon-wrap" style={{ color: '#f87171' }}>
+                        <Dog size={28} />
+                      </span>
+                      <span className="choice-copy">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong>Pet Missing?</strong>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              background: 'rgba(239, 68, 68, 0.16)',
+                              border: '1px solid rgba(248, 113, 113, 0.4)',
+                              color: '#fca5a5',
+                            }}
+                          >
+                            Report Alert
+                          </span>
+                        </div>
+                        <small>If {livePet.name} went missing, tap here to file an alert.</small>
+                      </span>
+                      <ArrowRight size={20} />
+                    </button>
+                  )}
+
+                  {memoryPets.length > 0 && (
+                    <button
+                      type="button"
+                      className="onboarding-choice-option pet-option existing-pet-active-option"
+                      style={memoryCardStyle}
+                      onClick={() => navigate('/paw-memories')}
+                    >
+                      <span className="choice-icon-wrap choice-pet-avatar-wrap">
+                        {memCover ? (
+                          <img src={memCover} alt={memoryPets[0].name} className="choice-pet-avatar-img" />
+                        ) : (
+                          <Dog size={30} />
+                        )}
+                      </span>
+                      <span className="choice-copy">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <strong>
+                            {memoryPets.length === 1
+                              ? `My Pet: ${memoryPets[0].name}`
+                              : `Paw Memories (${memoryPets.length})`}
+                          </strong>
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              fontSize: '0.72rem',
+                              fontWeight: 700,
+                              letterSpacing: '0.02em',
+                              ...memoryBadgeStyle,
+                            }}
+                          >
+                            Paw Memories · Memorial
+                          </span>
+                        </div>
+                        <small>In loving memory · Open memorial album.</small>
+                      </span>
+                      <ArrowRight size={20} />
+                    </button>
+                  )}
+
+                  {/* Always allow adding a new pet up to limits: 3 active (Safe/Missing) + 2 Paw Memories = 5 total */}
+                  {canAddMorePets && (
+                    <button
+                      type="button"
+                      className="onboarding-choice-option pet-option"
+                      style={{
+                        borderColor: 'rgba(255, 145, 50, 0.45)',
+                        background: 'linear-gradient(145deg, rgba(32, 34, 42, 0.92), rgba(18, 20, 26, 0.98))',
+                        boxShadow: '0 0 14px rgba(255, 121, 0, 0.12)',
+                      }}
+                      onClick={() =>
+                        navigate('/pet', {
+                          state: {
+                            isNewPet: true,
+                            defaultDestination: livePets.length < MAX_LIVE_PETS ? 'SAFE_PETS' : 'PAW_MEMORIES',
+                          },
+                        })
+                      }
+                    >
+                      <span className="choice-icon-wrap" style={{ color: '#FFB066' }}>
+                        <Dog size={28} />
+                      </span>
+                      <span className="choice-copy">
+                        <strong>Add New Pet</strong>
+                        <small>
+                          Safe/Missing: {livePets.length}/{MAX_LIVE_PETS} · Paw Memories: {memoryPets.length}/{MAX_MEMORY_PETS} (max 5 total)
+                        </small>
+                      </span>
+                      <ArrowRight size={20} />
+                    </button>
+                  )}
+                </>
+              );
+            })()}
 
             {/* 2. SKIP */}
             <button

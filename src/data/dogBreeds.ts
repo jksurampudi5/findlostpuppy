@@ -97,11 +97,11 @@ export const DOG_AGE_OPTIONS: string[] = [
  * Standard Dog Sizes
  */
 export const DOG_SIZE_OPTIONS = [
-  { value: 'Toy (< 5 kg)', label: '🐾 Toy (< 5 kg) - e.g. Chihuahua, Pomeranian' },
-  { value: 'Small (5 - 10 kg)', label: '🐕 Small (5 - 10 kg) - e.g. Pug, Shih Tzu' },
-  { value: 'Medium (10 - 25 kg)', label: '🐕‍🦺 Medium (10 - 25 kg) - e.g. Beagle, Indie' },
-  { value: 'Large (25 - 40 kg)', label: '🦮 Large (25 - 40 kg) - e.g. Golden Retriever, Lab' },
-  { value: 'Extra Large (> 40 kg)', label: '🦁 Extra Large (> 40 kg) - e.g. Great Dane, Mastiff' },
+  { value: 'Under 5 kg', label: 'Under 5 kg — e.g. Chihuahua, Pomeranian' },
+  { value: '5 – 10 kg', label: '5 – 10 kg — e.g. Pug, Shih Tzu' },
+  { value: '10 – 25 kg', label: '10 – 25 kg — e.g. Beagle, Indie' },
+  { value: '25 – 40 kg', label: '25 – 40 kg — e.g. Golden Retriever, Lab' },
+  { value: 'Over 40 kg', label: 'Over 40 kg — e.g. Great Dane, Mastiff' },
 ];
 
 /**

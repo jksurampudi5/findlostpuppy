@@ -3,9 +3,9 @@
 | Metadata | Value |
 | :--- | :--- |
 | **Product** | FindLostPuppy (`om.findlostpuppy.app`) |
-| **Release Version** | `v1.0.17` (`versionCode 57`) |
-| **Updated** | 2026-12-21 |
-| **Platforms** | Android Native (Capacitor 8.5), Web / PWA (GitHub Pages) |
+| **Release Version** | `v1.0.18` (`versionCode 58`) |
+| **Updated** | 2027-01-01 |
+| **Platforms** | Android Native (Capacitor 8.5), Web / PWA (Firebase Hosting & GitHub Pages) |
 | **Market** | India (Nationwide LGD State / District / Mandal / Village hierarchy) |
 
 ---
@@ -40,13 +40,24 @@ FindLostPuppy is a privacy-first, community-powered lost pet recovery, sighting,
 - **Owner Profile (`/owner`):** Read-only summary once saved; explicit `Modify Details / Photo` entry point; bounded photo-change quota.
 - **Location (`/location`):** Auto-detects GPS on entry when fields are empty, triggers native Android Location Settings resolution if GPS is off, and keeps manual State/District/Mandal/Village selection available. Changing a parent clears child fields.
 
-### 3.3 Pet Registration, Safety & Recovery
-- **Pet Choice (`/choice`) & Details (`/pet`):** Single registered pet flow with `Remove Pet` and `Skip to Dashboard`.
-- **Mutual Exclusivity (`/alert`):** A pet cannot be `LOST` and `SAFE` simultaneously. `LOST` commits only on alert form submission.
-- **Homepage (`/homepage`):** Displays **Sightings**, **Safe Pets**, **Missing Pets**, and **Adoption** tabs with bounded modals and grouped sightings (`Sighting 1`, `Sighting 2`, ...).
+### 3.3 Pet Registration, Safety, Paw Memories & Recovery
+- **Pet Choice (`/choice`) & Details (`/pet`):**
+  - Supports **up to 5 pets total per account** across all categories (**max 3 active Safe/Missing + max 2 Paw Memories**).
+  - Always exposes **`Add New Pet`** when under account limits, and shows **`Pet Missing? Report Alert`** beneath a Safe Pet.
+  - Color-coded cards and input bars: **Emerald Green** (`Safe Pets` / `ACTIVE · SAFE`), **Coral Red** (`Missing`), and **Soft Lavender** (`Paw Memories` / `MEMORIAL`).
+  - Pet photo upload is **mandatory** for both Safe Pets and Paw Memories.
+  - Clean weight labels for Size Category: `Under 5 kg`, `5 – 10 kg`, `10 – 25 kg`, `25 – 40 kg`, `Over 40 kg`.
+- **Paw Memories (`/paw-memories`):**
+  - Minimal registration form: **Photo**, **Pet Name**, and read-only **Pet Owner** (no breed/age/gender/size/color/collar required).
+  - Saving a Paw Memory skips **Pet Safety (`/alert`)** and routes directly to the **Dashboard (`/homepage`)**.
+  - Stored as separate owner-scoped Firestore documents (`pets/{memoryId}` with `destination: 'PAW_MEMORIES'`) so memories never overwrite each other or Safe Pets.
+  - Never shown in **Safe Pets** and never marked as **"My Pet is Safe"** (`getPetSafetyStatus()` / `isPetSafe()` exclude memorial pets).
+  - Simplified 3-column album table (**Owner Name**, **Pet Name**, **Album** with **1–3 photos**, unique Cloudinary index per photo).
+- **Mutual Exclusivity (`/alert`):** A living pet cannot be `LOST` and `SAFE` simultaneously. `LOST` commits only on alert form submission.
+- **Homepage (`/homepage`):** Displays **Sightings**, **Safe Pets**, **Missing Pets**, and **Paw Memories** tabs (disabled adoption routes redirect to `/homepage`) with bounded modals and grouped sightings (`Sighting 1`, `Sighting 2`, ...).
 - **3D Travel Tracker (`/navigate`):** MapLibre GL 3D navigation with turn cues and nearby sighting proximity.
 - **Fast Capture (`/capture`):** One-tap camera sighting capture with automatic GPS reverse geocoding and offline queue fallback.
-- **Adoptions (`/adoption-details`):** 3-state regional scoping and caretaker `+91` mobile validation.
+- **Adoptions (currently disabled):** Routes redirect to `/homepage` and Firestore/Storage rules are locked to verified admins until re-enabled.
 
 ### 3.4 Admin Operations (`/admin`)
 - **Live Cloud Sync:** Auto-syncs Firestore collections (`profiles`, `pets`, `missing_reports`, `sightings`, `app_suggestions`, `adoption_pets`) on load, sorted newest-first.
@@ -55,7 +66,8 @@ FindLostPuppy is a privacy-first, community-powered lost pet recovery, sighting,
 ---
 
 ## 4. Security & Privacy Invariants
-- **Deny-by-Default Firestore:** Private `profiles`, `pets`, and `SAFE` reports are readable only by their owner or admin.
+- **Deny-by-Default Firestore:** Private `profiles`, `pets` (`SAFE_PETS`), and `SAFE` reports are readable only by their owner or verified admin (`email_verified == true`). `PAW_MEMORIES` docs are readable by signed-in users and writable/deletable only by their `ownerId`. Disabled `adoption_pets` is locked to verified admins only. `app_suggestions` create is bounded and validated.
 - **Signed Media Gateway:** All image uploads and deletions route through the authenticated Cloudflare Worker (`findlostpuppy-media.findlostpuppy.workers.dev`) using Firebase ID tokens.
-- **Origin-Restricted Deletion:** Destructive Cloudinary deletion is permitted only from `https://jksurampudi5.github.io` and the Capacitor Android app.
-- **Android Hardening:** `android:allowBackup="false"` in `AndroidManifest.xml` and client-side JPEG compression (`<= 1280px`, quality `0.75`).
+- **Firebase Hosting Security Headers:** `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `Content-Security-Policy-Report-Only` configured in `firebase.json` and deployed to `https://findlostpuppy.web.app/`.
+- **Origin-Restricted Deletion:** Destructive Cloudinary deletion is permitted only from `https://jksurampudi5.github.io`, `https://findlostpuppy.web.app`, and the Capacitor Android app.
+- **Android Hardening:** `android:allowBackup="false"` in `AndroidManifest.xml`, `targetSdkVersion = 36`, `ACCESS_FINE_LOCATION` Play Console declaration prepared for January 27, 2027 deadline, and client-side JPEG compression (`<= 1280px`, quality `0.75`).

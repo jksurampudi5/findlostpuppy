@@ -16,6 +16,7 @@ import {
   Heart,
   Home,
   Ruler,
+  User,
   VenusAndMars,
   X,
   Upload,
@@ -64,7 +65,12 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
   const [isTransitioningBack, setIsTransitioningBack] = useState(false);
   const [isTransitioningForward, setIsTransitioningForward] = useState(false);
 
-  const existingPet = user ? storageService.getPetProfileByUserId(user.id, user.email) : null;
+  const location = useLocation();
+  const routeState = (location.state as { defaultDestination?: 'SAFE_PETS' | 'PAW_MEMORIES'; isNewPet?: boolean } | null) || null;
+  const isNewPetFlow = Boolean(routeState?.isNewPet);
+  const existingPet = !isNewPetFlow && user ? storageService.getPetProfileByUserId(user.id, user.email) : null;
+  const existingOwnerProfile = user ? storageService.getOwnerProfileByUserId(user.id, user.email) : undefined;
+  const ownerDisplayName = existingOwnerProfile?.fullName || user?.name || '';
   const photoPolicy = canChangePhoto(existingPet);
   const photoLimitText = photoPolicy.isInitialPhoto
     ? 'First pet photo upload is free.'
@@ -77,12 +83,11 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
   const petId = existingPet?.id || petDraftId;
 
   // Form Field States
-  const location = useLocation();
-  const routeState = (location.state as { defaultDestination?: 'SAFE_PETS' | 'PAW_MEMORIES' } | null) || null;
   const [dogName, setDogName] = useState(existingPet?.name || '');
   const [destination, setDestination] = useState<'SAFE_PETS' | 'PAW_MEMORIES'>(
     routeState?.defaultDestination || existingPet?.destination || 'SAFE_PETS'
   );
+  const isPawMemory = destination === 'PAW_MEMORIES';
   const [breed, setBreed] = useState(existingPet?.breed || '');
   const [gender, setGender] = useState<DogGender | ''>(existingPet?.gender || '');
   const [age, setAge] = useState(existingPet?.age || '');
@@ -506,6 +511,40 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
     setSubmitting(true);
     const ownerId = user.id;
 
+    // Enforce per-user pet limits: max 3 active (Safe/Missing) + max 2 Paw Memories = 5 total
+    const cleanOwnerId = ownerId.replace(/^owner-/, '');
+    const ownerPets = storageService.getAllPets().filter(
+      (p) => (p.ownerId || '').replace(/^owner-/, '') === cleanOwnerId && p.id !== existingPet?.id,
+    );
+    const ownerLiveCount = ownerPets.filter(
+      (p) => p.destination !== 'PAW_MEMORIES' && !String(p.id || '').startsWith('memory-'),
+    ).length;
+    const ownerMemoryCount = ownerPets.filter(
+      (p) => p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-'),
+    ).length;
+    if (ownerPets.length >= 5) {
+      showToast('Maximum 5 pets total allowed per account (3 Safe/Missing + 2 Paw Memories).', 'warning');
+      setSubmitting(false);
+      return;
+    }
+    if (destination === 'PAW_MEMORIES' && ownerMemoryCount >= 2) {
+      showToast('Maximum 2 Paw Memories allowed per account.', 'warning');
+      setSubmitting(false);
+      return;
+    }
+    if (destination === 'SAFE_PETS' && ownerLiveCount >= 3) {
+      showToast('Maximum 3 active pets (Safe or Missing) allowed per account.', 'warning');
+      setSubmitting(false);
+      return;
+    }
+
+    if (!primaryPhoto) {
+      showToast('Please upload a photo of your pet.', 'error');
+      setSubmitting(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (!dogName.trim()) {
       showToast('Please provide a name for your pet.', 'error');
       setSubmitting(false);
@@ -545,9 +584,14 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
         ? 'No'
         : undefined;
 
+    const effectivePetId =
+      destination === 'PAW_MEMORIES' && !String(petId).startsWith('memory-') && !existingPet
+        ? `memory-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+        : petId;
+
     const profile: DogProfile = {
       ...(existingPet || {}),
-      id: petId,
+      id: effectivePetId,
       ownerId,
       name: dogName.trim(),
       breed: breed.trim() || 'Street Dog / Desi / Indie',
@@ -722,7 +766,9 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
 
   const handleForwardTransitionComplete = () => {
     setIsTransitioningForward(false);
-    if (onSuccess) {
+    if (isPawMemory) {
+      navigate('/homepage');
+    } else if (onSuccess) {
       onSuccess();
     } else {
       setActiveOnboardingTab('report');
@@ -805,10 +851,28 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
           {!isEditing ? (
             <div className="pet-profile-view-content">
               {/* Existing Pet Status Pill */}
-              <div className="existing-pet-status-pill pet-view-status-pill">
-                <span className="existing-pet-status-dot"></span>
+              <div
+                className="existing-pet-status-pill pet-view-status-pill"
+                style={
+                  isPawMemory
+                    ? {
+                        background: 'rgba(167, 139, 250, 0.16)',
+                        borderColor: 'rgba(167, 139, 250, 0.45)',
+                        color: '#ddd6fe',
+                      }
+                    : undefined
+                }
+              >
+                <span
+                  className="existing-pet-status-dot"
+                  style={isPawMemory ? { background: '#a78bfa', boxShadow: '0 0 8px #a78bfa' } : undefined}
+                ></span>
                 <span>
-                  🐾 Registered Pet: <strong>{dogName || 'Buddy'}</strong> {breed ? `(${breed})` : ''}
+                  {isPawMemory ? (
+                    <>Paw Memories · Memorial: <strong>{dogName || 'Pet'}</strong></>
+                  ) : (
+                    <>🐾 Registered Pet: <strong>{dogName || 'Buddy'}</strong> {breed ? `(${breed})` : ''}</>
+                  )}
                 </span>
               </div>
 
@@ -861,7 +925,7 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                   <div className="pet-view-header">
                     <div className="pet-view-name-wrap">
                       <h2 className="pet-view-name">{dogName || 'Buddy'}</h2>
-                      {gender && (
+                      {!isPawMemory && gender && (
                         <span className={`pet-view-gender-badge gender-${gender.toLowerCase()}`}>
                           {gender === 'Male' ? '♂ Male' : '♀ Female'}
                         </span>
@@ -869,65 +933,77 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                     </div>
                   </div>
 
-                  <div className="pet-view-grid">
-                    <div className="pet-view-stat-cell">
-                      <div className="pet-view-stat-icon"><Bone size={16} /></div>
+                  {isPawMemory ? (
+                    <div className="pet-view-extra-row" style={{ borderColor: 'rgba(167, 139, 250, 0.35)' }}>
+                      <div className="pet-view-stat-icon" style={{ color: '#c4b5fd' }}><Heart size={16} /></div>
                       <div className="pet-view-stat-info">
-                        <span className="pet-view-stat-label">Breed</span>
-                        <span className="pet-view-stat-value">{breed || 'Street Dog / Indie'}</span>
+                        <span className="pet-view-stat-label">Pet Owner</span>
+                        <span className="pet-view-stat-value">{ownerDisplayName || 'Pet Owner'}</span>
                       </div>
                     </div>
+                  ) : (
+                    <>
+                      <div className="pet-view-grid">
+                        <div className="pet-view-stat-cell">
+                          <div className="pet-view-stat-icon"><Bone size={16} /></div>
+                          <div className="pet-view-stat-info">
+                            <span className="pet-view-stat-label">Breed</span>
+                            <span className="pet-view-stat-value">{breed || 'Street Dog / Indie'}</span>
+                          </div>
+                        </div>
 
-                    <div className="pet-view-stat-cell">
-                      <div className="pet-view-stat-icon"><Calendar size={16} /></div>
-                      <div className="pet-view-stat-info">
-                        <span className="pet-view-stat-label">Age</span>
-                        <span className="pet-view-stat-value">{age || '2 years'}</span>
-                      </div>
-                    </div>
+                        <div className="pet-view-stat-cell">
+                          <div className="pet-view-stat-icon"><Calendar size={16} /></div>
+                          <div className="pet-view-stat-info">
+                            <span className="pet-view-stat-label">Age</span>
+                            <span className="pet-view-stat-value">{age || '2 years'}</span>
+                          </div>
+                        </div>
 
-                    <div className="pet-view-stat-cell">
-                      <div className="pet-view-stat-icon"><Ruler size={16} /></div>
-                      <div className="pet-view-stat-info">
-                        <span className="pet-view-stat-label">Size</span>
-                        <span className="pet-view-stat-value">
-                          {size && size.includes('Large') && !size.includes('Extra') ? 'Large (> 25 kg)' : size || 'Large (> 25 kg)'}
-                        </span>
-                      </div>
-                    </div>
+                        <div className="pet-view-stat-cell">
+                          <div className="pet-view-stat-icon"><Ruler size={16} /></div>
+                          <div className="pet-view-stat-info">
+                            <span className="pet-view-stat-label">Size</span>
+                            <span className="pet-view-stat-value">
+                              {size && size.includes('Large') && !size.includes('Extra') ? 'Large (> 25 kg)' : size || 'Large (> 25 kg)'}
+                            </span>
+                          </div>
+                        </div>
 
-                    <div className="pet-view-stat-cell">
-                      <div className="pet-view-stat-icon"><Palette size={16} /></div>
-                      <div className="pet-view-stat-info">
-                        <span className="pet-view-stat-label">Color</span>
-                        <span className="pet-view-stat-value">{color || 'Golden / Fawn'}</span>
+                        <div className="pet-view-stat-cell">
+                          <div className="pet-view-stat-icon"><Palette size={16} /></div>
+                          <div className="pet-view-stat-info">
+                            <span className="pet-view-stat-label">Color</span>
+                            <span className="pet-view-stat-value">{color || 'Golden / Fawn'}</span>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  {distinguishingMarks && (
-                    <div className="pet-view-extra-row">
-                      <div className="pet-view-stat-icon"><Fingerprint size={16} /></div>
-                      <div className="pet-view-stat-info">
-                        <span className="pet-view-stat-label">Distinctive Marks</span>
-                        <span className="pet-view-stat-value">{distinguishingMarks}</span>
+                      {distinguishingMarks && (
+                        <div className="pet-view-extra-row">
+                          <div className="pet-view-stat-icon"><Fingerprint size={16} /></div>
+                          <div className="pet-view-stat-info">
+                            <span className="pet-view-stat-label">Distinctive Marks</span>
+                            <span className="pet-view-stat-value">{distinguishingMarks}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="pet-view-extra-row">
+                        <div className="pet-view-stat-icon"><Tag size={16} /></div>
+                        <div className="pet-view-stat-info">
+                          <span className="pet-view-stat-label">Collar / Tag / ID</span>
+                          <span className="pet-view-stat-value">
+                            {collarChoice === 'Yes' || hasCollarOrChip
+                              ? (collarDetails && collarDetails.toLowerCase().trim() !== 'yes'
+                                ? `Yes (${collarDetails})`
+                                : 'Yes (Equipped with collar / ID tag)')
+                              : (collarChoice === 'No' ? 'No collar or microchip' : 'Not specified')}
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    </>
                   )}
-
-                  <div className="pet-view-extra-row">
-                    <div className="pet-view-stat-icon"><Tag size={16} /></div>
-                    <div className="pet-view-stat-info">
-                      <span className="pet-view-stat-label">Collar / Tag / ID</span>
-                      <span className="pet-view-stat-value">
-                        {collarChoice === 'Yes' || hasCollarOrChip
-                          ? (collarDetails && collarDetails.toLowerCase().trim() !== 'yes'
-                            ? `Yes (${collarDetails})`
-                            : 'Yes (Equipped with collar / ID tag)')
-                          : (collarChoice === 'No' ? 'No collar or microchip' : 'Not specified')}
-                      </span>
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -936,12 +1012,16 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (isPawMemory) {
+                      navigate('/paw-memories');
+                      return;
+                    }
                     if (isTransitioningBack || isTransitioningForward) return;
                     setIsTransitioningForward(true);
                   }}
                   className="btn btn-primary btn-lg continue-to-location-orange-btn pet-view-continue-btn"
                 >
-                  <span>Continue to Pet Safety Status</span>
+                  <span>{isPawMemory ? 'Open Paw Memories' : 'Continue to Pet Safety Status'}</span>
                   <ArrowRight size={18} />
                 </button>
 
@@ -1104,15 +1184,19 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                       type="button"
                       role="radio"
                       aria-checked={destination === 'SAFE_PETS'}
-                      className={`pet-destination-card${destination === 'SAFE_PETS' ? ' is-selected' : ''}`}
+                      className={`pet-destination-card is-safe${destination === 'SAFE_PETS' ? ' is-selected' : ''}`}
                       onClick={() => setDestination('SAFE_PETS')}
                     >
                       <div className="pet-destination-icon">
                         <Home size={20} />
                       </div>
                       <div className="pet-destination-copy">
+                        <span className="pet-destination-badge is-safe">
+                          <span className="pet-destination-dot" />
+                          ACTIVE · SAFE
+                        </span>
                         <strong>Safe Pets</strong>
-                        <span>My pet is currently safe with me.</span>
+                        <span>My pet is alive and currently safe with me.</span>
                       </div>
                       {destination === 'SAFE_PETS' && <Check size={16} className="pet-destination-check" />}
                     </button>
@@ -1121,22 +1205,26 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                       type="button"
                       role="radio"
                       aria-checked={destination === 'PAW_MEMORIES'}
-                      className={`pet-destination-card${destination === 'PAW_MEMORIES' ? ' is-selected' : ''}`}
+                      className={`pet-destination-card is-memory${destination === 'PAW_MEMORIES' ? ' is-selected' : ''}`}
                       onClick={() => setDestination('PAW_MEMORIES')}
                     >
                       <div className="pet-destination-icon">
                         <Heart size={20} />
                       </div>
                       <div className="pet-destination-copy">
+                        <span className="pet-destination-badge is-memory">
+                          <span className="pet-destination-dot" />
+                          MEMORIAL
+                        </span>
                         <strong>Paw Memories</strong>
-                        <span>Preserve beautiful photographs and memories of my beloved companion.</span>
+                        <span>In loving memory — my pet has passed away. Keep photos &amp; memories forever.</span>
                       </div>
                       {destination === 'PAW_MEMORIES' && <Check size={16} className="pet-destination-check" />}
                     </button>
                   </div>
                 </div>
 
-                <div className="pet-info-rows-container">
+                <div className={`pet-info-rows-container ${isPawMemory ? 'is-memory-mode' : 'is-safe-mode'}`}>
                   {/* ROW 1: Pet Name */}
                   <div
                     className="pet-info-row"
@@ -1155,124 +1243,141 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                     </div>
                   </div>
 
-                  {/* ROW 2: Breed */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => setActiveModal('breed')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <Bone size={20} />
+                  {/* Pet Owner Name (shown in Paw Memories mode) */}
+                  {isPawMemory && (
+                    <div className="pet-info-row" aria-readonly="true" style={{ cursor: 'default' }}>
+                      <div className="pet-info-icon-tile">
+                        <User size={19} />
+                      </div>
+                      <div className="pet-info-content">
+                        <span className="pet-info-label">Pet Owner</span>
+                        <span className={`pet-info-value ${!ownerDisplayName ? 'placeholder' : ''}`}>
+                          {ownerDisplayName || 'Owner name unavailable'}
+                        </span>
+                      </div>
                     </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Breed <span className="required-star">*</span>
-                      </span>
-                      <span className={`pet-info-value ${!breed ? 'placeholder' : ''}`}>
-                        {breed || 'Select breed'}
-                      </span>
-                    </div>
-                    <div className="pet-info-action">
-                      <ChevronDown size={18} />
-                    </div>
-                  </div>
+                  )}
 
-                  {/* ROW 3: Age */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => setActiveModal('age')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <Calendar size={19} />
-                    </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Age <span className="required-star">*</span>
-                      </span>
-                      <span className={`pet-info-value ${!age ? 'placeholder' : ''}`}>
-                        {age || 'Select age'}
-                      </span>
-                    </div>
-                    <div className="pet-info-action">
-                      <ChevronDown size={18} />
-                    </div>
-                  </div>
+                  {!isPawMemory && (
+                    <>
+                      {/* ROW 2: Breed */}
+                      <div
+                        className="pet-info-row"
+                        onClick={() => setActiveModal('breed')}
+                      >
+                        <div className="pet-info-icon-tile">
+                          <Bone size={20} />
+                        </div>
+                        <div className="pet-info-content">
+                          <span className="pet-info-label">
+                            Breed <span className="required-star">*</span>
+                          </span>
+                          <span className={`pet-info-value ${!breed ? 'placeholder' : ''}`}>
+                            {breed || 'Select breed'}
+                          </span>
+                        </div>
+                        <div className="pet-info-action">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
 
-                  {/* ROW 4: Gender */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => setActiveModal('gender')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <VenusAndMars size={19} />
-                    </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Gender <span className="required-star">*</span>
-                      </span>
-                      <span className={`pet-info-value ${!gender ? 'placeholder' : ''}`}>
-                        {gender || 'Select Gender'}
-                      </span>
-                    </div>
-                    <div className="pet-info-action">
-                      <ChevronDown size={18} />
-                    </div>
-                  </div>
+                      {/* ROW 3: Age */}
+                      <div
+                        className="pet-info-row"
+                        onClick={() => setActiveModal('age')}
+                      >
+                        <div className="pet-info-icon-tile">
+                          <Calendar size={19} />
+                        </div>
+                        <div className="pet-info-content">
+                          <span className="pet-info-label">
+                            Age <span className="required-star">*</span>
+                          </span>
+                          <span className={`pet-info-value ${!age ? 'placeholder' : ''}`}>
+                            {age || 'Select age'}
+                          </span>
+                        </div>
+                        <div className="pet-info-action">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
 
-                  {/* ROW 5: Size Category */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => setActiveModal('size')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <Ruler size={19} />
-                    </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Size Category <span className="required-star">*</span>
-                      </span>
-                      <span className={`pet-info-value ${!size ? 'placeholder' : ''}`}>
-                        {size ? (size.includes('Large') && !size.includes('Extra') ? 'Large (> 25 kg)' : size) : 'Select size'}
-                      </span>
-                    </div>
-                    <div className="pet-info-action">
-                      <ChevronDown size={18} />
-                    </div>
-                  </div>
+                      {/* ROW 4: Gender */}
+                      <div
+                        className="pet-info-row"
+                        onClick={() => setActiveModal('gender')}
+                      >
+                        <div className="pet-info-icon-tile">
+                          <VenusAndMars size={19} />
+                        </div>
+                        <div className="pet-info-content">
+                          <span className="pet-info-label">
+                            Gender <span className="required-star">*</span>
+                          </span>
+                          <span className={`pet-info-value ${!gender ? 'placeholder' : ''}`}>
+                            {gender || 'Select Gender'}
+                          </span>
+                        </div>
+                        <div className="pet-info-action">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
 
-                  {/* ROW 6: Color & Markings */}
-                  <div
-                    className="pet-info-row"
-                    onClick={() => setActiveModal('color')}
-                  >
-                    <div className="pet-info-icon-tile">
-                      <Palette size={19} />
-                    </div>
-                    <div className="pet-info-content">
-                      <span className="pet-info-label">
-                        Color & Markings <span className="required-star">*</span>
-                      </span>
-                      <span className={`pet-info-value ${!color ? 'placeholder' : ''}`}>
-                        {color || 'Select color'}
-                      </span>
-                    </div>
-                    <div className="pet-info-action">
-                      <ChevronDown size={18} />
-                    </div>
-                  </div>
+                      {/* ROW 5: Size Category */}
+                      <div
+                        className="pet-info-row"
+                        onClick={() => setActiveModal('size')}
+                      >
+                        <div className="pet-info-icon-tile">
+                          <Ruler size={19} />
+                        </div>
+                        <div className="pet-info-content">
+                          <span className="pet-info-label">
+                            Size Category <span className="required-star">*</span>
+                          </span>
+                          <span className={`pet-info-value ${!size ? 'placeholder' : ''}`}>
+                            {size ? (size.includes('Large') && !size.includes('Extra') ? 'Large (> 25 kg)' : size) : 'Select size'}
+                          </span>
+                        </div>
+                        <div className="pet-info-action">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
 
+                      {/* ROW 6: Color & Markings */}
+                      <div
+                        className="pet-info-row"
+                        onClick={() => setActiveModal('color')}
+                      >
+                        <div className="pet-info-icon-tile">
+                          <Palette size={19} />
+                        </div>
+                        <div className="pet-info-content">
+                          <span className="pet-info-label">
+                            Color & Markings <span className="required-star">*</span>
+                          </span>
+                          <span className={`pet-info-value ${!color ? 'placeholder' : ''}`}>
+                            {color || 'Select color'}
+                          </span>
+                        </div>
+                        <div className="pet-info-action">
+                          <ChevronDown size={18} />
+                        </div>
+                      </div>
 
-
-                  {/* Optional companion detail input when Collar/Tag is Yes */}
-                  {hasCollarOrChip && (
-                    <div className="collar-inline-detail-wrap">
-                      <input
-                        type="text"
-                        className="collar-inline-input"
-                        placeholder="e.g. Red collar with bell, QR Tag, Microchip #..."
-                        value={collarDetails.toLowerCase().trim() === 'yes' ? '' : collarDetails}
-                        onChange={(e) => setCollarDetails(e.target.value)}
-                      />
-                    </div>
+                      {/* Optional companion detail input when Collar/Tag is Yes */}
+                      {hasCollarOrChip && (
+                        <div className="collar-inline-detail-wrap">
+                          <input
+                            type="text"
+                            className="collar-inline-input"
+                            placeholder="e.g. Red collar with bell, QR Tag, Microchip #..."
+                            value={collarDetails.toLowerCase().trim() === 'yes' ? '' : collarDetails}
+                            onChange={(e) => setCollarDetails(e.target.value)}
+                          />
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -1307,7 +1412,7 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
                     ) : (
                       <>
                         <Check size={18} />
-                        <span>Save Pet Details</span>
+                        <span>{isPawMemory ? 'Save to Paw Memories' : 'Save Safe Pet'}</span>
                       </>
                     )}
                   </button>
@@ -1505,7 +1610,7 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
         <VillageDogTransition
           direction="forward"
           fromStep="Pet Details"
-          toStep="Pet Safety"
+          toStep={isPawMemory ? 'Dashboard' : 'Pet Safety'}
           durationMs={1600}
           onComplete={handleForwardTransitionComplete}
         />
