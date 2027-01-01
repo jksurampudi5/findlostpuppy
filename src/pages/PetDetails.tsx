@@ -45,6 +45,7 @@ import {
 } from '../utils/breedAssetHelper';
 import { PetProfileSelector, type SelectorOption } from '../components/PetProfileSelector';
 import { CameraModal } from '../components/CameraModal';
+import { clearCrashSafeDraft, readCrashSafeDraft, useCrashSafeDraft } from '../hooks/useCrashSafeDraft';
 import './PetDetails.css';
 
 interface PetDetailsProps {
@@ -100,6 +101,37 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
   const isPetFilled = Boolean(existingPet?.id && (existingPet?.name || existingPet?.breed));
   const [isEditing, setIsEditing] = useState<boolean>(!isPetFilled);
   const initialPetModeSetRef = useRef(false);
+
+  // Crash-safe local draft for unfinished pet form inputs only (never stores server data)
+  const petDraftKey = `findlostpuppy_draft_pet_${user?.id || 'anon'}_${isNewPetFlow ? 'new' : 'current'}`;
+  useCrashSafeDraft(
+    petDraftKey,
+    { dogName, destination, breed, gender, age, size, color, distinguishingMarks },
+    Boolean(user && isEditing)
+  );
+  useEffect(() => {
+    if (!user || !isEditing) return;
+    const draft = readCrashSafeDraft<{
+      dogName?: string;
+      destination?: 'SAFE_PETS' | 'PAW_MEMORIES';
+      breed?: string;
+      gender?: DogGender | '';
+      age?: string;
+      size?: DogSize | '';
+      color?: string;
+      distinguishingMarks?: string;
+    }>(petDraftKey);
+    if (!draft) return;
+    if (!dogName && draft.dogName) setDogName(draft.dogName);
+    if (!routeState?.defaultDestination && draft.destination) setDestination(draft.destination);
+    if (!breed && draft.breed) setBreed(draft.breed);
+    if (!gender && draft.gender) setGender(draft.gender);
+    if (!age && draft.age) setAge(draft.age);
+    if (!size && draft.size) setSize(draft.size);
+    if (!color && draft.color) setColor(draft.color);
+    if (!distinguishingMarks && draft.distinguishingMarks) setDistinguishingMarks(draft.distinguishingMarks);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [petDraftKey]);
 
   // Redirect to Owner Profile or Location if prerequisites are not yet complete
   useEffect(() => {
@@ -611,6 +643,7 @@ export const PetDetails: React.FC<PetDetailsProps> = ({
 
     try {
       storageService.savePetProfile(profileToSave);
+      clearCrashSafeDraft(petDraftKey);
       if (photoChanged && existingPet?.primaryPhoto) {
         await storageBucketService.deleteMedia(existingPet.primaryPhoto).catch(() => false);
       }

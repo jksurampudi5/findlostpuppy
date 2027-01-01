@@ -24,6 +24,7 @@ import type {
   AdoptionPet,
 } from '../types';
 import { isPetPhotoUrl } from '../utils/dogPhotoHelper';
+import { withRetry } from '../utils/retryHelper';
 
 export interface FirebaseSyncStatus {
   isConfigured: boolean;
@@ -749,13 +750,17 @@ export const firebaseSyncService = {
       let suggestions: any[] = [];
 
       if (isAdmin) {
-        const [profilesSnap, petsSnap, reportsSnap, sightingsSnap, suggestionsSnap] = await Promise.all([
-          getDocs(collection(db, 'profiles')),
-          getDocs(collection(db, 'pets')),
-          getDocs(collection(db, 'missing_reports')),
-          getDocs(collection(db, 'sightings')),
-          getDocs(collection(db, 'app_suggestions')).catch(() => ({ docs: [] } as any)),
-        ]);
+        const [profilesSnap, petsSnap, reportsSnap, sightingsSnap, suggestionsSnap] = await withRetry(
+          () =>
+            Promise.all([
+              getDocs(collection(db!, 'profiles')),
+              getDocs(collection(db!, 'pets')),
+              getDocs(collection(db!, 'missing_reports')),
+              getDocs(collection(db!, 'sightings')),
+              getDocs(collection(db!, 'app_suggestions')).catch(() => ({ docs: [] } as any)),
+            ]),
+          { maxAttempts: 2, baseDelayMs: 450 }
+        );
         profiles = profilesSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         pets = petsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         reports = reportsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -784,14 +789,19 @@ export const firebaseSyncService = {
           collection(db, 'pets'),
           where('destination', '==', 'PAW_MEMORIES'),
         );
-        const [profileSnap, petSnap, publicMemoriesSnap, ownReportSnap, publicReportsSnap, sightingsSnap] = await Promise.all([
-          getDoc(doc(db, 'profiles', currentUser.uid)),
-          getDoc(doc(db, 'pets', currentUser.uid)),
-          getDocs(publicPawMemoriesQuery).catch(() => ({ docs: [] } as any)),
-          getDoc(doc(db, 'missing_reports', currentUser.uid)),
-          getDocs(publicLostReportsQuery),
-          getDocs(publicSightingsQuery),
-        ]);
+        const [profileSnap, petSnap, publicMemoriesSnap, ownReportSnap, publicReportsSnap, sightingsSnap] =
+          await withRetry(
+            () =>
+              Promise.all([
+                getDoc(doc(db!, 'profiles', currentUser.uid)),
+                getDoc(doc(db!, 'pets', currentUser.uid)),
+                getDocs(publicPawMemoriesQuery).catch(() => ({ docs: [] } as any)),
+                getDoc(doc(db!, 'missing_reports', currentUser.uid)),
+                getDocs(publicLostReportsQuery),
+                getDocs(publicSightingsQuery),
+              ]),
+            { maxAttempts: 2, baseDelayMs: 450 }
+          );
 
         profiles = profileSnap.exists() ? [{ id: profileSnap.id, ...profileSnap.data() }] : [];
         const petsById = new Map<string, any>();
