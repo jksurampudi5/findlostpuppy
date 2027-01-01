@@ -7,7 +7,9 @@ service firebase.storage {
     }
 
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'jksurampudi5@gmail.com';
+      return signedIn()
+        && request.auth.token.email == 'jksurampudi5@gmail.com'
+        && request.auth.token.email_verified == true;
     }
 
     function isImage() {
@@ -48,20 +50,17 @@ service firebase.storage {
 
     match /suggestions/{suggestionId}/{fileName} {
       allow read: if isAdmin();
-      allow write: if signedIn() && isImage();
-      allow delete: if isAdmin();
+      allow create: if signedIn() && isImage();
+      allow update, delete: if isAdmin();
     }
 
+    // Adoption UI routes are currently disabled; lock down until re-enabled.
     match /adoption-pets/{petId}/{path=**} {
-      allow read: if true;
-      allow write: if signedIn() && isImage();
-      allow delete: if signedIn() || isAdmin();
+      allow read, write: if isAdmin();
     }
 
     match /adoption-flyers/{petId}/{path=**} {
-      allow read: if true;
-      allow write: if signedIn() && isImage();
-      allow delete: if signedIn() || isAdmin();
+      allow read, write: if isAdmin();
     }
 
     match /{allPaths=**} {
