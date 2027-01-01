@@ -2,23 +2,17 @@
  * GeoBlockService — India-Only Access Control
  *
  * FindLostPuppy is exclusively designed for Indian users.
- * This service detects the visitor's country via IP geolocation and
- * returns whether they are permitted to use the application.
- *
  * Strategy:
  *  1. Check sessionStorage cache to avoid repeated API calls.
- *  2. Try ipwho.is (no API key needed, fast, free).
- *  3. Fallback to freeipapi.com.
- *  4. Fallback to ip-api.com.
- *  5. If ALL lookups fail (network issue / VPN), allow access — never
- *     penalise a legitimate Indian user for a transient network error.
- *
- * The result is cached in sessionStorage for the lifetime of the tab.
+ *  2. Race HTTPS providers (ipwho.is and freeipapi.com) in parallel with a
+ *     tight timeout so slow networks never stall startup for 15 seconds.
+ *  3. If both fail (network issue / VPN), fail open — never block a
+ *     legitimate Indian user due to a transient network issue.
  */
 
 const SESSION_KEY = 'flp_geo_check_v1';
 const ALLOWED_COUNTRY_CODE = 'IN';
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 3500;
 
 export interface GeoCheckResult {
   allowed: boolean;
@@ -51,17 +45,40 @@ async function fetchWithTimeout(url: string): Promise<Response> {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(url, { signal: controller.signal });
-    return res;
+    return await fetch(url, { signal: controller.signal });
   } finally {
     clearTimeout(id);
   }
 }
 
+async function lookupIpWho(): Promise<GeoCheckResult> {
+  const res = await fetchWithTimeout('https://ipwho.is/');
+  if (!res.ok) throw new Error('ipwho.is failed');
+  const data = await res.json();
+  if (!data.success || !data.country_code) throw new Error('ipwho.is incomplete');
+  return {
+    allowed: data.country_code === ALLOWED_COUNTRY_CODE,
+    countryCode: data.country_code,
+    countryName: data.country,
+  };
+}
+
+async function lookupFreeIpApi(): Promise<GeoCheckResult> {
+  const res = await fetchWithTimeout('https://freeipapi.com/api/json');
+  if (!res.ok) throw new Error('freeipapi failed');
+  const data = await res.json();
+  if (!data.countryCode) throw new Error('freeipapi incomplete');
+  return {
+    allowed: data.countryCode === ALLOWED_COUNTRY_CODE,
+    countryCode: data.countryCode,
+    countryName: data.countryName,
+  };
+}
+
 /**
- * Performs an IP-based country lookup against multiple free providers.
- * Returns a GeoCheckResult with `allowed` set to true only for India (IN).
- * Falls back to `allowed: true, indeterminate: true` if all providers fail.
+ * Performs a parallel HTTPS IP-based country lookup.
+ * Returns `allowed: true` only for India (IN), or `allowed: true, indeterminate: true`
+ * if all providers fail or time out.
  */
 export async function checkGeoAccess(): Promise<GeoCheckResult> {
   // Always allow localhost and development environments immediately
@@ -79,67 +96,16 @@ export async function checkGeoAccess(): Promise<GeoCheckResult> {
   const cached = cachedResult();
   if (cached) return cached;
 
-  // Provider 1: ipwho.is
   try {
-    const res = await fetchWithTimeout('https://ipwho.is/');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.success && data.country_code) {
-        const result: GeoCheckResult = {
-          allowed: data.country_code === ALLOWED_COUNTRY_CODE,
-          countryCode: data.country_code,
-          countryName: data.country,
-        };
-        cacheResult(result);
-        return result;
-      }
-    }
+    const result = await Promise.any([lookupIpWho(), lookupFreeIpApi()]);
+    cacheResult(result);
+    return result;
   } catch {
-    // fall through
+    // Both providers failed or timed out — fail open cleanly
+    const fallback: GeoCheckResult = { allowed: true, indeterminate: true };
+    cacheResult(fallback);
+    return fallback;
   }
-
-  // Provider 2: freeipapi.com
-  try {
-    const res = await fetchWithTimeout('https://freeipapi.com/api/json');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.countryCode) {
-        const result: GeoCheckResult = {
-          allowed: data.countryCode === ALLOWED_COUNTRY_CODE,
-          countryCode: data.countryCode,
-          countryName: data.countryName,
-        };
-        cacheResult(result);
-        return result;
-      }
-    }
-  } catch {
-    // fall through
-  }
-
-  // Provider 3: ip-api.com (plain HTTP — ok for read-only geo)
-  try {
-    const res = await fetchWithTimeout('http://ip-api.com/json/?fields=status,country,countryCode');
-    if (res.ok) {
-      const data = await res.json();
-      if (data.status === 'success' && data.countryCode) {
-        const result: GeoCheckResult = {
-          allowed: data.countryCode === ALLOWED_COUNTRY_CODE,
-          countryCode: data.countryCode,
-          countryName: data.country,
-        };
-        cacheResult(result);
-        return result;
-      }
-    }
-  } catch {
-    // fall through
-  }
-
-  // All providers failed — be permissive (never block a real Indian user due to network issues)
-  const fallback: GeoCheckResult = { allowed: true, indeterminate: true };
-  cacheResult(fallback);
-  return fallback;
 }
 
 /** Clears the session geo-cache (useful for testing). */
