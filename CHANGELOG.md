@@ -4,7 +4,42 @@ All notable changes are tracked here by date in plain, easy-to-read bullet point
 
 ---
 
-## 2027-01-01 (Upcoming Release — `v1.0.18` / `versionCode 58`)
+## 2027-01-01 (Upcoming Release — `v1.0.19` / `versionCode 59`)
+
+### Production Resilience (Phases 1–5)
+- **Native Network Detection & Centered Offline Overlay (`networkMonitor.ts`, `useOnlineStatus.ts`, `NetworkResilience.tsx`, `index.css`):**
+  - Added `@capacitor/network` for native Android Wi-Fi, mobile data, airplane mode, and network-handoff detection, plus foreground resume re-checks via `@capacitor/app`.
+  - Replaced local-origin checks with a real HTTPS reachability probe (`https://www.gstatic.com/generate_204`, HTTP `204` — zero `404` console noise).
+  - Replaced the overlapping top pill banner with a full-screen centered dark-glass overlay (**Offline**, **Reconnecting…**, **Server temporarily unavailable**, and **Back online!** auto-hiding after `2.8s`) while preserving mounted form state underneath.
+- **Crash Recovery & Security Hardening (`MainActivity.java`, `main.tsx`, `AppErrorBoundary.tsx`, `worker/index.ts`, `geoBlockService.ts`):**
+  - Gated `WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)` so debugging is disabled in release builds.
+  - Added `BridgeWebViewClient.onRenderProcessGone()` recovery if Android kills the WebView renderer.
+  - Added global `window` `error` and `unhandledrejection` handlers; persisted crash timestamps in `localStorage`.
+  - Added `https://findlostpuppy.web.app` and `https://findlostpuppy.firebaseapp.com` to Cloudflare Worker `isAllowedDeletionOrigin()`.
+  - Removed plain HTTP `ip-api.com` fallback and switched `geoBlockService.ts` to parallel HTTPS lookups (`3.5s` timeout).
+- **Recovery UI Polish (`AppErrorBoundary.tsx`, `ServerFailureNotice.tsx`, `index.css`, `App.css`):**
+  - Added dedicated warning/action icons to `AppErrorBoundary` and a `CloudOff` icon + green **"Everything is back in sync."** confirmation bar to `ServerFailureNotice`.
+  - Unified dark-glass card styling and removed duplicated `.network-status-banner` CSS from `App.css`.
+- **Safe Retries, Form Drafts & Route Cleanup (`retryHelper.ts`, `firebaseSyncService.ts`, `OwnerProfile.tsx`, `PetDetails.tsx`, `App.tsx`, `SidebarNav.tsx`):**
+  - Added `withRetry()` with exponential backoff + jitter for transient errors only (never retries offline, permanent errors, or `AbortError`).
+  - Added `useCrashSafeDraft` protection for unfinished text input in `OwnerProfile` and `PetDetails`.
+  - Removed `/travel-tracker` route, `AdminTravelTracker.tsx`, and sidebar/bottom-dock Travel Tracker links (kept `BetterDashV2Page.tsx`).
+- **Telemetry Bridge & Safe Query Limits (`telemetryService.ts`, `firebaseSyncService.ts`):**
+  - Added privacy-safe structured telemetry log (`findlostpuppy_telemetry_log_v1`, max 20 entries, scrubs emails/tokens/stack traces) ready for Firebase Crashlytics plug-in.
+  - Added safe Firestore `limit()` caps on public boot queries (`200` lost reports, `300` sightings, `100` Paw Memories).
+
+### UI & Paw Memories Polish
+- **Warm Honey-Amber Paw Animation (`village-dog-transition.css`):** Replaced flat blinking blue paw prints with a warm cream-gold → honey-orange → terracotta stride wave and matching card glow.
+- **Owner/Admin-Only Paw Memories Delete (`PawMemoriesPage.tsx`, `PawMemoriesPage.css`, `firebaseSyncService.ts`, `storageService.ts`):**
+  - Added a **Delete** button (with confirmation) that removes a single Firestore `pets/{memoryId}` doc and cleans up its Cloudinary photos without affecting other pets.
+  - Locked **Add photo**, **Delete Photo**, and **Delete Memory** to the memory owner or admin (UI + handlers).
+
+### Deployments
+- Deployed latest `main` build to **Firebase Hosting** (`https://findlostpuppy.web.app/`) and **Cloudflare Worker** (`findlostpuppy-media.findlostpuppy.workers.dev`).
+
+---
+
+## 2027-01-01 (Released — `v1.0.18` / `versionCode 58`)
 
 ### Paw Memories & Pet Management
 - **Simplified Paw Memories form (`PetDetails.tsx`):** Switching to **Paw Memories** now shows only **Pet Name** and read-only **Pet Owner** (hides Breed, Age, Gender, Size, Color, and Collar).
