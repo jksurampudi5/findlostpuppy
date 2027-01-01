@@ -1,13 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { RefreshCw, X } from 'lucide-react';
+import { CheckCircle2, CloudOff, RefreshCw, X } from 'lucide-react';
 import { storageService } from '../../services/storageService';
 import { firebaseSyncService } from '../../services/firebaseSyncService';
 import { useAuth } from '../../context/AuthContext';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
-/** Shows a dismissible cloud-sync failure notice while online and authenticated, with a manual retry action. */
+const RECOVERY_TOAST_MS = 2800;
+
+/**
+ * Shows a calm, dismissible cloud-sync failure notice while online and authenticated,
+ * and briefly confirms successful recovery once data is back in sync.
+ */
 export function ServerFailureNotice() {
   const [visible, setVisible] = useState(false);
+  const [recovered, setRecovered] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
     if (typeof sessionStorage !== 'undefined') {
@@ -15,29 +22,64 @@ export function ServerFailureNotice() {
     }
     return false;
   });
+  const recoveryTimerRef = useRef<number | undefined>(undefined);
+  const hadFailureRef = useRef(false);
   const { isAuthenticated, isFirstTimeUser } = useAuth();
+  const isOnline = useOnlineStatus();
   const location = useLocation();
 
   useEffect(() => {
-    /** Shows the notice when cloud synchronization fails. */
-    const failed = () => setVisible(true);
-    /** Hides the notice when synchronized data becomes available. */
-    const recovered = () => {
+    const clearTimer = () => {
+      if (recoveryTimerRef.current !== undefined) {
+        window.clearTimeout(recoveryTimerRef.current);
+        recoveryTimerRef.current = undefined;
+      }
+    };
+
+    const showRecovery = () => {
+      clearTimer();
       setVisible(false);
       setDismissed(false);
+      setRecovered(true);
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem('findlostpuppy_dismissed_sync_notice');
       }
+      recoveryTimerRef.current = window.setTimeout(() => {
+        setRecovered(false);
+        recoveryTimerRef.current = undefined;
+      }, RECOVERY_TOAST_MS);
     };
+
+    const failed = () => {
+      clearTimer();
+      hadFailureRef.current = true;
+      setRecovered(false);
+      setVisible(true);
+    };
+
+    const synced = () => {
+      if (hadFailureRef.current) {
+        hadFailureRef.current = false;
+        showRecovery();
+      } else {
+        setVisible(false);
+        setDismissed(false);
+        if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.removeItem('findlostpuppy_dismissed_sync_notice');
+        }
+      }
+    };
+
     window.addEventListener('findlostpuppy_cloud_sync_failed', failed);
-    window.addEventListener('findlostpuppy_data_synced', recovered);
+    window.addEventListener('findlostpuppy_data_synced', synced);
     return () => {
+      clearTimer();
       window.removeEventListener('findlostpuppy_cloud_sync_failed', failed);
-      window.removeEventListener('findlostpuppy_data_synced', recovered);
+      window.removeEventListener('findlostpuppy_data_synced', synced);
     };
   }, []);
 
-  /** Retries the Firebase pull and keeps the notice visible if the pull reports failure. */
+  /** Retries the Firebase pull and shows brief confirmation on success. */
   const retry = async () => {
     setRetrying(true);
     setDismissed(false);
@@ -47,7 +89,20 @@ export function ServerFailureNotice() {
     try {
       firebaseSyncService.clearSyncError();
       const success = await storageService.pullFromFirebase(true);
-      setVisible(!success);
+      if (success) {
+        hadFailureRef.current = false;
+        setVisible(false);
+        setRecovered(true);
+        if (recoveryTimerRef.current !== undefined) {
+          window.clearTimeout(recoveryTimerRef.current);
+        }
+        recoveryTimerRef.current = window.setTimeout(() => {
+          setRecovered(false);
+          recoveryTimerRef.current = undefined;
+        }, RECOVERY_TOAST_MS);
+      } else {
+        setVisible(true);
+      }
     } catch {
       setVisible(true);
     } finally {
@@ -57,6 +112,7 @@ export function ServerFailureNotice() {
 
   const handleDismiss = () => {
     setVisible(false);
+    setRecovered(false);
     setDismissed(true);
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem('findlostpuppy_dismissed_sync_notice', 'true');
@@ -66,15 +122,28 @@ export function ServerFailureNotice() {
   // Must NEVER appear on login, consent, privacy, or for unauthenticated/first-time users
   const isExcludedPage = ['/login', '/consent', '/privacy', '/privacy-policy'].includes(location.pathname);
 
-  if (!visible || dismissed || !navigator.onLine || !isAuthenticated || isFirstTimeUser || isExcludedPage) return null;
+  if (!isOnline || !isAuthenticated || isFirstTimeUser || isExcludedPage) return null;
+
+  if (recovered) {
+    return (
+      <aside className="server-failure-notice is-recovered" role="status" aria-live="polite">
+        <CheckCircle2 size={18} className="server-failure-icon" aria-hidden="true" />
+        <span>Everything is back in sync.</span>
+      </aside>
+    );
+  }
+
+  if (!visible || dismissed) return null;
+
   return (
     <aside className="server-failure-notice" role="alert" aria-live="polite">
-      <span>We could not load the latest data. Please check your connection and try again. Saved data is still shown.</span>
-      <button type="button" onClick={retry} disabled={retrying}>
-        <RefreshCw size={16} className={retrying ? 'spin' : ''} /> {retrying ? 'Retrying…' : 'Retry'}
+      <CloudOff size={18} className="server-failure-icon" aria-hidden="true" />
+      <span>We could not load the latest data. Please check your connection and try again.</span>
+      <button type="button" onClick={() => void retry()} disabled={retrying}>
+        <RefreshCw size={15} className={retrying ? 'spin' : ''} /> {retrying ? 'Retrying…' : 'Retry'}
       </button>
       <button type="button" className="server-failure-close" onClick={handleDismiss} aria-label="Dismiss">
-        <X size={17} />
+        <X size={16} />
       </button>
     </aside>
   );
