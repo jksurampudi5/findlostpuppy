@@ -891,6 +891,23 @@ export const firebaseSyncService = {
    * Delete a pet record as admin from Firestore, along with all associated
    * missing reports, sightings, and Cloudinary/Storage images.
    */
+  /** Deletes a single Paw Memory document owned by the caller (or admin) and removes its Cloudinary photos. */
+  async deletePawMemory(memoryId: string, photos: string[] = []): Promise<boolean> {
+    const cleanId = memoryId.trim();
+    if (!cleanId) return false;
+    photos.forEach((p) => {
+      if (p) storageBucketService.deleteMedia(p).catch(() => {});
+    });
+    if (!db || !isFirebaseConfigured()) return true;
+    try {
+      await deleteDoc(doc(db, 'pets', cleanId));
+      return true;
+    } catch (err) {
+      console.warn('[Firebase] deletePawMemory error:', err);
+      return false;
+    }
+  },
+
   async deletePetAsAdmin(petId: string, ownerId?: string, petPhotos?: string[]): Promise<boolean> {
     // 1. Clean up known media from Cloudinary / Storage
     if (petPhotos && petPhotos.length > 0) {

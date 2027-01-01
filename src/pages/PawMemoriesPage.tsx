@@ -25,7 +25,7 @@ import './PawMemoriesPage.css';
 export const PawMemoriesPage: React.FC = () => {
   const MAX_MEMORY_PHOTOS = 3;
   const MAX_MEMORIES_PER_USER = 2;
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -42,6 +42,37 @@ export const PawMemoriesPage: React.FC = () => {
   // Fullscreen Lightbox Gallery viewer
   const [viewerPet, setViewerPet] = useState<DogProfile | null>(null);
   const [viewerIndex, setViewerIndex] = useState(0);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  /** Only the memory owner or an admin can add/delete photos or delete a Paw Memory. */
+  const canManageMemory = (pet: DogProfile): boolean => {
+    if (!user) return false;
+    if (isAdmin || user.isAdmin) return true;
+    const myId = (user.id || '').replace(/^owner-/, '').trim();
+    const petOwner = (pet.ownerId || '').replace(/^owner-/, '').trim();
+    return Boolean(myId && petOwner && petOwner === myId);
+  };
+
+  const handleDeleteMemory = async (pet: DogProfile) => {
+    if (!canManageMemory(pet) || deletingId) return;
+    const ok = window.confirm(
+      `Delete Paw Memory for "${pet.name}"? This will remove the memory and its photos.`
+    );
+    if (!ok) return;
+    setDeletingId(pet.id);
+    try {
+      const photos = getPetPhotos(pet);
+      storageService.removePawMemoryLocal(pet.id);
+      await firebaseSyncService.deletePawMemory(pet.id, photos);
+      if (viewerPet?.id === pet.id) setViewerPet(null);
+      loadMemories();
+      showToast(`Deleted Paw Memory for ${pet.name}.`, 'info');
+    } catch {
+      showToast('Could not delete this memory. Please try again.', 'error');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const loadMemories = () => {
     const all = storageService.getAllPets();
@@ -210,6 +241,10 @@ export const PawMemoriesPage: React.FC = () => {
   };
 
   const handleAddMorePhotos = async (pet: DogProfile, files: FileList | null) => {
+    if (!canManageMemory(pet)) {
+      showToast('Only the pet owner or admin can add photos to this memory.', 'warning');
+      return;
+    }
     if (!files || files.length === 0) return;
     const existingPhotos = getPetPhotos(pet);
     const remainingSlots = MAX_MEMORY_PHOTOS - existingPhotos.length;
@@ -247,6 +282,10 @@ export const PawMemoriesPage: React.FC = () => {
   };
 
   const handleDeletePhoto = async (pet: DogProfile, photoUrl: string) => {
+    if (!canManageMemory(pet)) {
+      showToast('Only the pet owner or admin can delete photos from this memory.', 'warning');
+      return;
+    }
     const currentPhotos = getPetPhotos(pet);
     if (currentPhotos.length <= 1) {
       showToast('At least 1 photo is required for a Paw Memory.', 'warning');
@@ -389,7 +428,7 @@ export const PawMemoriesPage: React.FC = () => {
                               </button>
                             );
                           })}
-                          {photos.length < MAX_MEMORY_PHOTOS && (
+                          {canManageMemory(pet) && photos.length < MAX_MEMORY_PHOTOS && (
                             <label
                               className="pm-upload-label"
                               title={`Add photo (${photos.length}/${MAX_MEMORY_PHOTOS})`}
@@ -408,6 +447,23 @@ export const PawMemoriesPage: React.FC = () => {
                                 }}
                               />
                             </label>
+                          )}
+                          {canManageMemory(pet) && (
+                            <button
+                              type="button"
+                              className="pm-delete-memory-btn"
+                              disabled={deletingId === pet.id}
+                              onClick={() => void handleDeleteMemory(pet)}
+                              title={`Delete ${pet.name}'s Paw Memory`}
+                              aria-label={`Delete ${pet.name}'s Paw Memory`}
+                            >
+                              {deletingId === pet.id ? (
+                                <Loader2 size={14} className="pm-spin" />
+                              ) : (
+                                <Trash2 size={14} />
+                              )}
+                              <span>Delete</span>
+                            </button>
                           )}
                         </div>
                       </td>
@@ -574,15 +630,17 @@ export const PawMemoriesPage: React.FC = () => {
                     </button>
                   )}
 
-                  <button
-                    type="button"
-                    className="pm-lightbox-del"
-                    aria-label="Delete this photo"
-                    onClick={() => void handleDeletePhoto(viewerPet, viewerPhotos[viewerIndex])}
-                  >
-                    <Trash2 size={15} />
-                    <span>Delete Photo</span>
-                  </button>
+                  {canManageMemory(viewerPet) && (
+                    <button
+                      type="button"
+                      className="pm-lightbox-del"
+                      aria-label="Delete this photo"
+                      onClick={() => void handleDeletePhoto(viewerPet, viewerPhotos[viewerIndex])}
+                    >
+                      <Trash2 size={15} />
+                      <span>Delete Photo</span>
+                    </button>
+                  )}
                 </div>
 
                 {viewerPhotos.length > 1 && (

@@ -1039,6 +1039,19 @@ class StorageService {
     });
   }
 
+  /** Removes a single Paw Memory record locally and tombstones its ID without affecting other pets. */
+  removePawMemoryLocal(memoryId: string): boolean {
+    return this.executeTransaction(() => {
+      const target = memoryId.trim();
+      if (!target) return false;
+      if (!this.deletedPetIds.includes(target)) {
+        this.deletedPetIds.push(target);
+      }
+      this.pets = this.pets.filter((p) => p.id !== target);
+      return true;
+    });
+  }
+
   deletePetProfile(petId: string, ownerId?: string): boolean {
     return this.executeTransaction(() => {
       const canonicalPetId = petId.toLowerCase().trim();
