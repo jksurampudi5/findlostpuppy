@@ -1,6 +1,7 @@
 package com.findlostpuppy.app;
 
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.RenderProcessGoneDetail;
@@ -18,8 +19,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DeviceSettingsPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Only allow remote WebView inspection in debug builds.
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
+        // Only allow remote WebView inspection in debuggable builds.
+        boolean isDebuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        WebView.setWebContentsDebuggingEnabled(isDebuggable);
 
         // Recover gracefully if the Android WebView renderer process crashes or is killed by the OS.
         if (this.bridge != null && this.bridge.getWebView() != null) {

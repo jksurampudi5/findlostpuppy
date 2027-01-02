@@ -88,13 +88,21 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
   });
 
   const [isCameraOpen, setIsCameraOpen] = useState(false);
-  const [showAvatarIcons, setShowAvatarIcons] = useState(!photo);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [uploadElapsedSec, setUploadElapsedSec] = useState(0);
 
   useEffect(() => {
-    if (!photo) setShowAvatarIcons(true);
-  }, [photo]);
+    if (!isUploadingPhoto) {
+      setUploadElapsedSec(0);
+      return;
+    }
+    setUploadElapsedSec(0);
+    const interval = window.setInterval(() => {
+      setUploadElapsedSec((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [isUploadingPhoto]);
 
   useEffect(() => {
     /** Applies a completed queued profile upload to the current owner's stored profile, session, and form. */
@@ -251,11 +259,6 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
   }, [hasProfileData, isEditing, isUploadingPhoto]);
 
   const photoPolicy = canChangePhoto(existingProfile);
-  const photoLimitText = photoPolicy.isInitialPhoto
-    ? 'First owner photo upload is free.'
-    : photoPolicy.allowed
-      ? `${photoPolicy.remaining} owner photo change${photoPolicy.remaining === 1 ? '' : 's'} left this month.`
-      : 'Owner photo change limit reached. Admin approval is required.';
 
   /** Compresses and uploads a selected owner photo directly to Cloudinary and syncs to Firestore. */
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -282,13 +285,6 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
     }
 
     const existingOwnerProfile = user ? storageService.getOwnerProfileByUserId(user.id, user.email) : null;
-    const policy = canChangePhoto(existingOwnerProfile);
-    if (!policy.allowed) {
-      showToast('Owner photo can be changed twice per month. Please contact admin approval for another update.', 'warning');
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      if (cameraInputRef.current) cameraInputRef.current.value = '';
-      return;
-    }
 
     setIsUploadingPhoto(true);
     showToast('Uploading profile picture to Cloudinary... Please wait.', 'info');
@@ -677,7 +673,96 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
   return (
     <div className="onboarding-page owner-profile-page">
       <div className="app-container onboarding-container owner-onboarding-container">
-        <div className="onboarding-card card owner-theme-card owner-combined-card">
+        <div
+          className="onboarding-card card owner-theme-card owner-combined-card"
+          style={
+            isEditing
+              ? {
+                  borderColor: 'rgba(255, 121, 0, 0.55)',
+                  boxShadow: '0 0 28px rgba(255, 121, 0, 0.18), 0 18px 48px rgba(0, 0, 0, 0.55)',
+                  transition: 'border-color 0.25s ease, box-shadow 0.25s ease',
+                }
+              : undefined
+          }
+        >
+          <style>{`
+            .owner-glow-btn {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              height: 38px;
+              padding: 0 12px;
+              border-radius: 12px;
+              font-size: 12px;
+              font-weight: 600;
+              background: #15171e;
+              color: #f3f4f6;
+              border: 1px solid rgba(255, 121, 0, 0.45);
+              box-shadow: 0 0 14px rgba(255, 121, 0, 0.2);
+              cursor: pointer;
+              white-space: nowrap;
+              transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+            }
+            .owner-glow-btn:hover:not(:disabled) {
+              background: rgba(255, 121, 0, 0.14);
+              border-color: #FF7900;
+              box-shadow: 0 0 20px rgba(255, 121, 0, 0.42), inset 0 0 8px rgba(255, 121, 0, 0.15);
+              color: #ffffff;
+            }
+            .owner-glow-btn:active:not(:disabled) {
+              transform: scale(0.96);
+              box-shadow: 0 0 24px rgba(255, 121, 0, 0.55);
+            }
+            .owner-glow-btn:disabled {
+              opacity: 0.48;
+              cursor: not-allowed;
+            }
+            .owner-glow-btn.is-danger {
+              border-color: rgba(239, 68, 68, 0.45);
+              box-shadow: 0 0 14px rgba(239, 68, 68, 0.18);
+            }
+            .owner-glow-btn.is-danger:hover:not(:disabled) {
+              background: rgba(239, 68, 68, 0.14);
+              border-color: #ef4444;
+              box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+            }
+            .owner-glow-btn.is-neutral {
+              border-color: rgba(255, 255, 255, 0.25);
+              box-shadow: 0 0 14px rgba(255, 255, 255, 0.1);
+            }
+            .owner-glow-btn.is-neutral:hover:not(:disabled) {
+              background: rgba(255, 255, 255, 0.1);
+              border-color: rgba(255, 121, 0, 0.65);
+              box-shadow: 0 0 18px rgba(255, 121, 0, 0.28);
+            }
+            .owner-glow-input-wrap {
+              transition: border-color 0.2s ease, box-shadow 0.2s ease;
+              border-color: rgba(255, 121, 0, 0.28) !important;
+              box-shadow: 0 0 10px rgba(255, 121, 0, 0.1);
+            }
+            .owner-glow-input-wrap:hover,
+            .owner-glow-input-wrap:focus-within {
+              border-color: #FF7900 !important;
+              box-shadow: 0 0 16px rgba(255, 121, 0, 0.35), 0 0 0 2px rgba(255, 121, 0, 0.16) !important;
+            }
+            .owner-glow-input-wrap .owner-input-icon-prefix,
+            .owner-glow-input-wrap .owner-input-badge-prefix {
+              width: 52px !important;
+              min-width: 52px !important;
+              max-width: 52px !important;
+              padding: 0 !important;
+              display: flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              box-sizing: border-box !important;
+              flex-shrink: 0 !important;
+            }
+            .owner-glow-input-wrap .owner-modern-input {
+              flex: 1 1 auto !important;
+              min-width: 0 !important;
+            }
+          `}</style>
           <div className="onboarding-top-nav-row">
             <div className="onboarding-top-nav-left">
               <BackButton
@@ -708,11 +793,7 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                   <div
                     className="owner-center-avatar-ring owner-view-avatar-ring"
                     onClick={() => {
-                      if (photoPolicy.allowed) {
-                        setIsEditing(true);
-                      } else {
-                        showToast('Photo change limit reached. Click Modify Details below to edit text details.', 'info');
-                      }
+                      setIsEditing(true);
                     }}
                     role="button"
                     tabIndex={0}
@@ -812,16 +893,11 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
               <div className="owner-unified-avatar-hero">
                 <div
                   className="owner-center-avatar-box"
-                  onMouseEnter={() => setShowAvatarIcons(true)}
-                  onMouseLeave={() => { if (photo) setShowAvatarIcons(false); }}
-                  onTouchStart={() => setShowAvatarIcons(true)}
-                  onFocus={() => setShowAvatarIcons(true)}
                   tabIndex={0}
                 >
                   <div
                     className={`owner-center-avatar-ring ${!photoPolicy.allowed ? 'photo-upload-locked' : ''}`}
                     onClick={() => {
-                      setShowAvatarIcons(true);
                       if (photoPolicy.allowed && !isUploadingPhoto) fileInputRef.current?.click();
                     }}
                     role="button"
@@ -841,65 +917,116 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                         <UserIcon size={64} />
                       </div>
                     )}
-                    {isUploadingPhoto && (
-                      <div style={{
-                        position: 'absolute',
-                        inset: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        background: 'rgba(0,0,0,0.5)',
-                        borderRadius: '50%',
-                        color: '#ffffff',
-                        gap: '4px',
-                        zIndex: 10,
-                      }}>
-                        <Loader2 size={28} className="animate-spin" />
-                        <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.02em' }}>UPLOADING</span>
-                      </div>
-                    )}
+                    {isUploadingPhoto && (() => {
+                      const remaining = Math.max(0, 5 - uploadElapsedSec);
+                      const signalColor = remaining >= 4 ? '#22C55E' : remaining >= 2 ? '#F59E0B' : '#EF4444';
+                      return (
+                        <div style={{
+                          position: 'absolute',
+                          inset: 0,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'rgba(5, 5, 6, 0.78)',
+                          borderRadius: '50%',
+                          gap: '5px',
+                          zIndex: 10,
+                          backdropFilter: 'blur(2px)',
+                        }}>
+                          {remaining > 0 ? (
+                            <span style={{
+                              fontSize: '40px',
+                              fontWeight: 900,
+                              lineHeight: 1,
+                              color: signalColor,
+                              textShadow: `0 0 18px ${signalColor}, 0 0 32px ${signalColor}`,
+                            }}>
+                              {remaining}
+                            </span>
+                          ) : (
+                            <Loader2 size={28} className="animate-spin" style={{ color: '#FF7900' }} />
+                          )}
+                          <span style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            letterSpacing: '0.06em',
+                            textTransform: 'uppercase',
+                            color: '#d1d5db',
+                          }}>
+                            Uploading…
+                          </span>
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div
                     className="owner-avatar-actions-group"
                     style={{
-                      display: 'flex',
-                      gap: '8px',
-                      position: 'absolute',
-                      bottom: '-15px',
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      opacity: (!photo || showAvatarIcons) ? 1 : 0,
-                      pointerEvents: (!photo || showAvatarIcons) ? 'auto' : 'none',
-                      transition: 'opacity 0.2s ease, transform 0.2s ease',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                      gap: '10px',
+                      width: '100%',
+                      maxWidth: '300px',
+                      margin: '16px auto 0',
+                      opacity: 1,
+                      pointerEvents: 'auto',
                     }}
                   >
                     <button
                       type="button"
+                      className="owner-glow-btn"
                       onClick={() => {
-                        if (photoPolicy.allowed && !isUploadingPhoto) fileInputRef.current?.click();
+                        if (isUploadingPhoto) return;
+                        fileInputRef.current?.click();
                       }}
-                      className="owner-center-camera-btn"
-                      style={{ position: 'static', transform: 'none' }}
-                      disabled={!photoPolicy.allowed || isUploadingPhoto}
-                      title={photoPolicy.allowed ? 'Upload from Gallery' : 'Photo change limit reached'}
-                      aria-label={photoPolicy.allowed ? 'Upload from Gallery' : 'Photo change limit reached'}
+                      disabled={isUploadingPhoto}
+                      title="Upload from Gallery"
+                      aria-label="Upload from Gallery"
                     >
-                      <Upload size={18} />
+                      <Upload size={14} style={{ color: '#FF7900', flexShrink: 0 }} />
+                      <span>Upload</span>
                     </button>
                     <button
                       type="button"
+                      className="owner-glow-btn"
                       onClick={() => {
-                        if (photoPolicy.allowed && !isUploadingPhoto) setIsCameraOpen(true);
+                        if (isUploadingPhoto) return;
+                        setIsCameraOpen(true);
                       }}
-                      className="owner-center-camera-btn"
-                      style={{ position: 'static', transform: 'none' }}
-                      disabled={!photoPolicy.allowed || isUploadingPhoto}
-                      title={photoPolicy.allowed ? 'Take Photo with Camera' : 'Photo change limit reached'}
-                      aria-label={photoPolicy.allowed ? 'Take Photo with Camera' : 'Photo change limit reached'}
+                      disabled={isUploadingPhoto}
+                      title="Take Photo with Camera"
+                      aria-label="Take Photo with Camera"
                     >
-                      {isUploadingPhoto ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
+                      {isUploadingPhoto ? (
+                        <Loader2 size={14} className="animate-spin" style={{ color: '#FF7900', flexShrink: 0 }} />
+                      ) : (
+                        <Camera size={14} style={{ color: '#FF7900', flexShrink: 0 }} />
+                      )}
+                      <span>Camera</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="owner-glow-btn is-danger"
+                      onClick={handleRemoveOwnerPhoto}
+                      disabled={isUploadingPhoto || !photo}
+                      title="Remove profile picture"
+                      aria-label="Remove profile photo"
+                    >
+                      <Trash2 size={14} style={{ color: '#f87171', flexShrink: 0 }} />
+                      <span>Remove</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="owner-glow-btn is-neutral"
+                      onClick={handleHardReset}
+                      disabled={isUploadingPhoto}
+                      title="Reset all profile fields"
+                      aria-label="Reset fields"
+                    >
+                      <X size={14} style={{ color: '#d1d5db', flexShrink: 0 }} />
+                      <span>Reset Fields</span>
                     </button>
                   </div>
 
@@ -920,39 +1047,6 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                   />
                 </div>
 
-                <div className={`photo-change-limit-note ${photoPolicy.allowed ? '' : 'is-locked'}`}>
-                  {photoLimitText}
-                </div>
-
-                <div
-                  className="owner-photo-status-badge"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    marginTop: '8px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    color: photo ? '#15803D' : '#DC2626',
-                    backgroundColor: photo ? '#DCFCE7' : '#FEE2E2',
-                    padding: '4px 12px',
-                    borderRadius: '16px',
-                    border: photo ? '1px solid #BBF7D0' : '1px solid #FECACA',
-                  }}
-                >
-                  {photo ? (
-                    <>
-                      <CheckCircle2 size={14} />
-                      <span>Profile Photo Uploaded ✓</span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle size={14} />
-                      <span>* Photo Mandatory (Upload from folder/album or use camera)</span>
-                    </>
-                  )}
-                </div>
-
                 {photoError && (
                   <div
                     className="photo-error-message"
@@ -960,7 +1054,7 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                       color: '#DC2626',
                       fontWeight: 600,
                       fontSize: '0.82rem',
-                      marginTop: '6px',
+                      marginTop: '10px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -971,99 +1065,65 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                     <span>{photoError}</span>
                   </div>
                 )}
-
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '6px' }}>
-                  {photo && (
-                    <button
-                      type="button"
-                      onClick={handleRemoveOwnerPhoto}
-                      disabled={isUploadingPhoto}
-                      className="btn btn-ghost btn-xs remove-photo-link"
-                      style={{ color: '#ef4444' }}
-                      title="Delete profile picture from Cloudinary & Firestore"
-                    >
-                      <Trash2 size={13} />
-                      <span>Delete Photo</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleHardReset}
-                    disabled={isUploadingPhoto}
-                    className="btn btn-ghost btn-xs remove-photo-link"
-                    style={{ opacity: 0.75 }}
-                    title="Reset all profile fields"
-                  >
-                    <X size={13} />
-                    <span>Reset Fields</span>
-                  </button>
-                </div>
-                {isUploadingPhoto && (
-                  <span style={{ color: 'var(--color-primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '12px' }}>
-                    <Loader2 size={13} className="animate-spin" /> Uploading to Cloudinary... Please wait
-                  </span>
-                )}
               </div>
 
-              {/* 2. FORM INPUTS (Flows Directly from Avatar in the Same Card) */}
-              <div className="owner-combined-fields">
+              {/* 2. FORM INPUTS (Compact inline rows: label left, input right) */}
+              <div className="owner-combined-fields" style={{ gap: '14px', marginTop: '20px' }}>
                 {/* Name input */}
-                <div className="owner-modern-form-group">
-                  <label className="owner-modern-label" htmlFor="owner-full-name">
-                    <span>Name</span>
-                    <span className="required-tag" style={{ color: 'var(--color-primary)', marginLeft: '3px' }}>*</span>
-                  </label>
-                  <div className="owner-modern-input-wrapper">
-                    <div className="owner-input-icon-prefix">
-                      <UserIcon size={18} />
+                <div className="owner-modern-form-group" style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '96px 1fr', alignItems: 'center', gap: '12px' }}>
+                    <label className="owner-modern-label" htmlFor="owner-full-name" style={{ marginBottom: 0, whiteSpace: 'nowrap' }}>
+                      <span>Name</span>
+                    </label>
+                    <div className="owner-modern-input-wrapper owner-glow-input-wrap" style={{ margin: 0 }}>
+                      <div className="owner-input-icon-prefix">
+                        <UserIcon size={18} />
+                      </div>
+                      <input
+                        id="owner-full-name"
+                        type="text"
+                        required
+                        className="owner-modern-input"
+                        placeholder="e.g. Jaya Krishna"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                      />
                     </div>
-                    <input
-                      id="owner-full-name"
-                      type="text"
-                      required
-                      className="owner-modern-input"
-                      placeholder="e.g. Jaya Krishna"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                    />
                   </div>
                 </div>
 
-                {/* 10-Digit Indian Phone Number */}
-                <div className="owner-modern-form-group">
-                  <label className="owner-modern-label" htmlFor="owner-phone">
-                    <span>Phone Number</span>
-                    <span className="required-tag" style={{ color: 'var(--color-primary)', marginLeft: '3px' }}>*</span>
-                  </label>
-                  <div className={`owner-modern-input-wrapper ${phoneError ? 'input-error' : ''}`}>
-                    <div className="owner-input-badge-prefix">
-                      <span>+91</span>
+                {/* 10-Digit Indian Mobile Number */}
+                <div className="owner-modern-form-group" style={{ marginBottom: 0 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '96px 1fr', alignItems: 'center', gap: '12px' }}>
+                    <label className="owner-modern-label" htmlFor="owner-phone" style={{ marginBottom: 0, whiteSpace: 'nowrap' }}>
+                      <span>Mobile No</span>
+                    </label>
+                    <div className={`owner-modern-input-wrapper owner-glow-input-wrap ${phoneError ? 'input-error' : ''}`} style={{ margin: 0 }}>
+                      <div className="owner-input-badge-prefix">
+                        <span>+91</span>
+                      </div>
+                      <input
+                        id="owner-phone"
+                        type="tel"
+                        required
+                        className="owner-modern-input"
+                        placeholder="98765 43210"
+                        value={phone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                          setPhone(val);
+                          if (phoneError) setPhoneError(null);
+                        }}
+                      />
                     </div>
-                    <input
-                      id="owner-phone"
-                      type="tel"
-                      required
-                      className="owner-modern-input"
-                      placeholder="98765 43210"
-                      value={phone}
-                      onChange={(e) => {
-                        const val = e.target.value.replace(/\D/g, '').slice(0, 10);
-                        setPhone(val);
-                        if (phoneError) setPhoneError(null);
-                      }}
-                    />
                   </div>
 
                   {phoneError ? (
-                    <span className="form-hint input-error-text" style={{ color: 'var(--color-lost)', fontWeight: 600, fontSize: '0.82rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span className="form-hint input-error-text" style={{ color: 'var(--color-lost)', fontWeight: 600, fontSize: '0.82rem', marginTop: '0.35rem', paddingLeft: '108px', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                       <AlertCircle size={14} />
                       <span>{phoneError}</span>
                     </span>
                   ) : null}
-
-                  <span className="form-hint" style={{ marginTop: '0.35rem', display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    Protected with owner privacy masking on public dashboards.
-                  </span>
                 </div>
               </div>
 
