@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User as UserIcon, Check, ArrowRight, Camera, Trash2, Edit3, AlertCircle, X, Upload, Phone, Mail, Loader2 } from 'lucide-react';
+import { User as UserIcon, Check, ArrowRight, Camera, Trash2, Edit3, AlertCircle, CheckCircle2, X, Upload, Phone, Mail, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { storageService } from '../services/storageService';
@@ -894,6 +894,12 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                 <div
                   className="owner-center-avatar-box"
                   tabIndex={0}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    width: '100%',
+                  }}
                 >
                   <div
                     className={`owner-center-avatar-ring ${!photoPolicy.allowed ? 'photo-upload-locked' : ''}`}
@@ -902,7 +908,7 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                     }}
                     role="button"
                     tabIndex={0}
-                    style={{ position: 'relative' }}
+                    style={{ position: 'relative', flexShrink: 0, aspectRatio: '1 / 1' }}
                     title={photoPolicy.allowed ? 'Tap to change profile picture' : 'Photo change limit reached'}
                   >
                     {photo ? (
@@ -1046,6 +1052,27 @@ export const OwnerProfile: React.FC<OwnerProfileProps> = ({ onSuccess }) => {
                     style={{ display: 'none' }}
                   />
                 </div>
+
+                {photo && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      marginTop: '10px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#86efac',
+                      backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                      padding: '4px 12px',
+                      borderRadius: '999px',
+                      border: '1px solid rgba(34, 197, 94, 0.35)',
+                    }}
+                  >
+                    <CheckCircle2 size={14} style={{ color: '#22c55e' }} />
+                    <span>Profile Photo Uploaded</span>
+                  </div>
+                )}
 
                 {photoError && (
                   <div
