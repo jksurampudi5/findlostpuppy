@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Camera,
@@ -43,6 +43,20 @@ export const PawMemoriesPage: React.FC = () => {
   const [viewerPet, setViewerPet] = useState<DogProfile | null>(null);
   const [viewerIndex, setViewerIndex] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+
+  const getOwnerName = (pet: DogProfile): string => {
+    const ownerProfile = storageService.getOwnerProfileByUserId(pet.ownerId);
+    return ownerProfile?.fullName || (pet.ownerId === user?.id ? user?.name : '') || 'Pet Owner';
+  };
+
+  const scrollViewerTo = (nextIndex: number) => {
+    setViewerIndex(nextIndex);
+    const track = carouselRef.current;
+    if (track) {
+      track.scrollTo({ left: nextIndex * track.clientWidth, behavior: 'smooth' });
+    }
+  };
 
   /** Only the memory owner or an admin can add/delete photos or delete a Paw Memory. */
   const canManageMemory = (pet: DogProfile): boolean => {
@@ -107,10 +121,18 @@ export const PawMemoriesPage: React.FC = () => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setViewerPet(null);
       if (e.key === 'ArrowRight' && photos.length > 1) {
-        setViewerIndex((i) => (i + 1) % photos.length);
+        setViewerIndex((i) => {
+          const next = (i + 1) % photos.length;
+          carouselRef.current?.scrollTo({ left: next * (carouselRef.current.clientWidth || 0), behavior: 'smooth' });
+          return next;
+        });
       }
       if (e.key === 'ArrowLeft' && photos.length > 1) {
-        setViewerIndex((i) => (i - 1 + photos.length) % photos.length);
+        setViewerIndex((i) => {
+          const next = (i - 1 + photos.length) % photos.length;
+          carouselRef.current?.scrollTo({ left: next * (carouselRef.current.clientWidth || 0), behavior: 'smooth' });
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -313,6 +335,13 @@ export const PawMemoriesPage: React.FC = () => {
 
   const viewerPhotos = viewerPet ? getPetPhotos(viewerPet) : [];
 
+  useEffect(() => {
+    if (!viewerPet || !carouselRef.current) return;
+    const track = carouselRef.current;
+    track.scrollTo({ left: viewerIndex * track.clientWidth, behavior: 'auto' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewerPet?.id]);
+
   return (
     <main className="pm-page">
       <div className="pm-container">
@@ -329,52 +358,63 @@ export const PawMemoriesPage: React.FC = () => {
             <h1>Paw Memories</h1>
             <p className="pm-subtitle">Every little paw leaves a beautiful memory.</p>
           </div>
-          {(() => {
-            const cleanUser = (user?.id || '').replace(/^owner-/, '');
-            const allMyPets = user
-              ? storageService.getAllPets().filter((p) => (p.ownerId || '').replace(/^owner-/, '') === cleanUser)
-              : [];
-            const myMemoryCount = allMyPets.filter(
-              (p) => p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-'),
-            ).length;
-            const atTotalLimit = allMyPets.length >= 5;
-            const atLimit = atTotalLimit || myMemoryCount >= MAX_MEMORIES_PER_USER;
-            return (
-              <button
-                type="button"
-                className="pm-add-btn"
-                disabled={atLimit}
-                title={
-                  atTotalLimit
-                    ? 'Maximum 5 pets total allowed per account'
-                    : atLimit
-                      ? `Maximum ${MAX_MEMORIES_PER_USER} Paw Memories per account`
-                      : 'Add a new Paw Memory'
-                }
-                style={atLimit ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
-                onClick={() => {
-                  if (atTotalLimit) {
-                    showToast('Maximum 5 pets total allowed per account (3 Safe/Missing + 2 Paw Memories).', 'warning');
-                    return;
+          <div className="pm-header-actions">
+            {(() => {
+              const cleanUser = (user?.id || '').replace(/^owner-/, '');
+              const allMyPets = user
+                ? storageService.getAllPets().filter((p) => (p.ownerId || '').replace(/^owner-/, '') === cleanUser)
+                : [];
+              const myMemoryCount = allMyPets.filter(
+                (p) => p.destination === 'PAW_MEMORIES' || String(p.id || '').startsWith('memory-'),
+              ).length;
+              const atTotalLimit = allMyPets.length >= 5;
+              const atLimit = atTotalLimit || myMemoryCount >= MAX_MEMORIES_PER_USER;
+              return (
+                <button
+                  type="button"
+                  className="pm-add-btn"
+                  disabled={atLimit}
+                  title={
+                    atTotalLimit
+                      ? 'Maximum 5 pets total allowed per account'
+                      : atLimit
+                        ? `Maximum ${MAX_MEMORIES_PER_USER} Paw Memories per account`
+                        : 'Add a new Paw Memory'
                   }
-                  if (atLimit) {
-                    showToast(`Maximum ${MAX_MEMORIES_PER_USER} Paw Memories allowed per account.`, 'warning');
-                    return;
-                  }
-                  setShowAddModal(true);
-                }}
-              >
-                <Plus size={17} />
-                <span>
-                  {atTotalLimit
-                    ? '5/5 Max'
-                    : atLimit
-                      ? `${myMemoryCount}/${MAX_MEMORIES_PER_USER} Max`
-                      : `Add Memory (${myMemoryCount}/${MAX_MEMORIES_PER_USER})`}
-                </span>
-              </button>
-            );
-          })()}
+                  style={atLimit ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                  onClick={() => {
+                    if (atTotalLimit) {
+                      showToast('Maximum 5 pets total allowed per account (3 Safe/Missing + 2 Paw Memories).', 'warning');
+                      return;
+                    }
+                    if (atLimit) {
+                      showToast(`Maximum ${MAX_MEMORIES_PER_USER} Paw Memories allowed per account.`, 'warning');
+                      return;
+                    }
+                    setShowAddModal(true);
+                  }}
+                >
+                  <Plus size={17} />
+                  <span>
+                    {atTotalLimit
+                      ? '5/5 Max'
+                      : atLimit
+                        ? `${myMemoryCount}/${MAX_MEMORIES_PER_USER} Max`
+                        : `Add Memory (${myMemoryCount}/${MAX_MEMORIES_PER_USER})`}
+                  </span>
+                </button>
+              );
+            })()}
+            <button
+              type="button"
+              className="pm-close-page-btn"
+              onClick={() => navigate('/homepage')}
+              title="Close and return to Dashboard"
+              aria-label="Close and return to Dashboard"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </header>
 
         {pets.length === 0 ? (
@@ -387,47 +427,37 @@ export const PawMemoriesPage: React.FC = () => {
             <table className="pm-table">
               <thead>
                 <tr>
-                  <th>Owner Name</th>
                   <th>Pet Name</th>
-                  <th>Album (1–3 Photos)</th>
+                  <th>Owner Name</th>
+                  <th className="pm-col-album">Album</th>
                 </tr>
               </thead>
               <tbody>
                 {pets.map((pet) => {
                   const photos = getPetPhotos(pet).slice(0, MAX_MEMORY_PHOTOS);
-                  const ownerProfile = storageService.getOwnerProfileByUserId(pet.ownerId);
-                  const ownerName = ownerProfile?.fullName || (pet.ownerId === user?.id ? user?.name : '') || 'Pet Owner';
+                  const ownerName = getOwnerName(pet);
                   return (
                     <tr key={pet.id} className="pm-table-row">
                       <td>
-                        <strong className="pm-row-name">{ownerName}</strong>
-                      </td>
-                      <td>
                         <strong className="pm-row-name">{pet.name}</strong>
+                        <span className="pm-row-count">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                          {photos.map((photo, idx) => {
-                            const url = resolveGenericMediaUrl(photo);
-                            return (
-                              <button
-                                key={`${pet.id}-photo-${idx}`}
-                                type="button"
-                                className="pm-thumb-btn"
-                                onClick={() => {
-                                  setViewerPet(pet);
-                                  setViewerIndex(idx);
-                                }}
-                                title={`View photo ${idx + 1} of ${photos.length}`}
-                              >
-                                {url ? (
-                                  <img src={url} alt={`${pet.name} ${idx + 1}`} onError={(e) => handleDogImageError(e)} />
-                                ) : (
-                                  <Images size={20} />
-                                )}
-                              </button>
-                            );
-                          })}
+                        <span className="pm-owner-name">{ownerName}</span>
+                      </td>
+                      <td className="pm-col-album">
+                        <div className="pm-row-actions">
+                          <button
+                            type="button"
+                            className="pm-view-btn-sm"
+                            onClick={() => {
+                              setViewerPet(pet);
+                              setViewerIndex(0);
+                            }}
+                          >
+                            <Images size={14} />
+                            <span>View Album</span>
+                          </button>
                           {canManageMemory(pet) && photos.length < MAX_MEMORY_PHOTOS && (
                             <label
                               className="pm-upload-label"
@@ -584,7 +614,10 @@ export const PawMemoriesPage: React.FC = () => {
             </button>
 
             <div className="pm-lightbox-head">
-              <h2>{viewerPet.name}</h2>
+              <div>
+                <h2>{viewerPet.name}</h2>
+                <span className="pm-lightbox-owner">by {getOwnerName(viewerPet)}</span>
+              </div>
               {viewerPhotos.length > 0 && (
                 <span className="pm-lightbox-counter">
                   {viewerIndex + 1} / {viewerPhotos.length}
@@ -604,27 +637,43 @@ export const PawMemoriesPage: React.FC = () => {
                       type="button"
                       className="pm-nav-btn pm-nav-prev"
                       aria-label="Previous photo"
-                      onClick={() =>
-                        setViewerIndex((i) => (i - 1 + viewerPhotos.length) % viewerPhotos.length)
-                      }
+                      onClick={() => scrollViewerTo((viewerIndex - 1 + viewerPhotos.length) % viewerPhotos.length)}
                     >
                       <ChevronLeft size={24} />
                     </button>
                   )}
 
-                  <img
-                    key={viewerPhotos[viewerIndex]}
-                    src={resolveGenericMediaUrl(viewerPhotos[viewerIndex])}
-                    alt={`${viewerPet.name} memory ${viewerIndex + 1}`}
-                    className="pm-lightbox-img"
-                  />
+                  <div
+                    ref={carouselRef}
+                    className="pm-lightbox-track"
+                    onScroll={(e) => {
+                      const el = e.currentTarget;
+                      if (el.clientWidth > 0) {
+                        const idx = Math.round(el.scrollLeft / el.clientWidth);
+                        if (idx !== viewerIndex && idx >= 0 && idx < viewerPhotos.length) {
+                          setViewerIndex(idx);
+                        }
+                      }
+                    }}
+                  >
+                    {viewerPhotos.map((src, idx) => (
+                      <div key={`${src.slice(0, 20)}-slide-${idx}`} className="pm-lightbox-slide">
+                        <img
+                          src={resolveGenericMediaUrl(src)}
+                          alt={`${viewerPet.name} memory ${idx + 1}`}
+                          className="pm-lightbox-img"
+                          onError={(e) => handleDogImageError(e)}
+                        />
+                      </div>
+                    ))}
+                  </div>
 
                   {viewerPhotos.length > 1 && (
                     <button
                       type="button"
                       className="pm-nav-btn pm-nav-next"
                       aria-label="Next photo"
-                      onClick={() => setViewerIndex((i) => (i + 1) % viewerPhotos.length)}
+                      onClick={() => scrollViewerTo((viewerIndex + 1) % viewerPhotos.length)}
                     >
                       <ChevronRight size={24} />
                     </button>
@@ -644,18 +693,21 @@ export const PawMemoriesPage: React.FC = () => {
                 </div>
 
                 {viewerPhotos.length > 1 && (
-                  <div className="pm-thumb-strip">
-                    {viewerPhotos.map((src, idx) => (
-                      <button
-                        key={`${src.slice(0, 20)}-${idx}`}
-                        type="button"
-                        className={`pm-strip-item${idx === viewerIndex ? ' is-active' : ''}`}
-                        onClick={() => setViewerIndex(idx)}
-                      >
-                        <img src={resolveGenericMediaUrl(src)} alt={`Thumb ${idx + 1}`} />
-                      </button>
-                    ))}
-                  </div>
+                  <>
+                    <p className="pm-scroll-hint">Swipe or scroll right to see all {viewerPhotos.length} photos →</p>
+                    <div className="pm-thumb-strip">
+                      {viewerPhotos.map((src, idx) => (
+                        <button
+                          key={`${src.slice(0, 20)}-${idx}`}
+                          type="button"
+                          className={`pm-strip-item${idx === viewerIndex ? ' is-active' : ''}`}
+                          onClick={() => scrollViewerTo(idx)}
+                        >
+                          <img src={resolveGenericMediaUrl(src)} alt={`Thumb ${idx + 1}`} />
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 )}
               </>
             ) : (
